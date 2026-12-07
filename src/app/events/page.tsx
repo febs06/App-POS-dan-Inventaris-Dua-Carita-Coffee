@@ -207,15 +207,15 @@ export default function EventsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-white tracking-tight">Manajemen Event & Bazaar</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+          <h1 className="text-2xl font-black text-[#181413] dark:text-[#F5F2EE] tracking-tight">Manajemen Event & Bazaar</h1>
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
             Daftar event bazaar yang diikuti booth, evaluasi omzet, dan alokasi stok barang
           </p>
         </div>
 
         <button
           onClick={handleOpenNewEvent}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
         >
           <PlusCircle className="h-4 w-4" />
           Tambah Event Baru
@@ -224,9 +224,9 @@ export default function EventsPage() {
 
       {/* Events Grid */}
       {loading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Memuat data event...</div>
+        <div className="p-12 text-center text-xs text-stone-500 dark:text-stone-400">Memuat data event...</div>
       ) : events.length === 0 ? (
-        <div className="p-12 text-center text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+        <div className="p-12 text-center text-xs text-stone-500 dark:text-stone-400 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-dashed border-black/[0.1] dark:border-white/[0.1]">
           Belum ada data event bazaar. Klik Tambah Event Baru untuk memulai.
         </div>
       ) : (
@@ -238,26 +238,28 @@ export default function EventsPage() {
             return (
               <div
                 key={ev.id}
-                className={`p-5 rounded-2xl bg-white border flex flex-col justify-between shadow-xs transition hover:shadow-md ${
-                  isOngoing ? "border-emerald-500 ring-2 ring-emerald-500/10" : "border-slate-200/80"
+                className={`p-5 rounded-[20px] bg-white dark:bg-[#191414] border flex flex-col justify-between transition hover:shadow-md ${
+                  isOngoing
+                    ? "border-emerald-500/60 ring-2 ring-emerald-500/10"
+                    : "border-black/[0.07] dark:border-white/[0.08]"
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md border ${statusBadge.bg}`}>
+                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${statusBadge.bg}`}>
                       {statusBadge.label}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleOpenEditEvent(ev)}
-                        className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                        className="p-1.5 text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
                         title="Edit Event"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => handleDeleteEvent(ev.id)}
-                        className="p-1 text-slate-400 hover:text-rose-600 rounded-lg"
+                        className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
                         title="Hapus Event"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -266,36 +268,36 @@ export default function EventsPage() {
                   </div>
 
                   <div>
-                    <h3 className="font-bold text-base text-slate-900">{ev.name}</h3>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">{ev.name}</h3>
+                    <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400 mt-1">
+                      <MapPin className="h-3.5 w-3.5 text-stone-400 shrink-0" />
                       <span className="line-clamp-1">{ev.location}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      <span>
+                    <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400 mt-1">
+                      <Clock className="h-3.5 w-3.5 text-stone-400 shrink-0" />
+                      <span className="tabular-nums">
                         {formatDate(ev.startDate)} s/d {formatDate(ev.endDate)}
                       </span>
                     </div>
                   </div>
 
                   {ev.notes && (
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 italic">
+                    <div className="p-2.5 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.05] dark:border-white/[0.06] text-xs text-stone-600 dark:text-stone-300 italic">
                       {ev.notes}
                     </div>
                   )}
 
                   {/* Revenue & Stats per Event */}
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-                    <div className="p-2.5 rounded-xl bg-slate-50">
-                      <div className="text-[10px] text-slate-500 font-semibold uppercase">Total Omzet</div>
-                      <div className="text-sm font-black text-emerald-700 mt-0.5">
+                  <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="p-2.5 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.04] dark:border-white/[0.05]">
+                      <div className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wide">Total Omzet</div>
+                      <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
                         {formatRupiah(ev.totalRevenue || 0)}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50">
-                      <div className="text-[10px] text-slate-500 font-semibold uppercase">Transaksi</div>
-                      <div className="text-sm font-black text-slate-900 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.04] dark:border-white/[0.05]">
+                      <div className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wide">Transaksi</div>
+                      <div className="text-sm font-black text-[#181413] dark:text-[#F5F2EE] mt-0.5 tabular-nums">
                         {ev.orderCount || 0} order
                       </div>
                     </div>
@@ -303,12 +305,12 @@ export default function EventsPage() {
                 </div>
 
                 {/* Event Actions */}
-                <div className="pt-4 mt-3 border-t border-slate-100 flex gap-2">
+                <div className="pt-4 mt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex gap-2">
                   <button
                     onClick={() => handleOpenAllocation(ev)}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition"
+                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#5C110F]/[0.06] hover:bg-[#5C110F]/[0.12] dark:bg-[#5C110F]/20 dark:hover:bg-[#5C110F]/30 text-[#5C110F] dark:text-[#F5D0CE] border border-[#5C110F]/15 dark:border-[#5C110F]/30 text-xs font-bold transition cursor-pointer"
                   >
-                    <Boxes className="h-3.5 w-3.5 text-amber-600" />
+                    <Boxes className="h-3.5 w-3.5" />
                     Alokasi Stok
                   </button>
                 </div>
@@ -321,14 +323,14 @@ export default function EventsPage() {
       {/* Modal: Tambah / Edit Event */}
       {isEventModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
                 {editingEvent ? "Edit Event Bazaar" : "Tambah Event Baru"}
               </h3>
               <button
                 onClick={() => setIsEventModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -336,58 +338,58 @@ export default function EventsPage() {
 
             <form onSubmit={handleSubmitEvent} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Nama Event / Bazaar *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nama Event / Bazaar *</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Bazaar Kuliner GBK Senayan"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Lokasi Booth *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Lokasi Booth *</label>
                 <input
                   type="text"
                   required
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Contoh: Parkir Timur GBK, Booth A-12"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Tanggal Mulai *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Tanggal Mulai *</label>
                   <input
                     type="date"
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Tanggal Selesai *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Tanggal Selesai *</label>
                   <input
                     type="date"
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Status Event</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Status Event</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 >
                   <option value="upcoming">Akan Datang (Upcoming)</option>
                   <option value="ongoing">Sedang Berjalan (Ongoing)</option>
@@ -396,13 +398,13 @@ export default function EventsPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Catatan Tambahan</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Catatan Tambahan</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Info tenant, jam operasional, PIC bazaar..."
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
@@ -410,14 +412,14 @@ export default function EventsPage() {
                 <button
                   type="button"
                   onClick={() => setIsEventModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? "Menyimpan..." : "Simpan Event"}
                 </button>
@@ -430,17 +432,17 @@ export default function EventsPage() {
       {/* Modal: Alokasi Stok ke Event */}
       {isAllocateModalOpen && selectedEventForStock && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-lg w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
               <div>
-                <h3 className="font-bold text-base text-slate-900">Alokasi Stok Barang ke Event</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Event: <span className="font-bold text-emerald-700">{selectedEventForStock.name}</span>
+                <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">Alokasi Stok Barang ke Event</h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                  Event: <span className="font-bold text-[#5C110F] dark:text-[#F09A97]">{selectedEventForStock.name}</span>
                 </p>
               </div>
               <button
                 onClick={() => setIsAllocateModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -454,44 +456,44 @@ export default function EventsPage() {
                   return (
                     <div
                       key={p.id}
-                      className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs"
+                      className="p-3 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 text-xs"
                     >
                       <div>
-                        <div className="font-bold text-slate-900">{p.name}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="font-bold text-[#181413] dark:text-[#F5F2EE]">{p.name}</div>
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
                           Sisa Stok: {p.stock} {p.unit}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-slate-500">Bawa:</span>
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400">Bawa:</span>
                         <input
                           type="number"
                           min="0"
                           max={p.stock}
                           value={allocItem?.qty || 0}
                           onChange={(e) => handleUpdateAllocationQty(p.id, Number(e.target.value))}
-                          className="w-16 p-1.5 rounded-lg bg-white text-slate-900 border border-slate-300 text-center font-bold text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="w-16 p-1.5 rounded-lg bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] text-center font-bold text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                         />
-                        <span className="text-[11px] text-slate-600">{p.unit}</span>
+                        <span className="text-[11px] text-stone-600 dark:text-stone-300">{p.unit}</span>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.07] dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setIsAllocateModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
                 >
                   Tutup
                 </button>
                 <button
                   type="submit"
                   disabled={submittingAlloc}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-600 transition"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submittingAlloc ? "Menyimpan..." : "Simpan Alokasi Stok"}
                 </button>

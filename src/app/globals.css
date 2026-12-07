@@ -1,39 +1,71 @@
 @import "tailwindcss";
 
 @theme {
+  --font-display: var(--font-poppins), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-espresso-950: #1c1512;
-  --color-espresso-900: #291e19;
-  --color-espresso-800: #3d2c25;
-  --color-coffee-700: #5c3826;
-  --color-coffee-600: #7b4c34;
-  --color-caramel-500: #d97706;
-  --color-caramel-600: #b45309;
-  --color-crema-50: #faf8f5;
-  --color-crema-100: #f4eee6;
-  --color-crema-200: #e9decf;
+
+  /* Tessel Studio x Dua Carita Coffee Deep Burgundy Palette */
+  --color-backdrop: #EFECE8;
+  --color-surface: #FFFFFF;
+  --color-bento: #F7F5F2;
+  --color-ink: #181413;
+  --color-burgundy-950: #340807;
+  --color-burgundy-800: #5C110F;
+  --color-burgundy-700: #751714;
+  --color-text-primary: #1B1412;
+  --color-text-muted: #786D68;
+
+  /* Legacy aliases preserved for backward compatibility */
+  --color-espresso-950: #1B1412;
+  --color-espresso-900: #241A18;
+  --color-espresso-800: #340807;
+  --color-coffee-700: #5C110F;
+  --color-coffee-600: #751714;
+  --color-caramel-500: #5C110F;
+  --color-caramel-600: #751714;
+  --color-crema-50: #EFECE8;
+  --color-crema-100: #F7F5F2;
+  --color-crema-200: #E5DFD8;
 }
 
 :root {
   color-scheme: light;
-  --background: #faf8f5;
-  --foreground: #1c1512;
-  --card: #ffffff;
-  --primary: #5c3826;
-  --primary-foreground: #ffffff;
-  --accent: #d97706;
-  --accent-foreground: #ffffff;
+  --backdrop: #EFECE8;
+  --background: #EFECE8;
+  --surface: #FFFFFF;
+  --card: #FFFFFF;
+  --bento: #F7F5F2;
+  --ink: #181413;
+  --burgundy-deep: #340807;
+  --burgundy: #5C110F;
+  --burgundy-hover: #751714;
+  --foreground: #1B1412;
+  --muted-foreground: #786D68;
+  --border-hairline: rgba(27, 20, 18, 0.08);
+  --primary: #5C110F;
+  --primary-foreground: #FFFFFF;
+  --accent: #5C110F;
+  --accent-foreground: #FFFFFF;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #15100e;
-  --foreground: #f5efe6;
-  --card: #1f1814;
+  --backdrop: #110D0D;
+  --background: #110D0D;
+  --surface: #191414;
+  --card: #191414;
+  --bento: #221B1A;
+  --ink: #181413;
+  --burgundy-deep: #340807;
+  --burgundy: #5C110F;
+  --burgundy-hover: #751714;
+  --foreground: #F5EFE6;
+  --muted-foreground: #A89A90;
+  --border-hairline: rgba(255, 255, 255, 0.08);
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--backdrop);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-feature-settings: "tnum" 1, "cv05" 1;
@@ -41,96 +73,90 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Utility class for hiding scrollbars in floating docks */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* ==========================================================================
    Global Input & Form Styling
-   Standarisasi ukuran font nyaman dibaca (minimal 14px / text-sm)
-   Teks selalu kontras tinggi, background bersih, border hangat elegan
+   High-contrast readable text (min 14px / text-sm) with Deep Burgundy focus
    ========================================================================== */
 input,
 select,
 textarea {
-  color: #1c1512 !important; /* Espresso Dark */
-  background-color: #ffffff;
-  caret-color: #5c3826 !important; /* Coffee brown cursor */
-  font-size: 0.875rem; /* 14px */
+  color: #1B1412 !important;
+  background-color: #FFFFFF;
+  caret-color: #5C110F !important;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 
-/* Saat input aktif/sedang diklik untuk mengisi data (Focus State) */
 input:focus,
 select:focus,
 textarea:focus {
-  color: #1c1512 !important;
-  background-color: #ffffff !important;
+  color: #1B1412 !important;
+  background-color: #FFFFFF !important;
   outline: none;
-  border-color: #d97706 !important;
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15) !important;
+  border-color: #5C110F !important;
+  box-shadow: 0 0 0 3px rgba(92, 17, 15, 0.14) !important;
 }
 
-/* Placeholder agar kontras hangat dan mudah dibaca */
 input::placeholder,
 textarea::placeholder {
-  color: #8c7e75 !important;
+  color: #786D68 !important;
   opacity: 1;
 }
 
-/* Solusi bug autofill browser yang sering membuat teks tidak terbaca */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #1c1512 !important;
-  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
-  box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #1B1412 !important;
+  -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
+  box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Dukungan jika elemen berada di dalam scope .dark */
+/* Dark mode input scope */
 .dark input,
 .dark select,
 .dark textarea {
-  color: #f5efe6 !important;
-  background-color: #241c17 !important;
-  caret-color: #f5efe6 !important;
+  color: #F5EFE6 !important;
+  background-color: #221B1A !important;
+  caret-color: #F5EFE6 !important;
 }
 
 .dark input:focus,
 .dark select:focus,
 .dark textarea:focus {
-  color: #f5efe6 !important;
-  background-color: #1a1410 !important;
-  border-color: #d97706 !important;
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25) !important;
+  color: #F5EFE6 !important;
+  background-color: #191414 !important;
+  border-color: #751714 !important;
+  box-shadow: 0 0 0 3px rgba(117, 23, 20, 0.28) !important;
 }
 
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #a89a90 !important;
+  color: #A89A90 !important;
 }
 
 .dark input:-webkit-autofill,
 .dark input:-webkit-autofill:hover,
 .dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active,
 .dark textarea:-webkit-autofill,
 .dark select:-webkit-autofill {
-  -webkit-text-fill-color: #f5efe6 !important;
-  -webkit-box-shadow: 0 0 0px 1000px #241c17 inset !important;
-  box-shadow: 0 0 0px 1000px #241c17 inset !important;
-}
-.dark textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-.dark input:-webkit-autofill,
-.dark input:-webkit-autofill:hover,
-.dark input:-webkit-autofill:focus,
-.dark textarea:-webkit-autofill,
-.dark select:-webkit-autofill {
-  -webkit-text-fill-color: #f8fafc !important;
-  -webkit-box-shadow: 0 0 0px 1000px #1e293b inset !important;
-  box-shadow: 0 0 0px 1000px #1e293b inset !important;
+  -webkit-text-fill-color: #F5EFE6 !important;
+  -webkit-box-shadow: 0 0 0px 1000px #221B1A inset !important;
+  box-shadow: 0 0 0px 1000px #221B1A inset !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 /* Custom scrollbar */
@@ -142,11 +168,14 @@ select:-webkit-autofill {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+  background: rgba(27, 20, 18, 0.18);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(92, 17, 15, 0.35);
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* ==========================================================================

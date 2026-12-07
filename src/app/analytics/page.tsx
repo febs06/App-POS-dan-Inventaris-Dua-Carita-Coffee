@@ -80,26 +80,26 @@ export default function AnalyticsPage() {
 
   const monthlyRevenue = data?.monthlyRevenue || [];
 
-  const COLORS = ["#d97706", "#5c3826", "#15803d", "#b45309", "#9a3412", "#78350f"];
+  const COLORS = ["#5C110F", "#181413", "#15803d", "#9a3412", "#786D68", "#340807"];
 
   return (
     <div className="space-y-6">
       {/* Header & Main Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-stone-100 tracking-tight">Visual Analytics & Omzet</h1>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            Analisis data tren omzet harian & bulanan, perbandingan event bazaar, dan performa produk
+          <h1 className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] tracking-tight">Visual Analytics &amp; Omzet</h1>
+          <p className="text-xs text-[#786D68] dark:text-[#A89A90] mt-0.5">
+            Analisis data tren omzet harian &amp; bulanan, perbandingan event bazaar, dan performa produk
           </p>
         </div>
 
         {activeTab === "daily" ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-stone-500 dark:text-stone-400 font-bold">Rentang Waktu:</span>
+            <span className="text-xs text-[#786D68] dark:text-[#A89A90] font-semibold">Rentang Waktu:</span>
             <select
               value={range}
               onChange={(e) => setRange(e.target.value)}
-              className="text-xs font-bold bg-white dark:bg-[#251b16] text-stone-900 dark:text-stone-100 border border-[#d8ccc0] dark:border-[#382b23] rounded-xl px-3 py-2 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#5c3826]"
+              className="text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Waktu (All Time)</option>
               <option value="2026">Sepanjang Tahun 2026</option>
@@ -112,11 +112,11 @@ export default function AnalyticsPage() {
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-stone-500 dark:text-stone-400 font-bold">Pilih Tahun:</span>
+            <span className="text-xs text-[#786D68] dark:text-[#A89A90] font-semibold">Pilih Tahun:</span>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="text-xs font-bold bg-white dark:bg-[#251b16] text-stone-900 dark:text-stone-100 border border-[#d8ccc0] dark:border-[#382b23] rounded-xl px-3 py-2 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#5c3826]"
+              className="text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="2026">Tahun 2026 (Aktif)</option>
               <option value="2025">Tahun 2025</option>
@@ -127,25 +127,25 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Tabs Switcher */}
-      <div className="flex gap-2 border-b border-[#e7ded5] dark:border-[#2e231d]">
+      <div className="flex flex-wrap gap-1 p-1 bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] rounded-full w-fit">
         <button
           onClick={() => setActiveTab("daily")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition cursor-pointer ${
             activeTab === "daily"
-              ? "border-[#5c3826] text-[#5c3826] dark:text-amber-400 bg-[#fbf5ee] dark:bg-[#251b16] rounded-t-xl"
-              : "border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200"
+              ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+              : "text-[#786D68] dark:text-[#A89A90] hover:text-[#1B1412] dark:hover:text-[#F5EFE6]"
           }`}
         >
           <BarChart3 className="h-4 w-4" />
-          <span>Performa Harian & Produk</span>
+          <span>Performa Harian &amp; Produk</span>
         </button>
 
         <button
           onClick={() => setActiveTab("monthly")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition cursor-pointer ${
             activeTab === "monthly"
-              ? "border-[#5c3826] text-[#5c3826] dark:text-amber-400 bg-[#fbf5ee] dark:bg-[#251b16] rounded-t-xl"
-              : "border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200"
+              ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+              : "text-[#786D68] dark:text-[#A89A90] hover:text-[#1B1412] dark:hover:text-[#F5EFE6]"
           }`}
         >
           <CalendarDays className="h-4 w-4" />
@@ -154,81 +154,81 @@ export default function AnalyticsPage() {
       </div>
 
       {loading ? (
-        <div className="p-16 text-center text-stone-400 text-sm">
-          Memuat visual analytics & omzet...
+        <div className="p-16 text-center text-[#786D68] text-sm">
+          Memuat visual analytics &amp; omzet...
         </div>
       ) : activeTab === "daily" ? (
         <>
-          {/* 4 Stat Cards Harian */}
+          {/* 4 Bento KPI Cards Harian */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#1c1512] border border-[#e7ded5] dark:border-[#2e231d] shadow-xs flex items-center justify-between">
+            <div className="p-5 rounded-[20px] bg-[#340807] text-white flex items-center justify-between shadow-xs">
               <div>
-                <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-white/70 uppercase tracking-wider">
                   Total Omzet
                 </span>
-                <div className="text-2xl font-black text-[#5c3826] dark:text-amber-400 mt-1 tabular-nums">
+                <div className="text-2xl font-bold text-white mt-1.5 tabular-nums">
                   {formatRupiah(summary.totalRevenue)}
                 </div>
-                <div className="text-xs text-emerald-700 dark:text-emerald-400 font-bold mt-1 flex items-center gap-1 tabular-nums">
+                <div className="text-xs text-emerald-300 font-semibold mt-1 flex items-center gap-1 tabular-nums">
                   <TrendingUp className="h-3.5 w-3.5" />
                   Laba: {formatRupiah(summary.grossProfit)}
                 </div>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-[#fbf5ee] dark:bg-[#251b16] text-[#5c3826] dark:text-amber-400 flex items-center justify-center">
-                <DollarSign className="h-6 w-6" />
+              <div className="h-11 w-11 rounded-2xl bg-white/10 text-white flex items-center justify-center shrink-0">
+                <DollarSign className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#1c1512] border border-[#e7ded5] dark:border-[#2e231d] shadow-xs flex items-center justify-between">
+            <div className="p-5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">
                   Total Transaksi
                 </span>
-                <div className="text-2xl font-black text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
-                  {summary.totalOrders} <span className="text-xs font-medium text-stone-500">order</span>
+                <div className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums">
+                  {summary.totalOrders} <span className="text-xs font-medium text-[#786D68] dark:text-[#A89A90]">order</span>
                 </div>
-                <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">PO dan Kasir Direct</div>
+                <div className="text-xs text-[#786D68] dark:text-[#A89A90] mt-1">PO dan Kasir Direct</div>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-[#fbf5ee] dark:bg-[#251b16] text-[#5c3826] dark:text-amber-400 flex items-center justify-center">
-                <ShoppingCart className="h-6 w-6" />
+              <div className="h-11 w-11 rounded-2xl bg-white dark:bg-[#191414] border border-black/[0.06] dark:border-white/[0.08] text-[#5C110F] dark:text-[#E8A59E] flex items-center justify-center shrink-0">
+                <ShoppingCart className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#1c1512] border border-[#e7ded5] dark:border-[#2e231d] shadow-xs flex items-center justify-between">
+            <div className="p-5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">
                   Rata-rata Order
                 </span>
-                <div className="text-2xl font-black text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
+                <div className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums">
                   {formatRupiah(summary.avgOrderValue)}
                 </div>
-                <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">Average ticket transaksi</div>
+                <div className="text-xs text-[#786D68] dark:text-[#A89A90] mt-1">Average ticket transaksi</div>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-[#fbf5ee] dark:bg-[#251b16] text-[#5c3826] dark:text-amber-400 flex items-center justify-center">
-                <Percent className="h-6 w-6" />
+              <div className="h-11 w-11 rounded-2xl bg-white dark:bg-[#191414] border border-black/[0.06] dark:border-white/[0.08] text-[#5C110F] dark:text-[#E8A59E] flex items-center justify-center shrink-0">
+                <Percent className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#1c1512] border border-[#e7ded5] dark:border-[#2e231d] shadow-xs flex items-center justify-between">
+            <div className="p-5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">
                   Total Diskon Promo
                 </span>
-                <div className="text-2xl font-black text-rose-700 dark:text-rose-400 mt-1 tabular-nums">
+                <div className="text-2xl font-bold text-rose-700 dark:text-rose-400 mt-1.5 tabular-nums">
                   {formatRupiah(summary.totalDiscount)}
                 </div>
-                <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">Potongan voucher & manual</div>
+                <div className="text-xs text-[#786D68] dark:text-[#A89A90] mt-1">Potongan voucher &amp; manual</div>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 flex items-center justify-center">
-                <Award className="h-6 w-6" />
+              <div className="h-11 w-11 rounded-2xl bg-rose-500/10 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Award className="h-5 w-5" />
               </div>
             </div>
           </div>
 
           {/* Section 1: Line Chart Tren Omzet Harian */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-            <h2 className="font-bold text-base text-slate-900 mb-1">1. Tren Omzet Harian (Direct Kasir vs Pre-Order)</h2>
-            <p className="text-xs text-slate-500 mb-4">
+          <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-5">
+            <h2 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6] mb-1">1. Tren Omzet Harian (Direct Kasir vs Pre-Order)</h2>
+            <p className="text-xs text-[#786D68] dark:text-[#A89A90] mb-4">
               Visualisasi pergerakan pemasukan harian dan kontribusi dari booth kasir vs pesanan PO
             </p>
 
@@ -236,7 +236,7 @@ export default function AnalyticsPage() {
               {data?.revenueTrend && data.revenueTrend.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={data.revenueTrend}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ece7e1" />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} tickLine={false} />
                     <YAxis
                       tick={{ fontSize: 11 }}
@@ -247,10 +247,10 @@ export default function AnalyticsPage() {
                     <Tooltip
                       formatter={(val: any) => formatRupiah(Number(val))}
                       contentStyle={{
-                        borderRadius: "12px",
+                        borderRadius: "14px",
                         fontSize: "12px",
-                        border: "1px solid #e2e8f0",
-                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.05)",
+                        border: "1px solid rgba(27,20,18,0.1)",
+                        boxShadow: "0 4px 12px rgb(0 0 0 / 0.06)",
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
@@ -258,7 +258,7 @@ export default function AnalyticsPage() {
                       type="monotone"
                       dataKey="total"
                       name="Total Omzet"
-                      stroke="#f59e0b"
+                      stroke="#5C110F"
                       strokeWidth={3}
                       dot={{ r: 4 }}
                       activeDot={{ r: 6 }}
@@ -267,7 +267,7 @@ export default function AnalyticsPage() {
                       type="monotone"
                       dataKey="direct"
                       name="Direct Kasir"
-                      stroke="#10b981"
+                      stroke="#15803d"
                       strokeWidth={2}
                       strokeDasharray="3 3"
                     />
@@ -275,14 +275,14 @@ export default function AnalyticsPage() {
                       type="monotone"
                       dataKey="po"
                       name="Pre-Order (PO)"
-                      stroke="#8b5cf6"
+                      stroke="#181413"
                       strokeWidth={2}
                       strokeDasharray="3 3"
                     />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                <div className="h-full flex items-center justify-center text-xs text-[#786D68]">
                   Belum ada data transaksi pada rentang waktu ini.
                 </div>
               )}
@@ -291,10 +291,10 @@ export default function AnalyticsPage() {
 
           {/* Section 2: Donut Chart PO vs Direct & Bar Chart Antar Event */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-5 flex flex-col justify-between">
               <div>
-                <h2 className="font-bold text-base text-slate-900 mb-1">2. Porsi Sumber Penjualan</h2>
-                <p className="text-xs text-slate-500 mb-4">Perbandingan omzet Pre-Order vs Direct Booth</p>
+                <h2 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6] mb-1">2. Porsi Sumber Penjualan</h2>
+                <p className="text-xs text-[#786D68] dark:text-[#A89A90] mb-4">Perbandingan omzet Pre-Order vs Direct Booth</p>
               </div>
 
               <div className="h-64 flex items-center justify-center">
@@ -318,23 +318,23 @@ export default function AnalyticsPage() {
                       <Tooltip
                         formatter={(val: any) => formatRupiah(Number(val))}
                         contentStyle={{
-                          borderRadius: "12px",
+                          borderRadius: "14px",
                           fontSize: "12px",
-                          border: "1px solid #e2e8f0",
+                          border: "1px solid rgba(27,20,18,0.1)",
                         }}
                       />
                       <Legend wrapperStyle={{ fontSize: "12px" }} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="text-xs text-slate-400">Belum ada transaksi tercatat.</div>
+                  <div className="text-xs text-[#786D68]">Belum ada transaksi tercatat.</div>
                 )}
               </div>
             </div>
 
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-              <h2 className="font-bold text-base text-slate-900 mb-1">3. Perbandingan Omzet Antar Event Bazaar</h2>
-              <p className="text-xs text-slate-500 mb-4">
+            <div className="lg:col-span-2 bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-5">
+              <h2 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6] mb-1">3. Perbandingan Omzet Antar Event Bazaar</h2>
+              <p className="text-xs text-[#786D68] dark:text-[#A89A90] mb-4">
                 Total pemasukan yang diraih di masing-masing event/bazaar
               </p>
 
@@ -342,7 +342,7 @@ export default function AnalyticsPage() {
                 {data?.eventComparison && data.eventComparison.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.eventComparison}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ece7e1" />
                       <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} />
                       <YAxis
                         tick={{ fontSize: 11 }}
@@ -353,16 +353,16 @@ export default function AnalyticsPage() {
                       <Tooltip
                         formatter={(val: any) => formatRupiah(Number(val))}
                         contentStyle={{
-                          borderRadius: "12px",
+                          borderRadius: "14px",
                           fontSize: "12px",
-                          border: "1px solid #e2e8f0",
+                          border: "1px solid rgba(27,20,18,0.1)",
                         }}
                       />
-                      <Bar dataKey="revenue" name="Total Omzet" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="revenue" name="Total Omzet" fill="#5C110F" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-full flex items-center justify-center text-xs text-[#786D68]">
                     Belum ada data event tercatat.
                   </div>
                 )}
@@ -372,9 +372,9 @@ export default function AnalyticsPage() {
 
           {/* Section 4 & 5: Top Products & Payment Methods */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-              <h2 className="font-bold text-base text-slate-900 mb-1">4. Top 8 Produk Terlaris</h2>
-              <p className="text-xs text-slate-500 mb-4">
+            <div className="lg:col-span-2 bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-5">
+              <h2 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6] mb-1">4. Top 8 Produk Terlaris</h2>
+              <p className="text-xs text-[#786D68] dark:text-[#A89A90] mb-4">
                 Katalog produk dengan volume penjualan tertinggi dalam rentang waktu ini
               </p>
 
@@ -382,7 +382,7 @@ export default function AnalyticsPage() {
                 {data?.topProducts && data.topProducts.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.topProducts} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#ece7e1" />
                       <XAxis type="number" tick={{ fontSize: 11 }} tickLine={false} />
                       <YAxis
                         dataKey="name"
@@ -394,26 +394,26 @@ export default function AnalyticsPage() {
                       <Tooltip
                         formatter={(val: any) => `${val} porsi / cup`}
                         contentStyle={{
-                          borderRadius: "12px",
+                          borderRadius: "14px",
                           fontSize: "12px",
-                          border: "1px solid #e2e8f0",
+                          border: "1px solid rgba(27,20,18,0.1)",
                         }}
                       />
-                      <Bar dataKey="qty" name="Qty Terjual" fill="#8b5cf6" radius={[0, 6, 6, 0]} />
+                      <Bar dataKey="qty" name="Qty Terjual" fill="#340807" radius={[0, 6, 6, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-full flex items-center justify-center text-xs text-[#786D68]">
                     Belum ada produk yang terjual.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-5 flex flex-col justify-between">
               <div>
-                <h2 className="font-bold text-base text-slate-900 mb-1">5. Metode Pembayaran</h2>
-                <p className="text-xs text-slate-500 mb-4">Distribusi nominal transaksi QRIS, Tunai, dan Transfer</p>
+                <h2 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6] mb-1">5. Metode Pembayaran</h2>
+                <p className="text-xs text-[#786D68] dark:text-[#A89A90] mb-4">Distribusi nominal transaksi QRIS, Tunai, dan Transfer</p>
               </div>
 
               <div className="h-64 flex items-center justify-center">
@@ -435,16 +435,16 @@ export default function AnalyticsPage() {
                       <Tooltip
                         formatter={(val: any) => formatRupiah(Number(val))}
                         contentStyle={{
-                          borderRadius: "12px",
+                          borderRadius: "14px",
                           fontSize: "12px",
-                          border: "1px solid #e2e8f0",
+                          border: "1px solid rgba(27,20,18,0.1)",
                         }}
                       />
                       <Legend wrapperStyle={{ fontSize: "12px" }} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="text-xs text-slate-400">Belum ada data pembayaran.</div>
+                  <div className="text-xs text-[#786D68]">Belum ada data pembayaran.</div>
                 )}
               </div>
             </div>
@@ -455,63 +455,63 @@ export default function AnalyticsPage() {
         /* TAB 2: ANALISIS & REKAPITULASI OMZET BULANAN (TAHUNAN) */
         /* ========================================================================= */
         <div className="space-y-6">
-          {/* 4 Stat Cards Tahunan / Bulanan */}
+          {/* 4 Bento KPI Cards Tahunan / Bulanan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">
+            <div className="p-5 rounded-[20px] bg-[#340807] text-white shadow-xs">
+              <span className="text-[11px] font-semibold text-white/70 uppercase tracking-wider">
                 Total Omzet Tahun {selectedYear}
               </span>
-              <div className="text-2xl font-black text-emerald-700 mt-1">
+              <div className="text-2xl font-bold text-white mt-1.5 tabular-nums">
                 {formatRupiah(monthlySummary.annualTotalRevenue)}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Akumulasi omzet bersih 12 bulan</div>
+              <div className="text-[11px] text-white/65 mt-1">Akumulasi omzet bersih 12 bulan</div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">
+            <div className="p-5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08]">
+              <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">
                 Rata-rata Omzet / Bulan
               </span>
-              <div className="text-2xl font-black text-slate-900 mt-1">
+              <div className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums">
                 {formatRupiah(monthlySummary.averageMonthlyRevenue)}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Rata-rata bulan aktif</div>
+              <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1">Rata-rata bulan aktif</div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">
+            <div className="p-5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08]">
+              <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">
                 Bulan Omzet Tertinggi
               </span>
-              <div className="text-2xl font-black text-amber-600 mt-1">
+              <div className="text-2xl font-bold text-[#5C110F] dark:text-[#E8A59E] mt-1.5">
                 {monthlySummary.bestMonthName}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">
+              <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1 tabular-nums">
                 {formatRupiah(monthlySummary.bestMonthRevenue)}
               </div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">
+            <div className="p-5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08]">
+              <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">
                 Total Transaksi Tahun {selectedYear}
               </span>
-              <div className="text-2xl font-black text-violet-700 mt-1">
-                {monthlySummary.annualTotalOrders} <span className="text-xs font-medium text-slate-500">order</span>
+              <div className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums">
+                {monthlySummary.annualTotalOrders} <span className="text-xs font-medium text-[#786D68] dark:text-[#A89A90]">order</span>
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Total pesanan berhasil</div>
+              <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1">Total pesanan berhasil</div>
             </div>
           </div>
 
           {/* Monthly Revenue Bar Chart (12 Bulan) */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+          <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="font-bold text-base text-slate-900">
+                <h2 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6]">
                   Grafik Pertumbuhan Omzet Bulanan (Januari – Desember {selectedYear})
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#786D68] dark:text-[#A89A90]">
                   Perbandingan omzet kotor, potongan diskon voucher, dan omzet bersih per bulan
                 </p>
               </div>
-              <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+              <span className="text-xs font-semibold text-[#5C110F] dark:text-[#E8A59E] bg-[#5C110F]/[0.08] px-3 py-1 rounded-full border border-[#5C110F]/20 w-fit">
                 Tahun {selectedYear}
               </span>
             </div>
@@ -519,7 +519,7 @@ export default function AnalyticsPage() {
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthlyRevenue}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ece7e1" />
                   <XAxis dataKey="monthShort" tick={{ fontSize: 11 }} tickLine={false} />
                   <YAxis
                     tick={{ fontSize: 11 }}
@@ -530,29 +530,29 @@ export default function AnalyticsPage() {
                   <Tooltip
                     formatter={(val: any) => formatRupiah(Number(val))}
                     contentStyle={{
-                      borderRadius: "12px",
+                      borderRadius: "14px",
                       fontSize: "12px",
-                      border: "1px solid #e2e8f0",
-                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.05)",
+                      border: "1px solid rgba(27,20,18,0.1)",
+                      boxShadow: "0 4px 12px rgb(0 0 0 / 0.06)",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
                   <Bar
                     dataKey="netRevenue"
                     name="Omzet Bersih"
-                    fill="#10b981"
+                    fill="#5C110F"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="directRevenue"
                     name="Kasir Booth"
-                    fill="#f59e0b"
+                    fill="#181413"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="poRevenue"
                     name="Pre-Order (PO)"
-                    fill="#8b5cf6"
+                    fill="#786D68"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -561,13 +561,13 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Monthly Summary Table (12 Bulan Lengkap) */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] overflow-hidden">
+            <div className="px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.08] flex justify-between items-center bg-[#F7F5F2]/70 dark:bg-[#221B1A]">
               <div>
-                <h2 className="font-bold text-sm text-slate-900">
+                <h2 className="font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6]">
                   Tabel Rincian Rekapitulasi Omzet Bulanan {selectedYear}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#786D68] dark:text-[#A89A90]">
                   Audit lengkap performa per bulan beserta pertumbuhan MoM (Month-over-Month)
                 </p>
               </div>
@@ -575,63 +575,63 @@ export default function AnalyticsPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <thead className="bg-[#F7F5F2] dark:bg-[#221B1A] text-[#786D68] dark:text-[#A89A90] font-semibold border-b border-black/[0.07] dark:border-white/[0.08]">
                   <tr>
-                    <th className="py-3 px-4">Bulan</th>
-                    <th className="py-3 px-4">Total Order</th>
-                    <th className="py-3 px-4">Direct Booth</th>
-                    <th className="py-3 px-4">Pre-Order (PO)</th>
-                    <th className="py-3 px-4">Total Diskon</th>
-                    <th className="py-3 px-4">Omzet Bersih</th>
-                    <th className="py-3 px-4">Rata-rata Order</th>
-                    <th className="py-3 px-4 text-right">Pertumbuhan (MoM)</th>
+                    <th className="py-3.5 px-4">Bulan</th>
+                    <th className="py-3.5 px-4">Total Order</th>
+                    <th className="py-3.5 px-4">Direct Booth</th>
+                    <th className="py-3.5 px-4">Pre-Order (PO)</th>
+                    <th className="py-3.5 px-4">Total Diskon</th>
+                    <th className="py-3.5 px-4">Omzet Bersih</th>
+                    <th className="py-3.5 px-4">Rata-rata Order</th>
+                    <th className="py-3.5 px-4 text-right">Pertumbuhan (MoM)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                   {monthlyRevenue.map((m: any) => {
                     const isPositive = m.momGrowth > 0;
                     const isNegative = m.momGrowth < 0;
 
                     return (
-                      <tr key={m.monthIndex} className="hover:bg-slate-50/60 transition">
-                        <td className="py-3.5 px-4 font-bold text-slate-900">
+                      <tr key={m.monthIndex} className="hover:bg-[#F7F5F2]/60 dark:hover:bg-white/[0.03] transition">
+                        <td className="py-3.5 px-4 font-bold text-[#1B1412] dark:text-[#F5EFE6]">
                           {m.monthName}
                         </td>
-                        <td className="py-3.5 px-4 font-semibold text-slate-700">
+                        <td className="py-3.5 px-4 font-semibold text-[#786D68] dark:text-[#A89A90] tabular-nums">
                           {m.ordersCount} transaksi
                         </td>
-                        <td className="py-3.5 px-4 text-slate-600">
+                        <td className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90] tabular-nums">
                           {formatRupiah(m.directRevenue)}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-600">
+                        <td className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90] tabular-nums">
                           {formatRupiah(m.poRevenue)}
                         </td>
-                        <td className="py-3.5 px-4 text-rose-600">
+                        <td className="py-3.5 px-4 text-rose-700 dark:text-rose-400 tabular-nums">
                           {m.discount > 0 ? `-${formatRupiah(m.discount)}` : "Rp 0"}
                         </td>
-                        <td className="py-3.5 px-4 font-black text-slate-900">
+                        <td className="py-3.5 px-4 font-bold text-[#1B1412] dark:text-[#F5EFE6] tabular-nums">
                           {formatRupiah(m.netRevenue)}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-700">
+                        <td className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90] tabular-nums">
                           {formatRupiah(m.avgTicket)}
                         </td>
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3.5 px-4 text-right tabular-nums">
                           {m.ordersCount === 0 ? (
-                            <span className="text-slate-400">-</span>
+                            <span className="text-[#786D68]/50">-</span>
                           ) : m.monthIndex === 0 ? (
-                            <span className="text-slate-400 text-[10px]">Awal Tahun</span>
+                            <span className="text-[#786D68] text-[10px]">Awal Tahun</span>
                           ) : isPositive ? (
-                            <span className="inline-flex items-center gap-0.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold text-[11px]">
+                            <span className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full font-semibold text-[11px]">
                               <ArrowUpRight className="h-3 w-3" />
                               +{m.momGrowth}%
                             </span>
                           ) : isNegative ? (
-                            <span className="inline-flex items-center gap-0.5 text-rose-700 bg-rose-50 px-2 py-0.5 rounded font-bold text-[11px]">
+                            <span className="inline-flex items-center gap-0.5 text-rose-700 dark:text-rose-400 bg-rose-500/10 px-2.5 py-0.5 rounded-full font-semibold text-[11px]">
                               <ArrowDownRight className="h-3 w-3" />
                               {m.momGrowth}%
                             </span>
                           ) : (
-                            <span className="text-slate-500 font-medium text-[11px]">0%</span>
+                            <span className="text-[#786D68] font-medium text-[11px]">0%</span>
                           )}
                         </td>
                       </tr>

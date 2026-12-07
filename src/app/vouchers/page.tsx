@@ -148,15 +148,15 @@ export default function VouchersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-white tracking-tight">Voucher & Diskon Promo</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+          <h1 className="text-2xl font-black text-[#181413] dark:text-[#F5F2EE] tracking-tight">Voucher & Diskon Promo</h1>
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
             Atur kupon promo untuk transaksi kasir booth atau pre-order WhatsApp
           </p>
         </div>
 
         <button
           onClick={handleOpenNew}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-md transition"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
         >
           <PlusCircle className="h-4 w-4" />
           Buat Voucher Baru
@@ -165,9 +165,9 @@ export default function VouchersPage() {
 
       {/* Vouchers Grid */}
       {loading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Memuat data voucher...</div>
+        <div className="p-12 text-center text-xs text-stone-500 dark:text-stone-400">Memuat data voucher...</div>
       ) : vouchers.length === 0 ? (
-        <div className="p-12 text-center text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+        <div className="p-12 text-center text-xs text-stone-500 dark:text-stone-400 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-dashed border-black/[0.1] dark:border-white/[0.1]">
           Belum ada voucher aktif. Buat voucher diskon untuk memikat pelanggan booth!
         </div>
       ) : (
@@ -179,23 +179,23 @@ export default function VouchersPage() {
             return (
               <div
                 key={v.id}
-                className={`p-5 rounded-2xl bg-white border flex flex-col justify-between shadow-xs hover:shadow-md transition ${
+                className={`p-5 rounded-[20px] bg-white dark:bg-[#191414] border flex flex-col justify-between hover:shadow-md transition ${
                   !v.isActive || isExpired
-                    ? "border-slate-200 opacity-60 bg-slate-50/50"
-                    : "border-slate-200/80"
+                    ? "border-black/[0.06] dark:border-white/[0.06] opacity-60 bg-[#F7F5F2]/60 dark:bg-[#221B1A]/60"
+                    : "border-black/[0.07] dark:border-white/[0.08]"
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-9 w-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-9 w-9 rounded-xl bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] flex items-center justify-center font-bold">
                         <TicketPercent className="h-5 w-5" />
                       </div>
                       <div>
-                        <span className="font-mono font-black text-base text-slate-900 tracking-wider">
+                        <span className="font-mono font-black text-base text-[#181413] dark:text-[#F5F2EE] tracking-wider">
                           {v.code}
                         </span>
-                        <div className="text-[10px] text-slate-500 font-semibold uppercase">
+                        <div className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wide">
                           {v.type === "percentage" ? "Potongan Persen" : "Potongan Nominal"}
                         </div>
                       </div>
@@ -204,14 +204,14 @@ export default function VouchersPage() {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleOpenEdit(v)}
-                        className="p-1 text-slate-400 hover:text-slate-700"
+                        className="p-1.5 text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
                         title="Edit Voucher"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => handleDelete(v.id)}
-                        className="p-1 text-slate-400 hover:text-rose-600"
+                        className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
                         title="Hapus Voucher"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -220,36 +220,36 @@ export default function VouchersPage() {
                   </div>
 
                   {/* Value display */}
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-baseline justify-between">
-                    <span className="text-xs text-slate-600">Diskon:</span>
-                    <span className="text-lg font-black text-amber-600">
+                  <div className="p-3 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-xl border border-black/[0.05] dark:border-white/[0.06] flex items-baseline justify-between">
+                    <span className="text-xs text-stone-600 dark:text-stone-400 font-medium">Diskon:</span>
+                    <span className="text-lg font-black text-[#5C110F] dark:text-[#F09A97] tabular-nums">
                       {v.type === "percentage" ? `${v.value}% OFF` : formatRupiah(v.value)}
                     </span>
                   </div>
 
                   {/* Rules summary */}
-                  <div className="space-y-1 text-xs text-slate-600">
+                  <div className="space-y-1.5 text-xs text-stone-600 dark:text-stone-300">
                     {v.minPurchase && (
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Min. Belanja:</span>
-                        <span className="font-semibold">{formatRupiah(v.minPurchase)}</span>
+                        <span className="text-stone-500 dark:text-stone-400">Min. Belanja:</span>
+                        <span className="font-semibold tabular-nums">{formatRupiah(v.minPurchase)}</span>
                       </div>
                     )}
                     {v.maxDiscount && v.type === "percentage" && (
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Maks. Potongan:</span>
-                        <span className="font-semibold">{formatRupiah(v.maxDiscount)}</span>
+                        <span className="text-stone-500 dark:text-stone-400">Maks. Potongan:</span>
+                        <span className="font-semibold tabular-nums">{formatRupiah(v.maxDiscount)}</span>
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Periode:</span>
-                      <span className="font-semibold">
+                      <span className="text-stone-500 dark:text-stone-400">Periode:</span>
+                      <span className="font-semibold tabular-nums">
                         {formatDate(v.startDate)} s/d {formatDate(v.endDate)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Kuota Terpakai:</span>
-                      <span className="font-bold text-slate-900">
+                      <span className="text-stone-500 dark:text-stone-400">Kuota Terpakai:</span>
+                      <span className="font-bold text-[#181413] dark:text-[#F5F2EE] tabular-nums">
                         {v.usedCount} {v.usageLimit ? `/ ${v.usageLimit} kali` : "kali (tanpa batas)"}
                       </span>
                     </div>
@@ -257,25 +257,37 @@ export default function VouchersPage() {
                 </div>
 
                 {/* Toggle Active Button */}
-                <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between">
+                <div className="pt-4 mt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                   <div className="text-[11px] font-semibold">
                     {isExpired ? (
-                      <span className="text-rose-600">Kedaluwarsa</span>
+                      <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                        Kedaluwarsa
+                      </span>
                     ) : isLimitReached ? (
-                      <span className="text-orange-600">Kuota Habis</span>
+                      <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        Kuota Habis
+                      </span>
                     ) : v.isActive ? (
-                      <span className="text-emerald-700">● Aktif Digunakan</span>
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Aktif Digunakan
+                      </span>
                     ) : (
-                      <span className="text-slate-400">Dinonaktifkan</span>
+                      <span className="inline-flex items-center gap-1.5 text-stone-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-stone-400" />
+                        Dinonaktifkan
+                      </span>
                     )}
                   </div>
 
                   <button
                     onClick={() => handleToggleActive(v)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                       v.isActive
-                        ? "bg-rose-50 text-rose-700 hover:bg-rose-100"
-                        : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        ? "bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/15"
+                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15"
                     }`}
                   >
                     {v.isActive ? "Nonaktifkan" : "Aktifkan"}
@@ -290,14 +302,14 @@ export default function VouchersPage() {
       {/* Modal: Tambah / Edit Voucher */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
                 {editingVoucher ? "Edit Voucher Promo" : "Buat Kode Voucher Baru"}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -305,24 +317,24 @@ export default function VouchersPage() {
 
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Kode Voucher *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Kode Voucher *</label>
                 <input
                   type="text"
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   placeholder="Contoh: BAZAAR10"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Tipe Diskon *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Tipe Diskon *</label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value as any)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   >
                     <option value="percentage">Persentase (%)</option>
                     <option value="nominal">Nominal (Rp)</option>
@@ -330,7 +342,7 @@ export default function VouchersPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
                     Nilai Diskon ({type === "percentage" ? "%" : "Rp"}) *
                   </label>
                   <input
@@ -339,26 +351,26 @@ export default function VouchersPage() {
                     min="1"
                     value={value || ""}
                     onChange={(e) => setValue(Number(e.target.value))}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Minimal Pembelian (Rp)</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Minimal Pembelian (Rp)</label>
                   <input
                     type="number"
                     min="0"
                     value={minPurchase}
                     onChange={(e) => setMinPurchase(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="Opsional (0 = tanpa min)"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Maks. Cap Diskon (Rp)</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Maks. Cap Diskon (Rp)</label>
                   <input
                     type="number"
                     min="0"
@@ -366,44 +378,44 @@ export default function VouchersPage() {
                     value={maxDiscount}
                     onChange={(e) => setMaxDiscount(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="Khusus tipe persen"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] disabled:opacity-50 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Tanggal Mulai *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Tanggal Mulai *</label>
                   <input
                     type="date"
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Tanggal Berakhir *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Tanggal Berakhir *</label>
                   <input
                     type="date"
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Batas Kuota Pemakaian</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Batas Kuota Pemakaian</label>
                 <input
                   type="number"
                   min="1"
                   value={usageLimit}
                   onChange={(e) => setUsageLimit(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="Kosongkan jika kuota tidak terbatas"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
@@ -411,14 +423,14 @@ export default function VouchersPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 transition"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? "Menyimpan..." : "Simpan Voucher"}
                 </button>

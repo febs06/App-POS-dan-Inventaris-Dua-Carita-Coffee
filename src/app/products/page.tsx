@@ -17,6 +17,8 @@ import {
   Upload,
   UploadCloud,
   Loader2,
+  AlertTriangle,
+  Ruler,
 } from "lucide-react";
 
 interface VariantIngredientItem {
@@ -491,8 +493,8 @@ export default function ProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-white tracking-tight">Produk & Kategori</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+          <h1 className="text-2xl font-black text-[#181413] dark:text-[#F5F2EE] tracking-tight">Produk & Kategori</h1>
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
             Kelola daftar menu makanan, minuman booth, harga jual, HPP/modal, dan kategori
           </p>
         </div>
@@ -501,7 +503,7 @@ export default function ProductsPage() {
           {activeTab === "products" ? (
             <button
               onClick={handleOpenNewProduct}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-xs shadow-md transition cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
             >
               <PlusCircle className="h-4 w-4" />
               Tambah Menu Baru
@@ -509,7 +511,7 @@ export default function ProductsPage() {
           ) : (
             <button
               onClick={handleOpenNewCategory}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5c3826] hover:bg-[#46291a] text-white font-bold text-xs shadow-md transition cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
             >
               <PlusCircle className="h-4 w-4" />
               Tambah Kategori
@@ -519,13 +521,13 @@ export default function ProductsPage() {
       </div>
 
       {/* Tabs Switcher */}
-      <div className="flex items-center gap-2 border-b border-stone-300 dark:border-stone-700 pb-2">
+      <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#F7F5F2] dark:bg-[#221B1A] p-1.5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
         <button
           onClick={() => setActiveTab("products")}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
             activeTab === "products"
-              ? "bg-[#5c3826] text-white shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800"
+              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
+              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
           }`}
         >
           <UtensilsCrossed className="h-3.5 w-3.5" />
@@ -536,8 +538,8 @@ export default function ProductsPage() {
           onClick={() => setActiveTab("categories")}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
             activeTab === "categories"
-              ? "bg-[#5c3826] text-white shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800"
+              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
+              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
@@ -549,13 +551,13 @@ export default function ProductsPage() {
       {activeTab === "products" && (
         <div className="space-y-4">
           {/* Filter Bar */}
-          <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col sm:flex-row gap-3 items-center justify-between shadow-xs">
+          <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-3.5 flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-bold text-stone-700">Filter Kategori:</span>
+              <span className="text-xs font-bold text-stone-700 dark:text-stone-300">Filter Kategori:</span>
               <select
                 value={selectedCatFilter}
                 onChange={(e) => setSelectedCatFilter(e.target.value)}
-                className="text-xs font-bold bg-white text-stone-900 border border-stone-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#5c3826]"
+                className="text-xs font-bold bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
               >
                 <option value="all">Semua Kategori</option>
                 {categories.map((c) => (
@@ -567,22 +569,22 @@ export default function ProductsPage() {
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-stone-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama menu..."
-                className="w-full text-xs pl-8 pr-3 py-1.5 rounded-xl bg-white text-stone-900 placeholder:text-stone-400 border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#5c3826]"
+                className="w-full text-xs pl-9 pr-4 py-2 rounded-full bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
               />
             </div>
           </div>
 
-          {/* Product Table - High Contrast White Card */}
-          <div className="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+          {/* Product Table */}
+          <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#f7efe6] text-stone-800 font-bold border-b border-stone-200">
+                <thead className="bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-600 dark:text-stone-300 font-bold border-b border-black/[0.07] dark:border-white/[0.08]">
                   <tr>
                     <th className="py-3.5 px-4 font-black">Menu & Foto</th>
                     <th className="py-3.5 px-3 font-black">Kategori</th>
@@ -595,39 +597,39 @@ export default function ProductsPage() {
                     <th className="py-3.5 px-4 text-right font-black">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100 bg-white">
+                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06] bg-white dark:bg-[#191414]">
                   {filteredProducts.map((p) => {
                     const profit = p.price - p.cost;
                     const margin = p.price > 0 ? Math.round((profit / p.price) * 100) : 0;
 
                     return (
-                      <tr key={p.id} className="hover:bg-[#faf8f5] transition">
+                      <tr key={p.id} className="hover:bg-[#F7F5F2]/70 dark:hover:bg-white/[0.03] transition">
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
                             {p.imageUrl ? (
                               <img
                                 src={p.imageUrl}
                                 alt={p.name}
-                                className="h-10 w-10 rounded-lg object-cover bg-stone-100 border border-stone-200"
+                                className="h-10 w-10 rounded-xl object-cover bg-stone-100 dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08]"
                               />
                             ) : (
-                              <div className="h-10 w-10 rounded-lg bg-[#f3eae0] text-[#5c3826] font-black flex items-center justify-center text-xs border border-[#e2d0bd]">
+                              <div className="h-10 w-10 rounded-xl bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] font-black flex items-center justify-center text-xs border border-[#5C110F]/15">
                                 {p.name.slice(0, 2).toUpperCase()}
                               </div>
                             )}
                             <div>
-                              <div className="font-black text-sm text-stone-900">{p.name}</div>
-                              <div className="text-xs font-semibold text-stone-500">Satuan: {p.unit}</div>
+                              <div className="font-black text-sm text-[#181413] dark:text-[#F5F2EE]">{p.name}</div>
+                              <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">Satuan: {p.unit}</div>
                             </div>
                           </div>
                         </td>
 
-                        <td className="py-3 px-3 text-stone-800 font-bold">
+                        <td className="py-3.5 px-3 text-stone-700 dark:text-stone-300 font-bold">
                           {p.category?.name}
                         </td>
 
-                        <td className="py-3 px-3">
-                          <div className="font-black text-sm text-[#5c3826] tabular-nums">{formatRupiah(p.price)}</div>
+                        <td className="py-3.5 px-3">
+                          <div className="font-black text-sm text-[#5C110F] dark:text-[#F09A97] tabular-nums">{formatRupiah(p.price)}</div>
                           {p.variants && p.variants.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1 max-w-[210px]">
                               {p.variants
@@ -635,19 +637,19 @@ export default function ProductsPage() {
                                 .map((v: any) => (
                                   <span
                                     key={v.id || `${v.packaging}-${v.size}`}
-                                    className="inline-flex items-center text-xs font-bold bg-[#fdf6ee] text-[#5c3826] border border-[#e8d5c4] px-2 py-0.5 rounded-md shadow-2xs tabular-nums"
+                                    className="inline-flex items-center text-[11px] font-bold bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/20 text-[#5C110F] dark:text-[#F5D0CE] border border-[#5C110F]/15 px-2 py-0.5 rounded-md tabular-nums"
                                     title={`${v.packaging} ${v.size}: Jual ${formatRupiah(v.price)} | Modal ${formatRupiah(v.cost)}`}
                                   >
-                                    <span className="font-black text-stone-900 mr-1">{v.size}</span>
-                                    <span className="text-xs text-[#5c3826] font-bold">{formatRupiah(v.price)}</span>
+                                    <span className="font-black text-[#181413] dark:text-white mr-1">{v.size}</span>
+                                    <span className="text-[#5C110F] dark:text-[#F09A97] font-bold">{formatRupiah(v.price)}</span>
                                   </span>
                                 ))}
                             </div>
                           )}
                         </td>
 
-                        <td className="py-3 px-3">
-                          <div className="font-black text-sm text-stone-900 tabular-nums">{formatRupiah(p.cost)}</div>
+                        <td className="py-3.5 px-3">
+                          <div className="font-black text-sm text-[#181413] dark:text-[#F5F2EE] tabular-nums">{formatRupiah(p.cost)}</div>
                           {p.variants && p.variants.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1 max-w-[210px]">
                               {p.variants
@@ -655,23 +657,23 @@ export default function ProductsPage() {
                                 .map((v: any) => (
                                   <span
                                     key={v.id || `${v.packaging}-${v.size}`}
-                                    className="inline-flex items-center text-xs font-bold bg-emerald-50 text-emerald-950 border border-emerald-300 px-2 py-0.5 rounded-md shadow-2xs tabular-nums"
+                                    className="inline-flex items-center text-[11px] font-bold bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-700 dark:text-stone-300 border border-black/[0.07] dark:border-white/[0.08] px-2 py-0.5 rounded-md tabular-nums"
                                     title={`${v.packaging} ${v.size}: Modal ${formatRupiah(v.cost)} (Hitung: ${formatRupiah(v.calculatedHpp ?? v.cost)})`}
                                   >
-                                    <span className="font-black text-emerald-950 mr-1">{v.size}:</span>
-                                    <span className="text-xs text-emerald-800 font-bold">{formatRupiah(v.cost)}</span>
+                                    <span className="font-black text-[#181413] dark:text-[#F5F2EE] mr-1">{v.size}:</span>
+                                    <span className="text-stone-600 dark:text-stone-300 font-bold">{formatRupiah(v.cost)}</span>
                                   </span>
                                 ))}
                             </div>
                           )}
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-black text-sm text-emerald-800 tabular-nums">
+                            <span className="font-black text-sm text-emerald-700 dark:text-emerald-400 tabular-nums">
                               {formatRupiah(profit)}
                             </span>
-                            <span className="text-xs text-emerald-900 bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 rounded-md font-black tabular-nums">
+                            <span className="text-[11px] text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md font-black tabular-nums">
                               +{margin}%
                             </span>
                           </div>
@@ -685,11 +687,11 @@ export default function ProductsPage() {
                                   return (
                                     <span
                                       key={v.id || `${v.packaging}-${v.size}`}
-                                      className="inline-flex items-center text-xs font-bold bg-emerald-50 text-emerald-950 border border-emerald-300 px-2 py-0.5 rounded-md shadow-2xs tabular-nums"
+                                      className="inline-flex items-center text-[11px] font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-md tabular-nums"
                                       title={`${v.packaging} ${v.size}: Margin ${formatRupiah(varProfit)} (${varMargin}%)`}
                                     >
-                                      <span className="font-black text-emerald-950 mr-1">{v.size}:</span>
-                                      <span className="text-xs text-emerald-800 font-bold">
+                                      <span className="font-black mr-1">{v.size}:</span>
+                                      <span className="font-bold">
                                         {formatRupiah(varProfit)} ({varMargin}%)
                                       </span>
                                     </span>
@@ -699,14 +701,14 @@ export default function ProductsPage() {
                           )}
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3">
                           <span
                             className={`font-black text-xs px-2.5 py-1 rounded-lg border tabular-nums ${
                               p.stock <= 0
-                                ? "bg-rose-100 text-rose-900 border-rose-300"
+                                ? "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20"
                                 : p.stock <= 10
-                                ? "bg-amber-100 text-amber-950 border-amber-300"
-                                : "bg-stone-100 text-stone-900 border-stone-200"
+                                ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25"
+                                : "bg-[#F7F5F2] dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border-black/[0.07] dark:border-white/[0.08]"
                             }`}
                           >
                             {p.stock} {p.unit}
@@ -714,7 +716,7 @@ export default function ProductsPage() {
                         </td>
 
                         {/* Status Bahan Baku & Kesiapan per Varian */}
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3">
                           {(() => {
                             const variants = p.variants || [];
                             const activeVariants = variants.filter((v: any) => v.isActive);
@@ -724,7 +726,7 @@ export default function ProductsPage() {
 
                             if (!hasVariantRecipes) {
                               return (
-                                <span className="text-xs text-stone-500 font-semibold italic">
+                                <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold italic">
                                   Stok Siap Jual
                                 </span>
                               );
@@ -741,16 +743,19 @@ export default function ProductsPage() {
                             return (
                               <div className="space-y-1 max-w-[210px]">
                                 {isAllReady ? (
-                                  <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-900 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-md">
-                                    ✓ Semua Varian Siap
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    Semua Varian Siap
                                   </span>
                                 ) : isPartial ? (
-                                  <span className="inline-flex items-center gap-1 text-xs font-black text-amber-950 bg-amber-100 border border-amber-400 px-2.5 py-0.5 rounded-md">
-                                    ⚠️ Sebagian Habis ({availableVariants.length}/{activeVariants.length})
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2.5 py-0.5 rounded-full tabular-nums">
+                                    <AlertTriangle className="h-3 w-3" />
+                                    Sebagian Habis ({availableVariants.length}/{activeVariants.length})
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 text-xs font-black text-rose-900 bg-rose-100 border border-rose-400 px-2.5 py-0.5 rounded-md">
-                                    ⚠️ Bahan Habis
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/25 px-2.5 py-0.5 rounded-full">
+                                    <AlertTriangle className="h-3 w-3" />
+                                    Bahan Habis
                                   </span>
                                 )}
 
@@ -763,10 +768,10 @@ export default function ProductsPage() {
                                     return (
                                       <span
                                         key={v.id || `${v.packaging}-${v.size}`}
-                                        className={`text-xs px-2 py-0.5 rounded-md font-bold border tabular-nums ${
+                                        className={`text-[11px] px-2 py-0.5 rounded-md font-bold border tabular-nums ${
                                           isVarReady
-                                            ? "bg-stone-50 text-stone-800 border-stone-300"
-                                            : "bg-rose-50 text-rose-900 border-rose-300 font-black"
+                                            ? "bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-700 dark:text-stone-300 border-black/[0.07] dark:border-white/[0.08]"
+                                            : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20 font-black"
                                         }`}
                                         title={
                                           isVarReady
@@ -784,30 +789,30 @@ export default function ProductsPage() {
                           })()}
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3">
                           {p.isActive ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Aktif
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Aktif
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-lg">
-                              <XCircle className="h-3.5 w-3.5 text-stone-400" /> Nonaktif
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 dark:text-stone-400 bg-stone-500/10 border border-stone-500/20 px-2.5 py-1 rounded-full">
+                              <XCircle className="h-3.5 w-3.5" /> Nonaktif
                             </span>
                           )}
                         </td>
 
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3.5 px-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleOpenEditProduct(p)}
-                              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 cursor-pointer"
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
                               title="Edit Menu"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteProduct(p.id)}
-                              className="p-1.5 rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 transition cursor-pointer"
                               title="Hapus Menu"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -830,35 +835,35 @@ export default function ProductsPage() {
           {categories.map((c) => (
             <div
               key={c.id}
-              className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between"
+              className="p-5 rounded-[20px] bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] flex flex-col justify-between hover:shadow-md transition"
             >
               <div>
                 <div className="flex items-start justify-between">
-                  <h3 className="font-bold text-base text-slate-900">{c.name}</h3>
+                  <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">{c.name}</h3>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleOpenEditCategory(c)}
-                      className="p-1 text-slate-400 hover:text-slate-700"
+                      className="p-1.5 text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDeleteCategory(c.id)}
-                      className="p-1 text-slate-400 hover:text-rose-600"
+                      className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                   {c.description || "Tidak ada deskripsi"}
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600 flex justify-between">
+              <div className="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] text-xs font-semibold text-stone-500 dark:text-stone-400 flex justify-between">
                 <span>Total Menu Terdaftar:</span>
-                <span className="font-bold text-slate-900">{c._count?.products || 0} menu</span>
+                <span className="font-black text-[#181413] dark:text-[#F5F2EE] tabular-nums">{c._count?.products || 0} menu</span>
               </div>
             </div>
           ))}
@@ -868,40 +873,40 @@ export default function ProductsPage() {
       {/* Modal: Tambah / Edit Produk */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-lg w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
                 {editingProduct ? "Edit Menu Produk" : "Tambah Menu Produk Baru"}
               </h3>
               <button
                 onClick={() => setIsProductModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitProduct} className="space-y-3">
+            <form onSubmit={handleSubmitProduct} className="space-y-3.5">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Nama Produk / Menu *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nama Produk / Menu *</label>
                 <input
                   type="text"
                   required
                   value={prodName}
                   onChange={(e) => setProdName(e.target.value)}
                   placeholder="Contoh: Matcha Oat Latte"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Kategori *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Kategori *</label>
                   <select
                     required
                     value={prodCategoryId}
                     onChange={(e) => setProdCategoryId(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -912,11 +917,11 @@ export default function ProductsPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Satuan Takaran *</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Satuan Takaran *</label>
                   <select
                     value={prodUnit}
                     onChange={(e) => setProdUnit(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   >
                     <option value="cup">Cup</option>
                     <option value="pcs">Pcs</option>
@@ -929,39 +934,39 @@ export default function ProductsPage() {
 
               {!editingProduct && (
                 <>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">Harga Jual (Rp) *</label>
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Harga Jual (Rp) *</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={prodPrice || ""}
                         onChange={(e) => setProdPrice(Number(e.target.value))}
-                        className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">Modal / HPP (Rp)</label>
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Modal / HPP (Rp)</label>
                       <input
                         type="number"
                         min="0"
                         step="any"
                         value={prodCost || ""}
                         onChange={(e) => setProdCost(parseFloat(e.target.value) || 0)}
-                        className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                       />
                     </div>
                   </div>
 
                   {/* Profit preview card */}
-                  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between text-xs">
-                    <div className="text-emerald-800">
+                  <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 flex items-center justify-between text-xs">
+                    <div className="text-emerald-800 dark:text-emerald-300 tabular-nums">
                       <span className="font-bold">Estimasi Keuntungan Standar: </span>
                       {formatRupiah(marginNominal)} / {prodUnit}
                     </div>
-                    <div className="font-black text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-300">
+                    <div className="font-black text-emerald-700 dark:text-emerald-300 bg-white dark:bg-[#191414] px-2 py-0.5 rounded-md border border-emerald-500/25 tabular-nums">
                       Margin: {marginPercent}%
                     </div>
                   </div>
@@ -969,16 +974,17 @@ export default function ProductsPage() {
               )}
 
               {/* Varian Ukuran & Kemasan */}
-              <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+              <div className="p-3.5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <span>📏 Pilihan Kemasan & Ukuran</span>
-                      <span className="text-[10px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-full font-bold">
+                    <div className="text-xs font-bold text-[#181413] dark:text-[#F5F2EE] flex items-center gap-1.5">
+                      <Ruler className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#F09A97]" />
+                      <span>Pilihan Kemasan & Ukuran</span>
+                      <span className="text-[10px] bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] px-2 py-0.5 rounded-full font-bold tabular-nums">
                         {prodVariants.filter((v) => v.isActive).length} Ukuran Aktif
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                       Pilihan ukuran ini yang akan muncul di modal saat kasir memilih menu di POS.
                     </p>
                   </div>
@@ -990,8 +996,8 @@ export default function ProductsPage() {
                       key={idx}
                       className={`p-2.5 rounded-xl border transition ${
                         v.isActive
-                          ? "bg-white border-amber-300 shadow-2xs"
-                          : "bg-slate-100/70 border-slate-200 opacity-60"
+                          ? "bg-white dark:bg-[#191414] border-[#5C110F]/25 shadow-2xs"
+                          : "bg-black/[0.03] dark:bg-white/[0.02] border-black/[0.06] dark:border-white/[0.06] opacity-60"
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -1000,29 +1006,29 @@ export default function ProductsPage() {
                             type="checkbox"
                             checked={v.isActive}
                             onChange={() => toggleVariantActive(idx)}
-                            className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4"
+                            className="rounded accent-[#5C110F] focus:ring-[#5C110F]/20 h-4 w-4"
                           />
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-black text-slate-900">
-                              {v.packaging === "Cup" ? "🥤 Cup" : "🍾 Botol"}
+                            <span className="text-xs font-black text-[#181413] dark:text-[#F5F2EE]">
+                              {v.packaging}
                             </span>
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] border border-[#5C110F]/15">
                               {v.size}
                             </span>
                           </div>
                         </label>
 
                         {v.isActive && v.price > 0 && (
-                          <div className="text-[11px] font-semibold text-emerald-700">
+                          <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                             Margin: {formatRupiah(v.price - v.cost)} ({Math.round(((v.price - v.cost) / v.price) * 100)}%)
                           </div>
                         )}
                       </div>
 
                       {v.isActive && (
-                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                        <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06]">
                           <div>
-                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                            <label className="text-[10px] font-bold text-stone-600 dark:text-stone-400 block mb-0.5">
                               Harga Jual (Rp)
                             </label>
                             <input
@@ -1031,11 +1037,11 @@ export default function ProductsPage() {
                               value={v.price || ""}
                               onChange={(e) => updateVariant(idx, "price", Number(e.target.value))}
                               placeholder="15000"
-                              className="w-full text-xs font-bold p-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-1 focus:ring-amber-500"
+                              className="w-full text-xs font-bold p-1.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                             />
                           </div>
                           <div>
-                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                            <label className="text-[10px] font-bold text-stone-600 dark:text-stone-400 block mb-0.5">
                               Modal / HPP (Rp)
                             </label>
                             <input
@@ -1044,7 +1050,7 @@ export default function ProductsPage() {
                               value={v.cost || ""}
                               onChange={(e) => updateVariant(idx, "cost", Number(e.target.value))}
                               placeholder="7000"
-                              className="w-full text-xs p-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-1 focus:ring-amber-500"
+                              className="w-full text-xs p-1.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                             />
                           </div>
                         </div>
@@ -1055,13 +1061,13 @@ export default function ProductsPage() {
               </div>
 
               {/* Komposisi & Resep Bahan Baku per Varian (Strict Variant BOM) */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="p-3.5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div>
-                    <label className="text-xs font-bold text-slate-800 block">
+                    <label className="text-xs font-bold text-[#181413] dark:text-[#F5F2EE] block">
                       Komposisi & Resep Bahan Baku per Varian (BOM)
                     </label>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
                       Setiap varian ukuran & kemasan memiliki resep bahan baku serta wadah kemasan fisiknya masing-masing.
                     </p>
                   </div>
@@ -1084,19 +1090,18 @@ export default function ProductsPage() {
                         }}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition flex items-center gap-1.5 border cursor-pointer ${
                           isSelected
-                            ? "bg-[#5c3826] text-white border-[#5c3826] shadow-sm"
+                            ? "bg-[#181413] dark:bg-[#5C110F] text-white border-[#181413] dark:border-[#5C110F] shadow-xs"
                             : v.isActive
-                            ? "bg-white text-stone-700 border-stone-300 hover:border-[#5c3826] hover:bg-[#faf8f5]"
-                            : "bg-stone-100 text-stone-400 border-stone-200 opacity-60"
+                            ? "bg-white dark:bg-[#191414] text-stone-700 dark:text-stone-300 border-black/[0.08] dark:border-white/[0.1] hover:border-[#5C110F]/40"
+                            : "bg-black/[0.03] dark:bg-white/[0.03] text-stone-400 border-black/[0.06] dark:border-white/[0.06] opacity-60"
                         }`}
                       >
-                        <span>{v.packaging === "Cup" ? "🥤" : "🍾"}</span>
                         <span>{v.packaging} {v.size}</span>
                         <span
-                          className={`text-xs px-2 py-0.5 rounded-full font-bold tabular-nums ${
+                          className={`text-[11px] px-2 py-0.5 rounded-full font-bold tabular-nums ${
                             isSelected
                               ? "bg-white/20 text-white"
-                              : "bg-stone-100 text-stone-600"
+                              : "bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-600 dark:text-stone-300"
                           }`}
                         >
                           {ingCount} bahan
@@ -1117,19 +1122,19 @@ export default function ProductsPage() {
                     .filter(({ i, v }) => i !== selectedVariantIdx && (v.ingredients || []).length > 0);
 
                   return (
-                    <div className="p-3.5 bg-white rounded-2xl border border-stone-200/90 space-y-3">
+                    <div className="p-3.5 bg-white dark:bg-[#191414] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] space-y-3">
                       {/* Variant Sub-header & Action Buttons */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-stone-900">
-                            Resep: {currentVariant.packaging === "Cup" ? "🥤" : "🍾"} {currentVariant.packaging} {currentVariant.size}
+                          <span className="text-xs font-black text-[#181413] dark:text-[#F5F2EE]">
+                            Resep: {currentVariant.packaging} {currentVariant.size}
                           </span>
                           {currentVariant.isActive ? (
-                            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
                               Aktif
                             </span>
                           ) : (
-                            <span className="text-xs font-semibold text-stone-400 bg-stone-100 px-2.5 py-0.5 rounded-full">
+                            <span className="text-[11px] font-semibold text-stone-400 bg-stone-500/10 px-2.5 py-0.5 rounded-full">
                               Nonaktif
                             </span>
                           )}
@@ -1146,9 +1151,9 @@ export default function ProductsPage() {
                                     handleCopyRecipe(selectedVariantIdx, Number(e.target.value));
                                   }
                                 }}
-                                className="text-xs font-bold bg-[#fbf5ee] border border-[#d8ccc0] text-[#5c3826] rounded-xl px-2.5 py-1.5 hover:bg-[#f3eae0] transition cursor-pointer"
+                                className="text-xs font-bold bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/20 border border-[#5C110F]/20 text-[#5C110F] dark:text-[#F09A97] rounded-xl px-2.5 py-1.5 hover:bg-[#5C110F]/10 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20"
                               >
-                                <option value="">📋 Salin Resep dari Varian Lain...</option>
+                                <option value="">Salin Resep dari Varian Lain...</option>
                                 {otherVariantsWithRecipes.map(({ v, i }) => (
                                   <option key={i} value={i}>
                                     Salin dari {v.packaging} {v.size} ({v.ingredients.length} bahan)
@@ -1161,20 +1166,20 @@ export default function ProductsPage() {
                           <button
                             type="button"
                             onClick={() => handleAddVariantIngredient(selectedVariantIdx)}
-                            className="text-xs font-bold text-stone-950 bg-amber-400 hover:bg-amber-500 px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer shadow-xs"
+                            className="text-xs font-bold text-white bg-[#5C110F] hover:bg-[#751714] px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer shadow-xs"
                           >
                             <PlusCircle className="h-3.5 w-3.5" />
-                            <span>+ Bahan</span>
+                            <span>Tambah Bahan</span>
                           </button>
                         </div>
                       </div>
 
                       {/* Ingredient list for this variant */}
                       {(!currentVariant.ingredients || currentVariant.ingredients.length === 0) ? (
-                        <div className="p-4 rounded-xl bg-stone-50 border border-dashed border-stone-300 text-center text-xs text-stone-500 space-y-1">
-                          <div>Belum ada komposisi bahan baku untuk varian <strong>{currentVariant.packaging} {currentVariant.size}</strong>.</div>
+                        <div className="p-4 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-dashed border-black/[0.12] dark:border-white/[0.12] text-center text-xs text-stone-500 dark:text-stone-400 space-y-1">
+                          <div>Belum ada komposisi bahan baku untuk varian <strong className="text-[#181413] dark:text-[#F5F2EE]">{currentVariant.packaging} {currentVariant.size}</strong>.</div>
                           <div className="text-xs text-stone-400">
-                            Klik <strong>"+ Bahan"</strong> untuk menambahkan bahan (cth: susu, bubuk, cup/botol) atau gunakan fitur <strong>Salin Resep</strong>.
+                            Klik <strong>&quot;Tambah Bahan&quot;</strong> untuk menambahkan bahan (cth: susu, bubuk, cup/botol) atau gunakan fitur <strong>Salin Resep</strong>.
                           </div>
                         </div>
                       ) : (
@@ -1186,14 +1191,14 @@ export default function ProductsPage() {
                             return (
                               <div
                                 key={ingIdx}
-                                className="flex items-center gap-2 p-2 rounded-xl bg-stone-50 border border-stone-200 hover:border-stone-300 transition"
+                                className="flex items-center gap-2 p-2 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] transition"
                               >
                                 <select
                                   value={ing.rawMaterialId}
                                   onChange={(e) =>
                                     handleVariantIngredientChange(selectedVariantIdx, ingIdx, "rawMaterialId", e.target.value)
                                   }
-                                  className="flex-1 text-xs font-semibold p-2 rounded-lg border border-stone-300 text-stone-900 bg-white"
+                                  className="flex-1 text-xs font-semibold p-2 rounded-lg border border-black/[0.12] dark:border-white/[0.12] text-[#181413] dark:text-[#F5F2EE] bg-white dark:bg-[#191414] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                                 >
                                   {rawMaterials.map((r) => (
                                     <option key={r.id} value={r.id}>
@@ -1216,21 +1221,21 @@ export default function ProductsPage() {
                                         parseFloat(e.target.value) || 0
                                       )
                                     }
-                                    className="w-18 text-xs font-bold p-2 rounded-lg border border-stone-300 text-center text-stone-900 bg-white tabular-nums"
+                                    className="w-18 text-xs font-bold p-2 rounded-lg border border-black/[0.12] dark:border-white/[0.12] text-center text-[#181413] dark:text-[#F5F2EE] bg-white dark:bg-[#191414] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                                   />
-                                  <span className="text-xs text-stone-600 font-semibold w-12 truncate" title={selectedMat?.unit || "unit"}>
+                                  <span className="text-xs text-stone-600 dark:text-stone-400 font-semibold w-12 truncate" title={selectedMat?.unit || "unit"}>
                                     {selectedMat?.unit || "unit"}
                                   </span>
                                 </div>
 
-                                <div className="text-xs text-stone-700 font-mono font-bold w-20 text-right truncate tabular-nums" title={`Biaya bahan: ${formatRupiah(itemCost)}`}>
+                                <div className="text-xs text-[#181413] dark:text-[#F5F2EE] font-mono font-bold w-20 text-right truncate tabular-nums" title={`Biaya bahan: ${formatRupiah(itemCost)}`}>
                                   {formatRupiah(itemCost)}
                                 </div>
 
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveVariantIngredient(selectedVariantIdx, ingIdx)}
-                                  className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition cursor-pointer"
+                                  className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
                                   title="Hapus baris bahan"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -1242,18 +1247,19 @@ export default function ProductsPage() {
                       )}
 
                       {/* Variant HPP Summary & Apply Button */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 text-xs border-t border-stone-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 text-xs border-t border-black/[0.06] dark:border-white/[0.08]">
                         <div className="flex items-center gap-2">
-                          <span className="text-stone-600">
+                          <span className="text-stone-600 dark:text-stone-400">
                             HPP Terhitung:{" "}
-                            <strong className="text-stone-900 font-black tabular-nums">{formatRupiah(currentHpp)}</strong>
+                            <strong className="text-[#181413] dark:text-[#F5F2EE] font-black tabular-nums">{formatRupiah(currentHpp)}</strong>
                           </span>
-                          <span className="text-xs text-stone-500">
+                          <span className="text-xs text-stone-500 dark:text-stone-400">
                             (Modal: <strong className="tabular-nums">{formatRupiah(currentVariant.cost)}</strong>)
                           </span>
                           {isCostSynced && currentHpp > 0 && (
-                            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                              ✓ Sinkron
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Sinkron
                             </span>
                           )}
                         </div>
@@ -1261,7 +1267,7 @@ export default function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => handleApplyHppToVariant(selectedVariantIdx)}
-                          className="text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                          className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1"
                         >
                           <span>Terapkan ke Modal Varian</span>
                         </button>
@@ -1271,24 +1277,24 @@ export default function ProductsPage() {
                 })()}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Stok Awal</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Stok Awal</label>
                   <input
                     type="number"
                     min="0"
                     value={prodStock || ""}
                     onChange={(e) => setProdStock(Number(e.target.value))}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Status Penjualan</label>
+                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Status Penjualan</label>
                   <select
                     value={prodIsActive ? "active" : "inactive"}
                     onChange={(e) => setProdIsActive(e.target.value === "active")}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   >
                     <option value="active">Aktif (Tampil di Kasir)</option>
                     <option value="inactive">Nonaktif</option>
@@ -1298,23 +1304,23 @@ export default function ProductsPage() {
 
               {/* Tambah Gambar Produk (Upload & URL) */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Foto Menu Produk</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block">Foto Menu Produk</label>
                 
                 {prodImageUrl ? (
-                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <div className="flex items-center gap-3 p-3 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
                     <img
                       src={prodImageUrl}
                       alt="Preview Foto"
-                      className="w-16 h-16 object-cover rounded-lg border border-slate-300 shadow-2xs"
+                      className="w-16 h-16 object-cover rounded-xl border border-black/[0.08] dark:border-white/[0.1]"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = "none";
                       }}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-800 truncate">Foto Produk Terpilih</p>
-                      <p className="text-[11px] text-slate-500 truncate">{prodImageUrl}</p>
+                      <p className="text-xs font-bold text-[#181413] dark:text-[#F5F2EE] truncate">Foto Produk Terpilih</p>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{prodImageUrl}</p>
                       <div className="flex items-center gap-2 mt-2">
-                        <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg transition">
+                        <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-bold text-[#5C110F] dark:text-[#F09A97] bg-[#5C110F]/10 hover:bg-[#5C110F]/15 border border-[#5C110F]/20 px-2.5 py-1 rounded-lg transition">
                           <Upload className="h-3 w-3" />
                           Ganti Foto
                           <input
@@ -1328,7 +1334,7 @@ export default function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => setProdImageUrl("")}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg transition"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 px-2.5 py-1 rounded-lg transition cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                           Hapus Foto
@@ -1337,9 +1343,9 @@ export default function ProductsPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-amber-400 bg-slate-50/60 hover:bg-amber-50/20 text-center transition">
+                  <div className="p-4 rounded-xl border-2 border-dashed border-black/[0.12] dark:border-white/[0.12] hover:border-[#5C110F]/40 bg-[#F7F5F2]/60 dark:bg-[#221B1A]/60 text-center transition">
                     <label className="cursor-pointer flex flex-col items-center justify-center gap-2">
-                      <div className="p-2.5 rounded-full bg-white shadow-xs border border-slate-200 text-amber-600">
+                      <div className="p-2.5 rounded-full bg-white dark:bg-[#191414] shadow-xs border border-black/[0.07] dark:border-white/[0.08] text-[#5C110F] dark:text-[#F09A97]">
                         {uploadingImage ? (
                           <Loader2 className="h-5 w-5 animate-spin" />
                         ) : (
@@ -1347,10 +1353,10 @@ export default function ProductsPage() {
                         )}
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-amber-600 hover:underline">
+                        <span className="text-xs font-bold text-[#5C110F] dark:text-[#F09A97] hover:underline">
                           {uploadingImage ? "Mengunggah foto..." : "Klik untuk pilih foto dari perangkat"}
                         </span>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Mendukung format JPG, PNG, WebP (maks. 5MB)</p>
+                        <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Mendukung format JPG, PNG, WebP (maks. 5MB)</p>
                       </div>
                       <input
                         type="file"
@@ -1365,8 +1371,8 @@ export default function ProductsPage() {
 
                 {/* Input manual URL alternatif */}
                 <div className="pt-1">
-                  <details className="group text-[11px] text-slate-500">
-                    <summary className="cursor-pointer font-medium hover:text-slate-800 select-none">
+                  <details className="group text-[11px] text-stone-500 dark:text-stone-400">
+                    <summary className="cursor-pointer font-medium hover:text-[#181413] dark:hover:text-white select-none">
                       Opsi: Masukkan tautan URL gambar eksternal
                     </summary>
                     <div className="mt-1.5">
@@ -1375,7 +1381,7 @@ export default function ProductsPage() {
                         value={prodImageUrl}
                         onChange={(e) => setProdImageUrl(e.target.value)}
                         placeholder="https://images.unsplash.com/..."
-                        className="w-full text-xs p-2 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        className="w-full text-xs p-2 rounded-lg bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                       />
                     </div>
                   </details>
@@ -1386,14 +1392,14 @@ export default function ProductsPage() {
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submittingProd}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 transition"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submittingProd ? "Menyimpan..." : "Simpan Menu"}
                 </button>
@@ -1406,14 +1412,14 @@ export default function ProductsPage() {
       {/* Modal: Tambah / Edit Kategori */}
       {isCategoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-sm w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
                 {editingCategory ? "Edit Kategori" : "Tambah Kategori Baru"}
               </h3>
               <button
                 onClick={() => setIsCategoryModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1421,25 +1427,25 @@ export default function ProductsPage() {
 
             <form onSubmit={handleSubmitCategory} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Nama Kategori *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nama Kategori *</label>
                 <input
                   type="text"
                   required
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="Contoh: Artisan Tea"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Deskripsi Singkat</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Deskripsi Singkat</label>
                 <textarea
                   rows={2}
                   value={catDescription}
                   onChange={(e) => setCatDescription(e.target.value)}
                   placeholder="Deskripsi kategori..."
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
@@ -1447,14 +1453,14 @@ export default function ProductsPage() {
                 <button
                   type="button"
                   onClick={() => setIsCategoryModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCat}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submittingCat ? "Menyimpan..." : "Simpan Kategori"}
                 </button>

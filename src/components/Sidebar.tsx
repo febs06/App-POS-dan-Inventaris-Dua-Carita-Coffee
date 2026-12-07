@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -22,9 +21,11 @@ import {
   Truck,
   Wallet,
   ShoppingBag,
-  ArrowRight,
-  Sparkles,
-  ChevronRight,
+  LogOut,
+  X,
+  Coffee,
+  LayoutGrid,
+  Compass,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -32,40 +33,58 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-// 🎪 Mode Kasir Booth: Only 4 essential, high-speed tools
-const KASIR_NAV_ITEMS = [
-  { href: "/pos", label: "Kasir Direct (POS)", icon: ShoppingCart, highlight: true },
-  { href: "/bazaar-orders", label: "Pesanan Bazaar Hari Ini", icon: ShoppingBag, isLive: true },
-  { href: "/po", label: "Ambil Pre-Order (PO)", icon: Clock },
-  { href: "/finance", label: "Kas Booth & Shift", icon: Wallet },
+// Bottom Floating Dock — Kasir Mode
+const KASIR_DOCK_ITEMS = [
+  { href: "/pos", label: "Kasir", icon: ShoppingCart },
+  { href: "/bazaar-orders", label: "Pesanan", icon: ShoppingBag },
+  { href: "/po", label: "Pre-Order", icon: Clock },
+  { href: "/finance", label: "Kas", icon: Wallet },
 ];
 
-// 🏢 Mode Inventaris & Back-Office: Full organized management
+// Bottom Floating Dock — Inventaris Mode
+const INVENTARIS_DOCK_ITEMS = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/stock", label: "Stok", icon: Boxes },
+  { href: "/products", label: "Produk", icon: UtensilsCrossed },
+  { href: "/finance", label: "Keuangan", icon: Wallet },
+  { href: "/reports", label: "Laporan", icon: FileText },
+];
+
+// Secondary Routes (Accessible from Slim Floating Left Rail + Popover + Mobile Drawer)
+const SECONDARY_ROUTES = [
+  { href: "/events", label: "Event", description: "Kelola bazaar & jadwal", icon: CalendarDays },
+  { href: "/suppliers", label: "Supplier", description: "Data pemasok bahan", icon: Truck },
+  { href: "/customers", label: "Pelanggan", description: "Riwayat pelanggan PO", icon: Users },
+  { href: "/vouchers", label: "Voucher", description: "Promo & kode diskon", icon: TicketPercent },
+  { href: "/analytics", label: "Analitik", description: "Grafik & performa", icon: BarChart3 },
+  { href: "/settings", label: "Pengaturan", description: "Profil toko & akun", icon: Settings },
+];
+
 const INVENTARIS_SECTIONS = [
   {
     title: "Operasional & Stok",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/stock", label: "Manajemen Stok & Resep", icon: Boxes },
+      { href: "/stock", label: "Stok & Resep", icon: Boxes },
       { href: "/products", label: "Produk & Kategori", icon: UtensilsCrossed },
-      { href: "/suppliers", label: "Master Supplier", icon: Truck },
+      { href: "/suppliers", label: "Supplier", icon: Truck },
       { href: "/events", label: "Event / Bazaar", icon: CalendarDays },
     ],
   },
   {
     title: "Keuangan & Laporan",
     items: [
-      { href: "/finance", label: "Buku Kas & Keuangan", icon: Wallet },
-      { href: "/reports", label: "Riwayat & Laporan Audit", icon: FileText },
-      { href: "/analytics", label: "Visual Analytics", icon: BarChart3 },
+      { href: "/finance", label: "Keuangan", icon: Wallet },
+      { href: "/reports", label: "Laporan", icon: FileText },
+      { href: "/analytics", label: "Analitik", icon: BarChart3 },
     ],
   },
   {
     title: "Pelanggan & Sistem",
     items: [
-      { href: "/customers", label: "Pelanggan PO", icon: Users },
-      { href: "/vouchers", label: "Voucher & Diskon", icon: TicketPercent },
-      { href: "/settings", label: "Pengaturan & Toko", icon: Settings },
+      { href: "/customers", label: "Pelanggan", icon: Users },
+      { href: "/vouchers", label: "Voucher", icon: TicketPercent },
+      { href: "/settings", label: "Pengaturan", icon: Settings },
     ],
   },
 ];
@@ -73,6 +92,8 @@ const INVENTARIS_SECTIONS = [
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   // Dual-mode state: "kasir" vs "inventaris"
   const [appMode, setAppMode] = useState<"kasir" | "inventaris">("kasir");
@@ -96,6 +117,33 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const role = activeCashier?.role?.trim().toUpperCase();
   const isOwner = role === "OWNER" || role === "MANAGER";
 
+  // Close popover on route change
+  useEffect(() => {
+    setPopoverOpen(false);
+  }, [pathname]);
+
+  // Close popover on outside click or Escape
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(event.target as Node)
+      ) {
+        setPopoverOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPopoverOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [popoverOpen]);
+
   // Sync mode with current pathname or localStorage
   useEffect(() => {
     // Jika role kasir/bukan owner, PAKSA selalu ke mode kasir
@@ -107,11 +155,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
     const isKasirRoute = pathname === "/pos" || pathname === "/bazaar-orders";
     const isInventarisRoute =
+      pathname === "/dashboard" ||
       pathname === "/stock" ||
       pathname === "/products" ||
       pathname === "/suppliers" ||
       pathname === "/reports" ||
       pathname === "/analytics" ||
+      pathname === "/events" ||
+      pathname === "/customers" ||
+      pathname === "/vouchers" ||
       pathname === "/settings";
 
     if (isKasirRoute) {
@@ -121,7 +173,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       setAppMode("inventaris");
       localStorage.setItem("app_mode", "inventaris");
     } else {
-      const savedMode = localStorage.getItem("app_mode") as "kasir" | "inventaris";
+      const savedMode = localStorage.getItem("app_mode") as
+        | "kasir"
+        | "inventaris";
       if (savedMode === "kasir" || savedMode === "inventaris") {
         setAppMode(savedMode);
       }
@@ -129,7 +183,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   }, [pathname, activeCashier, isOwner]);
 
   const handleSetMode = (mode: "kasir" | "inventaris") => {
-    // Cegah kasir beralih ke mode inventaris
     if (mode === "inventaris" && !isOwner) {
       return;
     }
@@ -138,10 +191,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     localStorage.setItem("app_mode", mode);
     window.dispatchEvent(new CustomEvent("app-mode-changed", { detail: mode }));
 
-    if (mode === "kasir" && pathname !== "/pos" && pathname !== "/bazaar-orders" && pathname !== "/po") {
+    if (
+      mode === "kasir" &&
+      pathname !== "/pos" &&
+      pathname !== "/bazaar-orders" &&
+      pathname !== "/po"
+    ) {
       router.push("/pos");
-    } else if (mode === "inventaris" && (pathname === "/pos" || pathname === "/bazaar-orders")) {
-      router.push("/stock");
+    } else if (
+      mode === "inventaris" &&
+      (pathname === "/pos" || pathname === "/bazaar-orders")
+    ) {
+      router.push("/dashboard");
     }
   };
 
@@ -181,7 +242,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     try {
       sessionStorage.removeItem("active_cashier");
       localStorage.removeItem("active_cashier");
-      document.cookie = "session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie =
+        "session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       await fetch("/api/employees/logout", { method: "POST" }).catch(() => {});
       window.dispatchEvent(new Event("cashier-updated"));
       router.push("/login");
@@ -196,8 +258,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
     const handleSettingsUpdated = () => loadSettings();
     const handleCashierUpdated = () => loadCashier();
-    const handleModeChanged = (e: any) => {
-      if (e.detail) setAppMode(e.detail);
+    const handleModeChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<"kasir" | "inventaris">;
+      if (customEvent.detail) setAppMode(customEvent.detail);
     };
 
     window.addEventListener("settings-updated", handleSettingsUpdated);
@@ -211,245 +274,410 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     };
   }, []);
 
+  const dockItems =
+    !isOwner || appMode === "kasir"
+      ? KASIR_DOCK_ITEMS.filter((item) => isOwner || item.href !== "/finance")
+      : INVENTARIS_DOCK_ITEMS;
+
+  const isSecondaryActive = SECONDARY_ROUTES.some(
+    (route) => route.href === pathname
+  );
+
   return (
     <>
-      {/* Backdrop for mobile */}
+      {/* =====================================================================
+          1. SLIM FLOATING LEFT RAIL (Desktop >= lg)
+         ===================================================================== */}
+      <aside
+        ref={popoverRef}
+        className="hidden lg:flex fixed left-3.5 top-1/2 -translate-y-1/2 z-40 flex-col items-center no-print"
+        aria-label="Navigasi Samping"
+      >
+        <div className="flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-full bg-[#181413] text-stone-300 border border-white/[0.08] shadow-[0_16px_40px_rgba(24,20,19,0.28)]">
+          {/* Mode Switcher (Owner/Manager) or Locked Badge (Kasir) */}
+          {isOwner ? (
+            <div className="flex flex-col gap-1 p-1 rounded-full bg-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => handleSetMode("kasir")}
+                title="Mode Kasir Booth"
+                aria-label="Mode Kasir Booth"
+                className={`h-9 w-9 rounded-full flex items-center justify-center transition cursor-pointer ${
+                  appMode === "kasir"
+                    ? "bg-[#5C110F] text-white shadow-sm"
+                    : "text-stone-400 hover:text-white hover:bg-white/[0.08]"
+                }`}
+              >
+                <Store className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetMode("inventaris")}
+                title="Mode Inventaris & Back-Office"
+                aria-label="Mode Inventaris & Back-Office"
+                className={`h-9 w-9 rounded-full flex items-center justify-center transition cursor-pointer ${
+                  appMode === "inventaris"
+                    ? "bg-[#5C110F] text-white shadow-sm"
+                    : "text-stone-400 hover:text-white hover:bg-white/[0.08]"
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div
+              className="h-9 w-9 rounded-full bg-white/[0.06] text-stone-300 flex items-center justify-center"
+              title="Akses Mode Kasir Terkunci"
+            >
+              <Lock className="h-4 w-4" />
+            </div>
+          )}
+
+          {/* Secondary Routes Quick Access (Owner/Manager only) */}
+          {isOwner && (
+            <>
+              <div className="w-6 h-px bg-white/10 my-1" />
+
+              {/* Popover Trigger for Full Labeled Secondary Menu */}
+              <button
+                type="button"
+                onClick={() => setPopoverOpen((prev) => !prev)}
+                title="Semua Menu Lainnya"
+                aria-label="Buka Menu Lainnya"
+                aria-expanded={popoverOpen}
+                className={`h-9 w-9 rounded-full flex items-center justify-center transition cursor-pointer ${
+                  popoverOpen || isSecondaryActive
+                    ? "bg-[#5C110F] text-white shadow-sm"
+                    : "text-stone-400 hover:text-white hover:bg-white/[0.08]"
+                }`}
+              >
+                <Compass className="h-4 w-4" />
+              </button>
+
+              {/* Direct Quick Icon Shortcuts to Every Secondary Route */}
+              {SECONDARY_ROUTES.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={`h-9 w-9 rounded-full flex items-center justify-center transition ${
+                      active
+                        ? "bg-[#5C110F] text-white shadow-sm"
+                        : "text-stone-400 hover:text-white hover:bg-white/[0.08]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </Link>
+                );
+              })}
+            </>
+          )}
+
+          <div className="w-6 h-px bg-white/10 my-1" />
+
+          {/* Quick Logout */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Keluar / Ganti Akun"
+            aria-label="Keluar dari akun"
+            className="h-9 w-9 rounded-full text-stone-400 hover:text-white hover:bg-[#5C110F] flex items-center justify-center transition cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Floating Secondary Routes Popover (Desktop >= lg) */}
+        {isOwner && popoverOpen && (
+          <div className="absolute left-[68px] top-1/2 -translate-y-1/2 w-64 rounded-[24px] bg-[#181413] text-stone-100 border border-white/[0.1] shadow-[0_20px_50px_rgba(24,20,19,0.4)] p-3">
+            <div className="flex items-center justify-between px-2.5 pb-2.5 mb-2 border-b border-white/[0.08]">
+              <div>
+                <p className="font-display font-semibold text-xs text-white">
+                  Menu Tambahan
+                </p>
+                <p className="text-[11px] text-stone-400">
+                  Operasional & Pengaturan
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPopoverOpen(false)}
+                className="h-7 w-7 rounded-full text-stone-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition cursor-pointer"
+                aria-label="Tutup Menu"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              {SECONDARY_ROUTES.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setPopoverOpen(false)}
+                    className={`flex items-center gap-3 px-2.5 py-2 rounded-2xl transition ${
+                      active
+                        ? "bg-[#5C110F] text-white"
+                        : "text-stone-300 hover:bg-white/[0.07] hover:text-white"
+                    }`}
+                  >
+                    <span
+                      className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
+                        active
+                          ? "bg-white/15 text-white"
+                          : "bg-white/[0.05] text-stone-400"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-display font-medium text-xs block truncate">
+                        {item.label}
+                      </span>
+                      <span
+                        className={`text-[11px] block truncate ${
+                          active ? "text-white/75" : "text-stone-400"
+                        }`}
+                      >
+                        {item.description}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* =====================================================================
+          2. BOTTOM FLOATING DARK DOCK (Desktop & Mobile)
+         ===================================================================== */}
+      <nav
+        aria-label="Navigasi Utama"
+        className="fixed bottom-3.5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-20px)] no-print"
+      >
+        <div className="flex items-center gap-0.5 sm:gap-1 p-1 sm:p-1.5 rounded-full bg-[#181413]/95 backdrop-blur-xl text-stone-300 border border-white/[0.1] shadow-[0_12px_36px_rgba(24,20,19,0.34)] overflow-x-auto no-scrollbar">
+          {dockItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-display font-medium whitespace-nowrap transition-all shrink-0 ${
+                  isActive
+                    ? "bg-[#5C110F] text-white shadow-sm"
+                    : "text-stone-300 hover:text-white hover:bg-white/[0.08]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* =====================================================================
+          3. MOBILE SLIDE-OVER DRAWER (< lg)
+         ===================================================================== */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs lg:hidden no-print"
           onClick={onClose}
         />
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-50 h-full w-64 flex flex-col justify-between bg-[#1c1512] text-stone-100 border-r border-[#2e231d] transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-50 h-full w-72 max-w-[85vw] flex flex-col justify-between bg-[#181413] text-stone-100 border-r border-white/[0.08] transition-transform duration-300 ease-in-out lg:hidden no-print ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
+        aria-label="Menu Mobile"
       >
         <div className="flex flex-col min-h-0 flex-1">
-          {/* Brand Header */}
-          <div className="h-16 flex items-center gap-3 px-5 border-b border-[#2e231d] bg-[#140e0b] shrink-0">
-            {storeSetting.logoUrl ? (
-              <img
-                src={storeSetting.logoUrl}
-                alt={storeSetting.storeName}
-                className="h-10 w-10 rounded-xl object-cover border border-amber-500/30 shadow-md bg-white shrink-0"
-              />
-            ) : (
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#5c3826] to-[#d97706] flex items-center justify-center text-white shadow-lg shadow-amber-900/40 shrink-0 font-black">
-                <Store className="h-5 w-5" />
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-base tracking-tight text-stone-100 truncate block">
+          {/* Drawer Brand Header */}
+          <div className="h-16 flex items-center justify-between gap-2 px-4 border-b border-white/[0.08] shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {storeSetting.logoUrl ? (
+                <img
+                  src={storeSetting.logoUrl}
+                  alt={storeSetting.storeName}
+                  className="h-9 w-9 rounded-full object-cover border border-white/15 bg-white shrink-0"
+                />
+              ) : (
+                <div className="h-9 w-9 rounded-full bg-[#5C110F] flex items-center justify-center text-white shrink-0">
+                  <Coffee className="h-4 w-4" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <span className="font-display font-semibold text-sm text-white truncate block">
                   {storeSetting.storeName || "Dua Carita Coffee"}
                 </span>
-                <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
-                  {!isOwner ? "KASIR" : appMode === "kasir" ? "KASIR" : "ADMIN"}
+                <span className="text-[11px] text-stone-400 truncate block">
+                  {!isOwner
+                    ? "Mode Kasir"
+                    : appMode === "kasir"
+                      ? "Mode Kasir"
+                      : "Mode Inventaris"}
                 </span>
               </div>
-              <p className="text-xs text-stone-400 font-medium truncate">
-                {storeSetting.tagline || "Bazaar & Pre-Order System"}
-              </p>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-8 w-8 rounded-full bg-white/[0.06] text-stone-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label="Tutup Menu"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          {/* DUAL-MODE SWITCHER (Khusus Owner / Manager) */}
-          {!isOwner ? (
-            <div className="p-3 pb-2 shrink-0 border-b border-[#2e231d] bg-[#140e0b]/50">
-              <div className="flex items-center gap-2.5 px-3 py-2 bg-[#140e0b] rounded-xl border border-[#2e231d] text-xs">
-                <div className="h-7 w-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+          {/* Mode Switcher (Owner/Manager) or Locked Info (Kasir) */}
+          <div className="p-3 border-b border-white/[0.08] shrink-0">
+            {!isOwner ? (
+              <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.06] text-xs">
+                <div className="h-8 w-8 rounded-xl bg-[#5C110F]/30 text-stone-200 flex items-center justify-center shrink-0">
                   <Lock className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0">
-                  <span className="font-bold text-stone-200 block text-xs truncate">Akses Kasir POS</span>
-                  <span className="text-[10px] text-stone-400 block truncate">Operasional Booth Bazaar</span>
+                  <span className="font-display font-semibold text-white block truncate">
+                    Akses Kasir POS
+                  </span>
+                  <span className="text-[11px] text-stone-400 block truncate">
+                    Operasional Booth Bazaar
+                  </span>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="p-3 pb-2 shrink-0 border-b border-[#2e231d] bg-[#140e0b]/50">
-              <div className="grid grid-cols-2 p-1 bg-[#140e0b] rounded-2xl border border-[#2e231d] text-xs font-bold">
+            ) : (
+              <div className="grid grid-cols-2 p-1 rounded-full bg-white/[0.06] text-xs font-display font-medium">
                 <button
                   type="button"
-                  onClick={() => handleSetMode("kasir")}
-                  className={`py-2 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                  onClick={() => {
+                    handleSetMode("kasir");
+                    onClose?.();
+                  }}
+                  className={`py-2 px-3 rounded-full transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     appMode === "kasir"
-                      ? "bg-[#d97706] text-stone-950 shadow-md font-black"
-                      : "text-stone-400 hover:text-stone-100"
+                      ? "bg-[#5C110F] text-white shadow-xs"
+                      : "text-stone-400 hover:text-white"
                   }`}
-                  title="Beralih ke App Kasir Booth (Fokus Bazaar)"
                 >
-                  <span>🎪 Kasir Booth</span>
+                  <Store className="h-3.5 w-3.5" />
+                  <span>Kasir</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSetMode("inventaris")}
-                  className={`py-2 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                  onClick={() => {
+                    handleSetMode("inventaris");
+                    onClose?.();
+                  }}
+                  className={`py-2 px-3 rounded-full transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     appMode === "inventaris"
-                      ? "bg-[#d97706] text-stone-950 shadow-md font-black"
-                      : "text-stone-400 hover:text-stone-100"
+                      ? "bg-[#5C110F] text-white shadow-xs"
+                      : "text-stone-400 hover:text-white"
                   }`}
-                  title="Beralih ke App Inventaris & Back-Office"
                 >
-                  <span>🏢 Inventaris</span>
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span>Inventaris</span>
                 </button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* NAV LIST AREA */}
-          <div className="p-3 space-y-1 overflow-y-auto flex-1 custom-scrollbar">
+          {/* Drawer Navigation List */}
+          <div className="p-3 space-y-4 overflow-y-auto flex-1">
             {!isOwner || appMode === "kasir" ? (
-              /* ================= MODE KASIR BOOTH (Kasir & Owner in Kasir Mode) ================= */
-              <div className="space-y-1.5">
-                <div className="px-3 pt-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-amber-400/90 flex items-center justify-between">
-                  <span>Menu Kasir Bazaar</span>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="space-y-1">
+                <div className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                  Menu Kasir
                 </div>
-
-                {KASIR_NAV_ITEMS.filter((item) => isOwner || item.href !== "/finance").map((item) => {
+                {KASIR_DOCK_ITEMS.filter(
+                  (item) => isOwner || item.href !== "/finance"
+                ).map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname === item.href;
-
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={onClose}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-medium transition ${
                         isActive
-                          ? "bg-[#d97706] text-stone-950 shadow-md shadow-amber-900/30 font-black"
-                          : item.highlight
-                          ? "text-stone-100 hover:bg-[#2e231d] hover:text-white bg-[#251c17]"
-                          : "text-stone-300 hover:bg-[#251c17] hover:text-white"
+                          ? "bg-[#5C110F] text-white font-semibold"
+                          : "text-stone-300 hover:bg-white/[0.07] hover:text-white"
                       }`}
                     >
-                      <Icon
-                        className={`h-4 w-4 shrink-0 ${
-                          isActive
-                            ? "text-stone-950"
-                            : item.highlight
-                            ? "text-amber-400"
-                            : "text-stone-400"
-                        }`}
-                      />
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {item.isLive && !isActive && (
-                        <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                          Live
-                        </span>
-                      )}
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
                     </Link>
                   );
                 })}
-
-                {/* Info Card Mode Kasir */}
-                <div className="p-3.5 mt-5 rounded-2xl bg-[#140e0b] border border-[#2e231d] text-xs text-stone-400 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-amber-400 font-bold text-xs">
-                    <Sparkles className="h-4 w-4" />
-                    <span>Mode Kasir Ramping</span>
-                  </div>
-                  <p className="text-xs text-stone-400 leading-relaxed">
-                    {!isOwner
-                      ? "Akses dikunci khusus untuk transaksi kasir POS, antrean pesanan, dan ambil PO WhatsApp."
-                      : "Menu administratif disembunyikan agar kasir fokus pada antrean pesanan booth saat bazaar."}
-                  </p>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => handleSetMode("inventaris")}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#251c17] hover:bg-[#2e231d] text-stone-200 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs border border-[#3d2c25]"
-                    >
-                      <span>Buka Inventaris & Admin</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-amber-400" />
-                    </button>
-                  )}
-                </div>
               </div>
             ) : (
-              /* ================= MODE INVENTARIS & MANAGEMENT ================= */
-              <div className="space-y-4">
-                {INVENTARIS_SECTIONS.map((sec) => (
-                  <div key={sec.title} className="space-y-1">
-                    <div className="px-3 pt-1 pb-1 text-xs font-bold uppercase tracking-wider text-stone-400">
-                      {sec.title}
-                    </div>
-                    {sec.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = pathname === item.href;
-
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={onClose}
-                          className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-all ${
-                            isActive
-                              ? "bg-[#d97706] text-stone-950 shadow-md shadow-amber-900/30 font-black"
-                              : "text-stone-300 hover:bg-[#251c17] hover:text-white"
-                          }`}
-                        >
-                          <Icon
-                            className={`h-4 w-4 shrink-0 ${
-                              isActive ? "text-stone-950" : "text-stone-400"
-                            }`}
-                          />
-                          <span className="truncate">{item.label}</span>
-                        </Link>
-                      );
-                    })}
+              INVENTARIS_SECTIONS.map((sec) => (
+                <div key={sec.title} className="space-y-1">
+                  <div className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                    {sec.title}
                   </div>
-                ))}
-
-                {/* Quick Link to Kasir POS */}
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSetMode("kasir")}
-                    className="w-full py-2.5 px-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-amber-400 font-black text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                  >
-                    <ShoppingCart className="h-4 w-4" />
-                    <span>Buka Kasir Direct (POS)</span>
-                  </button>
+                  {sec.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onClose}
+                        className={`flex items-center gap-3 px-3 py-2 rounded-2xl text-sm font-medium transition ${
+                          isActive
+                            ? "bg-[#5C110F] text-white font-semibold"
+                            : "text-stone-300 hover:bg-white/[0.07] hover:text-white"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
-              </div>
+              ))
             )}
           </div>
         </div>
 
-        {/* Cashier Footer Card */}
-        <div className="p-3 border-t border-[#2e231d] bg-[#140e0b] shrink-0">
-          <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#251c17] border border-[#3d2c25] text-xs">
-            <div className="min-w-0 flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-black shrink-0">
-                <UserCheck className="h-4.5 w-4.5" />
+        {/* Drawer Cashier Footer */}
+        <div className="p-3 border-t border-white/[0.08] shrink-0">
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-white/[0.05] border border-white/[0.06] text-xs">
+            <div className="min-w-0 flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-full bg-[#5C110F] text-white flex items-center justify-center shrink-0">
+                <UserCheck className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-bold text-stone-200 text-xs truncate">
+                <div className="font-display font-semibold text-white text-xs truncate">
                   {activeCashier ? activeCashier.name : "Kasir Booth"}
                 </div>
-                <div className="text-[11px] text-stone-400 capitalize truncate">
+                <div className="text-[11px] text-stone-400 uppercase tracking-wider truncate">
                   {activeCashier ? activeCashier.role : "Shift Kasir"}
                 </div>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={handleLogout}
-              className="text-xs font-bold text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 px-2 py-1 rounded-lg transition shrink-0 cursor-pointer"
-              title="Ganti Akun (Keluar ke Layar Login)"
-            >
-              Ganti
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="p-1 rounded-lg text-stone-400 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0 cursor-pointer"
+              className="h-8 w-8 rounded-full text-stone-400 hover:text-white hover:bg-[#5C110F] flex items-center justify-center transition shrink-0 cursor-pointer"
               title="Keluar (Logout)"
+              aria-label="Keluar"
             >
-              <Lock className="h-4 w-4" />
+              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>

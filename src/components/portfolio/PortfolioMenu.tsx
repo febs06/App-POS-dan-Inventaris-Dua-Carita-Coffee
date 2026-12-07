@@ -1,229 +1,257 @@
 "use client";
 
 import { useState } from "react";
-import { Coffee, Sparkles, MessageCircle } from "lucide-react";
+import { MessageCircle, ArrowUpRight } from "lucide-react";
+
+type PackagingKey = "cup" | "250ml" | "1000ml";
 
 interface MenuItem {
   name: string;
+  subtitle: string;
   category: "coffee" | "non-coffee";
-  tagline: string;
-  tastingNotes: string[];
   imageUrl: string;
-  sizes: string[];
-  description: string;
+  prices: Record<PackagingKey, number>;
 }
+
+const PACKAGING_OPTIONS: { key: PackagingKey; label: string; shortLabel: string }[] = [
+  { key: "cup", label: "Cup Reguler", shortLabel: "Cup Reguler" },
+  { key: "250ml", label: "Botol 250 ML", shortLabel: "Botol 250 ML" },
+  { key: "1000ml", label: "Botol 1.000 ML", shortLabel: "Botol 1 L" },
+];
 
 const MENU_ITEMS: MenuItem[] = [
   {
-    name: "Aren Coffee Milk",
+    name: "Dua Carita Signature",
+    subtitle: "(Our Signature Carita)",
     category: "coffee",
-    tagline: "Menu Paling Favorit & Selalu Dicari",
-    tastingNotes: ["Karamel Aren", "Creamy Gurih", "Espresso Mantap"],
-    imageUrl: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=600&auto=format&fit=crop&q=80",
-    sizes: ["Cup Reguler / Large", "Botol 250 ML", "Botol 1 Liter"],
-    description: "Kombinasi klasik espresso pilihan dengan susu segar dan 100% gula aren murni. Rasa manisnya pas, tidak mendominasi, dan meninggalkan aftertaste gurih yang nagih.",
+    imageUrl: "/products/dua-carita-signature.jpg",
+    prices: { cup: 10000, "250ml": 13000, "1000ml": 47000 },
   },
   {
-    name: "Dua Carita Signature",
+    name: "Aren Latte",
+    subtitle: "(Sweet • Creamy • Indonesian)",
     category: "coffee",
-    tagline: "Racikan Khas Barista Dua Carita",
-    tastingNotes: ["Aromatik", "Balance Manis & Pahit", "Smooth Finish"],
-    imageUrl: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&auto=format&fit=crop&q=80",
-    sizes: ["Cup Reguler / Large", "Botol 250 ML", "Botol 1 Liter"],
-    description: "Formula rahasia perpaduan blend kopi pilihan dengan racikan khusus yang menghasilkan rasa kopi lebih lembut namun kaya akan karakter aroma.",
+    imageUrl: "/products/aren-latte.jpg",
+    prices: { cup: 13000, "250ml": 15000, "1000ml": 55000 },
+  },
+  {
+    name: "Hazelnut Latte",
+    subtitle: "(Nutty • Creamy • Rich)",
+    category: "coffee",
+    imageUrl: "/products/hazelnut-latte.jpg",
+    prices: { cup: 13000, "250ml": 15000, "1000ml": 55000 },
+  },
+  {
+    name: "Choco Blend",
+    subtitle: "(Chocolately • Creamy • Indulgent)",
+    category: "coffee",
+    imageUrl: "/products/choco-blend.jpg",
+    prices: { cup: 15000, "250ml": 15000, "1000ml": 55000 },
   },
   {
     name: "Caffe Latte",
+    subtitle: "(Smooth • Creamy • Classic)",
     category: "coffee",
-    tagline: "Klasik, Lembut & Menenangkan",
-    tastingNotes: ["Velvety Milk", "Subtle Sweetness", "Mild Espresso"],
-    imageUrl: "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?w=600&auto=format&fit=crop&q=80",
-    sizes: ["Cup Reguler / Large", "Botol 250 ML", "Botol 1 Liter"],
-    description: "Pilihan pas bagi penikmat rasa kopi susu yang halus, tekstur susu selembut sutra dengan sentuhan kopi yang tetap terasa hangat.",
-  },
-  {
-    name: "Hazelnut Coffee Milk",
-    category: "coffee",
-    tagline: "Aroma Kacang Panggang yang Wangi",
-    tastingNotes: ["Roasted Nutty", "Creamy", "Aroma Wangi"],
-    imageUrl: "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=600&auto=format&fit=crop&q=80",
-    sizes: ["Cup Reguler / Large", "Botol 250 ML", "Botol 1 Liter"],
-    description: "Perpaduan kopi susu aren dengan sentuhan rasa hazelnut alami yang wangi, memberikan sensasi hangat di setiap tegukan.",
+    imageUrl: "/products/caffe-latte.jpg",
+    prices: { cup: 13000, "250ml": 15000, "1000ml": 55000 },
   },
   {
     name: "Matcha Latte",
+    subtitle: "(Creamy • Fresh • Smooth)",
     category: "non-coffee",
-    tagline: "Pure Green Tea Khusus Pecinta Matcha",
-    tastingNotes: ["Earthy Matcha", "Creamy Milk", "Sweet Balance"],
-    imageUrl: "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=600&auto=format&fit=crop&q=80",
-    sizes: ["Cup Reguler / Large", "Botol 250 ML", "Botol 1 Liter"],
-    description: "Racikan bubuk green tea pilihan dengan susu segar dingin. Tidak pahit pekat, melainkan seimbang, segar, dan menenangkan.",
+    imageUrl: "/products/matcha-latte.jpg",
+    prices: { cup: 16000, "250ml": 15000, "1000ml": 55000 },
   },
   {
-    name: "Choco Blend Coffee",
+    name: "Midnight Choco",
+    subtitle: "(Rich Cocoa • Creamy • Smooth)",
     category: "non-coffee",
-    tagline: "Pekatnya Cokelat Berpadu Kopi",
-    tastingNotes: ["Rich Dark Cocoa", "Chocolate Fudge", "Full Bodied"],
-    imageUrl: "https://images.unsplash.com/photo-1541167760496-1628856ab772?w=600&auto=format&fit=crop&q=80",
-    sizes: ["Cup Reguler / Large", "Botol 250 ML", "Botol 1 Liter"],
-    description: "Perpaduan rasa cokelat premium yang tebal dengan kopi. Cocok bagi penikmat rasa manis bernuansa moka cokelat pekat.",
+    imageUrl: "/products/choco-blend.jpg",
+    prices: { cup: 16000, "250ml": 16000, "1000ml": 55000 },
   },
 ];
 
-export default function PortfolioMenu() {
-  const [activeCategory, setActiveCategory] = useState<"all" | "coffee" | "non-coffee">("all");
+function formatRupiah(amount: number) {
+  return `Rp ${amount.toLocaleString("id-ID")}`;
+}
 
-  const filteredItems = MENU_ITEMS.filter((item) => {
-    if (activeCategory === "all") return true;
-    return item.category === activeCategory;
-  });
+export default function PortfolioMenu() {
+  const [packaging, setPackaging] = useState<PackagingKey>("cup");
+
+  const activePack =
+    PACKAGING_OPTIONS.find((opt) => opt.key === packaging) ?? PACKAGING_OPTIONS[0];
+  const coffeeItems = MENU_ITEMS.filter((item) => item.category === "coffee");
+  const nonCoffeeItems = MENU_ITEMS.filter((item) => item.category === "non-coffee");
+
+  const renderMenuRow = (item: MenuItem) => {
+    const price = item.prices[packaging];
+    const waText = `Halo Dua Carita Coffee, saya ingin tanya/pesan ${item.name} (${activePack.label} - ${formatRupiah(price)}).`;
+    const waUrl = `https://wa.me/6282119718463?text=${encodeURIComponent(waText)}`;
+
+    return (
+      <div
+        key={item.name}
+        className="group py-4 sm:py-5 border-b border-black/[0.08] last:border-b-0 flex items-center gap-3.5 sm:gap-5"
+      >
+        {/* Real Product Thumbnail */}
+        <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl overflow-hidden bg-[#EFECE8] border border-black/[0.08] shrink-0">
+          <img
+            src={item.imageUrl}
+            alt={item.name}
+            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+        </div>
+
+        {/* Leader Line Row & Meta */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2 sm:gap-3">
+            <h4 className="font-display font-semibold text-sm sm:text-base text-[#1B1412] shrink-0">
+              {item.name}
+            </h4>
+            <span
+              aria-hidden="true"
+              className="flex-1 border-b border-dashed border-[#340807]/25 min-w-[16px] -translate-y-1"
+            />
+            <span className="font-sans font-bold text-sm sm:text-base text-[#5C110F] tabular-nums shrink-0">
+              {formatRupiah(price)}
+            </span>
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-[#786D68] italic">{item.subtitle}</p>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5C110F] hover:text-[#751714] transition-colors"
+            >
+              <MessageCircle className="h-3 w-3" />
+              <span>Tanya / Pesan</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <section id="menu" className="py-20 px-4 sm:px-6 relative border-t border-[#261b15]">
+    <section id="menu" className="bg-white text-[#1B1412] py-20 sm:py-28 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto space-y-10">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <span className="text-xs font-bold text-amber-500 uppercase tracking-widest">
-            Karya Rasa Dua Carita
-          </span>
-          <h2 className="text-2xl sm:text-4xl font-black text-[#faf6ee] tracking-tight">
-            Menu Pilihan & Profil Rasa
-          </h2>
-          <p className="text-xs sm:text-sm text-[#9f8d81] max-w-xl mx-auto">
-            Setiap racikan diracik segar untuk dinikmati langsung di booth maupun dalam kemasan botol sharing.
-          </p>
-          <div className="w-12 h-0.5 bg-amber-500/40 mx-auto mt-3" />
-        </div>
+        {/* Editorial Poster Container */}
+        <div className="rounded-[28px] bg-[#F9F6F2] border border-black/[0.08] overflow-hidden">
+          {/* Deep Burgundy Poster Header */}
+          <div className="bg-[#340807] text-[#FBF7F2] px-6 py-8 sm:px-10 sm:py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#DFC8BC] block">
+                Dua Carita Coffee &bull; Bandung
+              </span>
+              <h2 className="font-display font-bold text-3xl sm:text-4xl lg:text-[42px] tracking-tight leading-none">
+                OUR MENU
+              </h2>
+              <p className="text-xs sm:text-sm text-[#D4C1B6] max-w-md pt-1">
+                Choose your carita. Every Carita tells a different story.
+              </p>
+            </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center justify-center gap-2">
-          <button
-            onClick={() => setActiveCategory("all")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeCategory === "all"
-                ? "bg-amber-500 text-[#140e0b] shadow-md shadow-amber-500/20"
-                : "bg-[#201610] text-[#a9998d] hover:text-white border border-[#302117]"
-            }`}
-          >
-            Semua Menu
-          </button>
-          <button
-            onClick={() => setActiveCategory("coffee")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeCategory === "coffee"
-                ? "bg-amber-500 text-[#140e0b] shadow-md shadow-amber-500/20"
-                : "bg-[#201610] text-[#a9998d] hover:text-white border border-[#302117]"
-            }`}
-          >
-            Kopi Susu & Espresso
-          </button>
-          <button
-            onClick={() => setActiveCategory("non-coffee")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeCategory === "non-coffee"
-                ? "bg-amber-500 text-[#140e0b] shadow-md shadow-amber-500/20"
-                : "bg-[#201610] text-[#a9998d] hover:text-white border border-[#302117]"
-            }`}
-          >
-            Matcha & Cokelat
-          </button>
-        </div>
-
-        {/* Menu Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredItems.map((item) => (
+            {/* Sleek Packaging Price Pill Toggle */}
             <div
-              key={item.name}
-              className="rounded-3xl bg-[#1c130e] border border-[#2e2017] overflow-hidden hover:border-amber-500/40 transition-all duration-300 flex flex-col group shadow-md"
+              role="tablist"
+              aria-label="Pilih Ukuran Kemasan"
+              className="inline-flex flex-wrap sm:flex-nowrap p-1 rounded-full bg-white/10 border border-white/15 self-start md:self-auto"
             >
-              {/* Product Photo */}
-              <div className="relative h-48 w-full overflow-hidden bg-[#2a1d15]">
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1c130e] via-transparent to-black/30" />
-                <span className="absolute top-3 left-3 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-lg bg-[#140e0b]/80 backdrop-blur-md text-amber-400 border border-[#3a281d]">
-                  {item.category === "coffee" ? "Coffee Series" : "Non-Coffee"}
+              {PACKAGING_OPTIONS.map((opt) => {
+                const isActive = packaging === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setPackaging(opt.key)}
+                    className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? "bg-[#F9F6F2] text-[#340807]"
+                        : "text-[#E6D6CD] hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Menu Poster Body */}
+          <div className="p-6 sm:p-10 space-y-10">
+            {/* Active Packaging Price Indicator */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-black/[0.08] text-xs text-[#6E625D]">
+              <span>
+                Menampilkan harga untuk{" "}
+                <strong className="text-[#1B1412] font-semibold">
+                  {activePack.label}
+                </strong>
+              </span>
+              <span className="tabular-nums text-[11px] font-medium text-[#786D68]">
+                7 Menu Aktif &bull; Fresh Brewed
+              </span>
+            </div>
+
+            {/* Coffee Series */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-display font-bold text-xs sm:text-sm uppercase tracking-[0.18em] text-[#5C110F]">
+                  Coffee Series
+                </h3>
+                <span className="text-[11px] font-medium text-[#786D68] tabular-nums">
+                  05 Varian
                 </span>
               </div>
-
-              {/* Product Details */}
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <h3 className="font-extrabold text-base text-[#faf6ee] group-hover:text-amber-400 transition-colors">
-                    {item.name}
-                  </h3>
-                  <p className="text-[11px] text-amber-400/90 font-medium italic">
-                    "{item.tagline}"
-                  </p>
-                  <p className="text-xs text-[#a7968b] leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-
-                {/* Tasting Notes Tags */}
-                <div className="space-y-2 pt-2 border-t border-[#2a1d15]">
-                  <div className="text-[10px] font-bold text-[#86756a] uppercase tracking-wider">
-                    Profil Rasa:
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.tastingNotes.map((note) => (
-                      <span
-                        key={note}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#251a13] border border-[#37271c] text-[#d6c7ba]"
-                      >
-                        {note}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Available Sizes & WhatsApp Inquire */}
-                <div className="pt-2 flex items-center justify-between text-[11px] text-[#86756a]">
-                  <span className="font-medium text-[#b5a396]">
-                    Cup &bull; Botol 250ml &bull; 1 Liter
-                  </span>
-                  <a
-                    href={`https://wa.me/6282119718463?text=Halo%20Dua%20Carita%20Coffee%2C%20saya%20tertarik%20dengan%20menu%20${encodeURIComponent(item.name)}...`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-bold"
-                  >
-                    <MessageCircle className="h-3 w-3" />
-                    <span>Tanya Menu</span>
-                  </a>
-                </div>
+              <div className="bg-white rounded-[20px] border border-black/[0.07] px-4 sm:px-6">
+                {coffeeItems.map(renderMenuRow)}
               </div>
             </div>
-          ))}
+
+            {/* Non-Coffee Series */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-display font-bold text-xs sm:text-sm uppercase tracking-[0.18em] text-[#5C110F]">
+                  Non-Coffee Series
+                </h3>
+                <span className="text-[11px] font-medium text-[#786D68] tabular-nums">
+                  02 Varian
+                </span>
+              </div>
+              <div className="bg-white rounded-[20px] border border-black/[0.07] px-4 sm:px-6">
+                {nonCoffeeItems.map(renderMenuRow)}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* 1 Litre Sharing Series Highlight */}
-        <div className="p-6 rounded-3xl bg-gradient-to-r from-[#241710] to-[#1c120d] border border-[#3a281e] flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 inline-block">
-              Seri Botol 1 Liter (Ready to Share)
+        {/* 1.000 ML Sharing Callout */}
+        <div className="rounded-[24px] bg-[#340807] text-[#FBF7F2] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5 max-w-xl">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#DFC8BC] block">
+              Botol 1.000 ML &bull; Ready to Share
             </span>
-            <h4 className="text-lg sm:text-xl font-black text-[#faf6ee]">
+            <h3 className="font-display font-bold text-lg sm:text-xl text-[#FBF7F2]">
               Stok Kopi Segar untuk Kosan, Kantor, atau Acara Keluarga
-            </h4>
-            <p className="text-xs text-[#a9998d] max-w-xl">
-              Dibuat fresh tanpa bahan pengawet. Tahan 4–5 hari di dalam lemari es. Cukup tuang dengan es batu kapan pun Anda butuh asupan kopi berkualitas.
+            </h3>
+            <p className="text-xs sm:text-sm text-[#D4C1B6] leading-relaxed">
+              Diracik fresh tanpa bahan pengawet, tahan 4&ndash;5 hari di dalam lemari es. Mulai Rp 47.000 untuk Dua Carita Signature dan Rp 55.000 untuk varian lainnya.
             </p>
           </div>
           <a
-            href="https://wa.me/6282119718463?text=Halo%20Dua%20Carita%20Coffee%2C%20saya%20ingin%20pesan%20kopi%20botol%201%20Liter..."
+            href="https://wa.me/6282119718463?text=Halo%20Dua%20Carita%20Coffee%2C%20saya%20ingin%20pesan%20kemasan%20Botol%201.000%20ML..."
             target="_blank"
             rel="noopener noreferrer"
-            className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#140e0b] font-black text-xs shrink-0 transition"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#F9F6F2] hover:bg-white text-[#340807] font-display font-semibold text-xs sm:text-sm shrink-0 transition-colors"
           >
-            Pesan Botol 1 Liter via WhatsApp
+            <span>Pesan Botol 1 L via WhatsApp</span>
+            <ArrowUpRight className="h-4 w-4" />
           </a>
         </div>
       </div>
     </section>
   );
 }
-

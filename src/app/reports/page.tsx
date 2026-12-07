@@ -16,6 +16,10 @@ import {
   Eye,
   Trash2,
   RotateCcw,
+  QrCode,
+  Banknote,
+  Check,
+  ArrowUpDown,
 } from "lucide-react";
 import ReceiptModal from "@/components/ReceiptModal";
 import VoidModal from "@/components/VoidModal";
@@ -226,15 +230,15 @@ export default function ReportsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-white tracking-tight">Riwayat & Laporan Transaksi</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+          <h1 className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] tracking-tight">Riwayat &amp; Laporan Transaksi</h1>
+          <p className="text-xs text-[#786D68] dark:text-[#A89A90] mt-0.5">
             Audit histori penjualan booth bazaar, status pelunasan PO, dan pembatalan transaksi
           </p>
         </div>
 
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#5C110F] hover:bg-[#751714] text-white font-semibold text-xs shadow-xs transition cursor-pointer"
         >
           <Printer className="h-4 w-4" />
           Cetak Rekap Laporan
@@ -242,15 +246,15 @@ export default function ReportsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3 no-print">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3 no-print">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {/* Sumber Order */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">Sumber Order</label>
+            <label className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider block mb-1.5">Sumber Order</label>
             <select
               value={orderSource}
               onChange={(e) => setOrderSource(e.target.value)}
-              className="w-full text-xs font-semibold bg-white text-slate-900 border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="w-full text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Sumber (PO + Direct)</option>
               <option value="DIRECT">Direct Kasir Booth</option>
@@ -260,11 +264,11 @@ export default function ReportsPage() {
 
           {/* Event */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">Event Bazaar</label>
+            <label className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider block mb-1.5">Event Bazaar</label>
             <select
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="w-full text-xs font-semibold bg-white text-slate-900 border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="w-full text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Event</option>
               {events.map((ev) => (
@@ -277,11 +281,11 @@ export default function ReportsPage() {
 
           {/* Payment Status */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">Status Pembayaran</label>
+            <label className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider block mb-1.5">Status Pembayaran</label>
             <select
               value={paymentStatus}
               onChange={(e) => setPaymentStatus(e.target.value)}
-              className="w-full text-xs font-semibold bg-white text-slate-900 border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="w-full text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Status Bayar</option>
               <option value="lunas">Lunas</option>
@@ -292,11 +296,11 @@ export default function ReportsPage() {
 
           {/* Order Status */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">Status Order</label>
+            <label className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider block mb-1.5">Status Order</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full text-xs font-semibold bg-white text-slate-900 border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="w-full text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Status Order</option>
               <option value="selesai">Selesai</option>
@@ -309,15 +313,15 @@ export default function ReportsPage() {
 
           {/* Search */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">Cari No Order / Nama</label>
+            <label className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider block mb-1.5">Cari No Order / Nama</label>
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#786D68]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari..."
-                className="w-full text-xs pl-8 pr-2.5 py-2 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="w-full text-xs pl-8.5 pr-3 py-2 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
               />
             </div>
           </div>
@@ -331,7 +335,7 @@ export default function ReportsPage() {
           <div className="flex justify-between items-start">
             <div>
               <h1 className="text-xl font-black tracking-tight text-slate-900 uppercase">
-                DUA CARITA COFFEE - REKAP LAPORAN TRANSAKSI & PENJUALAN
+                DUA CARITA COFFEE - REKAP LAPORAN TRANSAKSI &amp; PENJUALAN
               </h1>
               <p className="text-xs text-slate-600 mt-0.5">
                 Audit histori penjualan booth bazaar, status pelunasan PO, dan rekapitulasi omzet
@@ -351,115 +355,122 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        {/* Metrics Cards */}
+        {/* Metrics Cards (Tessel Bento Hierarchy) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 print:grid-cols-3 print:gap-2">
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs print:border-slate-300 print:p-3">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase print:text-[10px]">Total Omzet (Hasil Filter)</span>
-            <div className="text-2xl font-black text-emerald-700 mt-1 print:text-lg">
+          <div className="p-4 rounded-[20px] bg-[#340807] text-white shadow-xs print:bg-white print:text-slate-900 print:border print:border-slate-300 print:p-3">
+            <span className="text-[11px] font-semibold text-white/70 uppercase tracking-wider print:text-[10px] print:text-slate-500">Total Omzet</span>
+            <div className="text-xl font-bold text-white mt-1.5 tabular-nums print:text-lg print:text-slate-900">
               {formatRupiah(totalRevenue)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 print:text-slate-600">Dari {totalTransactions} order berhasil</div>
+            <div className="text-[10px] text-white/65 mt-1 tabular-nums print:text-slate-600">Dari {totalTransactions} order berhasil</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs print:border-slate-300 print:p-3">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase print:text-[10px]">Total HPP (Modal Resep)</span>
-            <div className="text-2xl font-black text-amber-700 mt-1 print:text-lg">
+          <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] print:bg-white print:border-slate-300 print:p-3">
+            <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider print:text-[10px]">Total HPP (Modal)</span>
+            <div className="text-xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums print:text-lg">
               {formatRupiah(totalHpp)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 print:text-slate-600">Modal resep &amp; bahan baku sistem</div>
+            <div className="text-[10px] text-[#786D68] dark:text-[#A89A90] mt-1 print:text-slate-600">Modal resep &amp; bahan baku</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs print:border-slate-300 print:p-3">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase print:text-[10px]">Total Laba Kotor</span>
-            <div className="text-2xl font-black text-blue-700 mt-1 print:text-lg">
+          <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] print:bg-white print:border-slate-300 print:p-3">
+            <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider print:text-[10px]">Total Laba Kotor</span>
+            <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums print:text-lg">
               {formatRupiah(totalGrossProfit)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 print:text-slate-600">Margin: {grossMargin}% dari total omzet</div>
+            <div className="text-[10px] text-[#786D68] dark:text-[#A89A90] mt-1 tabular-nums print:text-slate-600">Margin: {grossMargin}% dari omzet</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs print:border-slate-300 print:p-3">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase print:text-[10px]">Total Diskon Diberikan</span>
-            <div className="text-2xl font-black text-amber-600 mt-1 print:text-lg">
+          <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] print:bg-white print:border-slate-300 print:p-3">
+            <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider print:text-[10px]">Total Diskon</span>
+            <div className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums print:text-lg">
               {formatRupiah(totalDiscount)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 print:text-slate-600">Potongan voucher &amp; diskon manual</div>
+            <div className="text-[10px] text-[#786D68] dark:text-[#A89A90] mt-1 print:text-slate-600">Voucher &amp; diskon manual</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs print:border-slate-300 print:p-3">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase print:text-[10px]">Rata-rata Nilai Order</span>
-            <div className="text-2xl font-black text-slate-900 mt-1 print:text-lg">
+          <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] print:bg-white print:border-slate-300 print:p-3">
+            <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider print:text-[10px]">Rata-rata Order</span>
+            <div className="text-xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums print:text-lg">
               {formatRupiah(avgTicket)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 print:text-slate-600">Average ticket per transaksi</div>
+            <div className="text-[10px] text-[#786D68] dark:text-[#A89A90] mt-1 print:text-slate-600">Average ticket transaksi</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs print:border-slate-300 print:p-3">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase print:text-[10px]">Transaksi Void / Batal</span>
-            <div className="text-2xl font-black text-rose-600 mt-1 print:text-lg">
-              {voidCount} <span className="text-xs font-medium text-slate-500">order</span>
+          <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] print:bg-white print:border-slate-300 print:p-3">
+            <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider print:text-[10px]">Void / Batal</span>
+            <div className="text-xl font-bold text-rose-700 dark:text-rose-400 mt-1.5 tabular-nums print:text-lg">
+              {voidCount} <span className="text-xs font-medium text-[#786D68] dark:text-[#A89A90]">order</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 print:text-slate-600">Stok otomatis dikembalikan</div>
+            <div className="text-[10px] text-[#786D68] dark:text-[#A89A90] mt-1 print:text-slate-600">Stok otomatis kembali</div>
           </div>
         </div>
 
         {/* Payment Method Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 print:gap-2">
           {/* QRIS Card */}
-          <div className="p-4 rounded-2xl border shadow-xs print:p-3 bg-blue-50 border-blue-200">
+          <div className="p-5 rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F7F5F2] dark:bg-[#221B1A] print:p-3 print:bg-white print:border-slate-300">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-blue-600 uppercase tracking-wide">💳 Total Masuk via QRIS</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
+              <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider flex items-center gap-1.5">
+                <QrCode className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E8A59E]" />
+                Total Masuk via QRIS
+              </span>
+              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.07] dark:border-white/[0.08] tabular-nums">
                 {qrisTxCount} transaksi
               </span>
             </div>
-            <div className="text-2xl font-black text-blue-700 mt-2 print:text-lg">
+            <div className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-2 tabular-nums print:text-lg">
               {formatRupiah(qrisTotal)}
             </div>
-            <div className="text-[10px] text-blue-400 mt-0.5">
+            <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1 tabular-nums">
               {totalRevenue > 0 ? ((qrisTotal / (qrisTotal + cashTotal || 1)) * 100).toFixed(1) : "0"}% dari total penerimaan
             </div>
           </div>
 
           {/* Cash Card */}
-          <div className="p-4 rounded-2xl border shadow-xs print:p-3 bg-emerald-50 border-emerald-200">
+          <div className="p-5 rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F7F5F2] dark:bg-[#221B1A] print:p-3 print:bg-white print:border-slate-300">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-emerald-600 uppercase tracking-wide">💵 Total Masuk via Cash</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+              <span className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider flex items-center gap-1.5">
+                <Banknote className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                Total Masuk via Cash
+              </span>
+              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.07] dark:border-white/[0.08] tabular-nums">
                 {cashTxCount} transaksi
               </span>
             </div>
-            <div className="text-2xl font-black text-emerald-700 mt-2 print:text-lg">
+            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-2 tabular-nums print:text-lg">
               {formatRupiah(cashTotal)}
             </div>
-            <div className="text-[10px] text-emerald-400 mt-0.5">
+            <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1 tabular-nums">
               {cashTotal > 0 ? ((cashTotal / (qrisTotal + cashTotal || 1)) * 100).toFixed(1) : "0"}% dari total penerimaan
             </div>
           </div>
         </div>
 
-        {/* Active Sorting Banner ala SteamDB */}
+        {/* Active Sorting Banner */}
         {sortConfig.key && (
-          <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs no-print">
-            <span className="text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-2">
-              <span>⚡ Diurutkan berdasarkan:</span>
-              <strong className="uppercase font-black">{sortConfig.key}</strong>
+          <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/20 border border-[#5C110F]/20 text-xs no-print">
+            <span className="text-[#5C110F] dark:text-[#E8A59E] font-semibold flex items-center gap-2">
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span>Diurutkan berdasarkan:</span>
+              <strong className="uppercase font-bold">{sortConfig.key}</strong>
               <span>({sortConfig.direction === "asc" ? "Terkecil ke Terbesar / A-Z" : "Terbesar ke Terkecil / Z-A"})</span>
             </span>
             <button
               onClick={() => setSortConfig({ key: null, direction: "desc" })}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer transition border border-slate-200 dark:border-slate-700 shadow-xs"
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#191414] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-[#1B1412] dark:text-[#F5EFE6] text-[11px] font-semibold cursor-pointer transition border border-black/[0.08] dark:border-white/[0.1]"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset Urutan Default
+              Reset Urutan
             </button>
           </div>
         )}
 
         {/* Reports Table */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden print:border-none print:shadow-none">
+        <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] overflow-hidden print:border-none print:shadow-none">
           <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <thead className="bg-[#F7F5F2] dark:bg-[#221B1A] text-[#786D68] dark:text-[#A89A90] font-semibold border-b border-black/[0.07] dark:border-white/[0.08]">
                 <tr>
                   <SortableHeader
                     label="No. Order"
@@ -467,7 +478,7 @@ export default function ReportsPage() {
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className="py-3 px-3 text-slate-700"
+                    className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]"
                   />
                   <SortableHeader
                     label="Waktu"
@@ -475,7 +486,7 @@ export default function ReportsPage() {
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className="py-3 px-3 text-slate-700"
+                    className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]"
                   />
                   <SortableHeader
                     label="Tipe"
@@ -483,7 +494,7 @@ export default function ReportsPage() {
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className="py-3 px-3 text-slate-700"
+                    className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]"
                   />
                   <SortableHeader
                     label="Pelanggan / Event"
@@ -491,9 +502,9 @@ export default function ReportsPage() {
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className="py-3 px-3 text-slate-700"
+                    className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]"
                   />
-                  <th className="py-3 px-3 text-slate-700">Item Pesanan</th>
+                  <th className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]">Item Pesanan</th>
                   <SortableHeader
                     label="Total Tagihan"
                     columnKey="totalAmount"
@@ -501,7 +512,7 @@ export default function ReportsPage() {
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
                     align="right"
-                    className="py-3 px-3 text-right text-slate-700 font-bold"
+                    className="py-3.5 px-4 text-right text-[#786D68] dark:text-[#A89A90] font-semibold"
                   />
                   <SortableHeader
                     label="Status Bayar"
@@ -509,30 +520,30 @@ export default function ReportsPage() {
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className="py-3 px-3 text-slate-700"
+                    className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]"
                   />
-                  <th className="py-3 px-3 text-slate-700">Tipe Bayar</th>
+                  <th className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]">Tipe Bayar</th>
                   <SortableHeader
                     label="Status Order"
                     columnKey="status"
                     currentSortKey={sortConfig.key}
                     sortDirection={sortConfig.direction}
                     onSort={handleSort}
-                    className="py-3 px-3 text-slate-700"
+                    className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90]"
                   />
-                  <th className="py-3 px-3 text-right text-slate-700 no-print">Aksi</th>
+                  <th className="py-3.5 px-4 text-right text-[#786D68] dark:text-[#A89A90] no-print">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                 {loading ? (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-slate-400">
+                    <td colSpan={10} className="py-12 text-center text-[#786D68]">
                       Memuat data transaksi...
                     </td>
                   </tr>
                 ) : sortedOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-slate-400">
+                    <td colSpan={10} className="py-12 text-center text-[#786D68]">
                       Tidak ada riwayat transaksi yang cocok dengan filter.
                     </td>
                   </tr>
@@ -545,11 +556,11 @@ export default function ReportsPage() {
                     return (
                       <tr
                         key={order.id}
-                        className={`hover:bg-slate-50/60 transition ${
-                          isVoided ? "bg-rose-50/20 text-slate-400" : ""
+                        className={`hover:bg-[#F7F5F2]/60 dark:hover:bg-white/[0.03] transition ${
+                          isVoided ? "bg-rose-500/[0.04] text-[#786D68]" : ""
                         }`}
                       >
-                        <td className="py-3 px-3 font-bold text-slate-900">
+                        <td className="py-3.5 px-4 font-bold text-[#1B1412] dark:text-[#F5EFE6] tabular-nums">
                           {order.orderNumber}
                           {isVoided && (
                             <span className="block text-[10px] text-rose-600 font-medium">
@@ -558,83 +569,83 @@ export default function ReportsPage() {
                           )}
                         </td>
 
-                        <td className="py-3 px-3 text-slate-500">
+                        <td className="py-3.5 px-4 text-[#786D68] dark:text-[#A89A90] tabular-nums">
                           {formatDateTime(order.createdAt)}
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                               order.orderSource === "PO"
-                                ? "bg-violet-100 text-violet-800"
-                                : "bg-amber-100 text-amber-800"
+                                ? "bg-[#181413] text-white dark:bg-white/15"
+                                : "bg-[#5C110F]/10 text-[#5C110F] dark:bg-[#5C110F]/25 dark:text-[#E8A59E]"
                             }`}
                           >
                             {order.orderSource}
                           </span>
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-4">
                           {order.orderSource === "PO" ? (
                             <div>
-                              <div className="font-semibold text-slate-900">
+                              <div className="font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
                                 {order.customer?.name || order.customerName || "Customer PO"}
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-[#786D68] dark:text-[#A89A90]">
                                 {order.customer?.phoneNumber || "-"}
                               </div>
                             </div>
                           ) : (
                             <div>
-                              <div className="font-semibold text-slate-900">
+                              <div className="font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
                                 {order.customerName || "Pelanggan Umum"}
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-[#786D68] dark:text-[#A89A90]">
                                 {order.event?.name || "Booth Mandiri"}
                               </div>
                             </div>
                           )}
                         </td>
 
-                        <td className="py-3 px-3">
-                          <div className="text-[11px] text-slate-600 line-clamp-2 max-w-[200px]">
+                        <td className="py-3.5 px-4">
+                          <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] line-clamp-2 max-w-[200px]">
                             {order.items?.map((it: any) => `${it.product?.name} (${it.qty})`).join(", ")}
                           </div>
                         </td>
 
-                        <td className="py-3 px-3 font-bold text-slate-900">
+                        <td className="py-3.5 px-4 font-bold text-[#1B1412] dark:text-[#F5EFE6] text-right tabular-nums">
                           {formatRupiah(order.totalAmount)}
                           {order.discountAmount > 0 && (
-                            <span className="block text-[10px] text-emerald-600 font-normal">
+                            <span className="block text-[10px] text-emerald-700 dark:text-emerald-400 font-normal">
                               Hemat {formatRupiah(order.discountAmount)}
                             </span>
                           )}
                         </td>
 
-                        <td className="py-3 px-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${paymentBadge.bg}`}>
+                        <td className="py-3.5 px-4">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${paymentBadge.bg}`}>
                             {paymentBadge.label}
                           </span>
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-4">
                           {(() => {
                             const methods = (order.payments || [])
                               .map((p: any) => (p.method as string)?.toUpperCase())
                               .filter((m: string | undefined): m is string => Boolean(m));
                             const unique = [...new Set(methods)];
-                            if (unique.length === 0) return <span className="text-slate-300 text-[10px]">—</span>;
+                            if (unique.length === 0) return <span className="text-[#786D68]/50 text-[10px]">—</span>;
                             if (unique.length > 1) return (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold border bg-purple-50 text-purple-700 border-purple-200">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border bg-black/[0.05] text-[#1B1412] dark:bg-white/10 dark:text-[#F5EFE6] border-black/[0.08] dark:border-white/[0.1]">
                                 Campuran
                               </span>
                             );
                             const m = unique[0] as string;
                             return (
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
                                 m === "QRIS"
-                                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  ? "bg-[#5C110F]/[0.08] text-[#5C110F] dark:text-[#E8A59E] border-[#5C110F]/20"
+                                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
                               }`}>
                                 {m}
                               </span>
@@ -642,27 +653,28 @@ export default function ReportsPage() {
                           })()}
                         </td>
 
-                        <td className="py-3 px-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${statusBadge.bg}`}>
+                        <td className="py-3.5 px-4">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge.bg}`}>
                             {statusBadge.label}
                           </span>
                         </td>
 
-                        <td className="py-3 px-3 text-right no-print">
+                        <td className="py-3.5 px-4 text-right no-print">
                           <div className="flex items-center justify-end gap-1.5">
                             {!isVoided && order.status === "diproses" && (
                               <button
                                 onClick={() => handleUpdateStatus(order.id, "selesai")}
-                                className="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[10px] rounded-md transition shadow-2xs"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-semibold text-[10px] rounded-full transition"
                                 title="Tandai pesanan selesai dibuat/diserahkan"
                               >
-                                ✓ Selesai
+                                <Check className="h-3 w-3" />
+                                Selesai
                               </button>
                             )}
 
                             <button
                               onClick={() => setSelectedReceiptOrder(order)}
-                              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+                              className="p-1.5 text-[#786D68] hover:text-[#1B1412] dark:hover:text-[#F5EFE6] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] rounded-full transition-colors"
                               title="Lihat Struk / Invoice"
                             >
                               <Printer className="h-3.5 w-3.5" />
@@ -671,7 +683,7 @@ export default function ReportsPage() {
                             {!isVoided && order.status !== "selesai" && (
                               <button
                                 onClick={() => setVoidTargetOrder(order)}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                className="p-1.5 text-[#786D68] hover:text-rose-600 hover:bg-rose-500/10 rounded-full transition-colors"
                                 title="Batalkan / Void"
                               >
                                 <Ban className="h-3.5 w-3.5" />
@@ -680,7 +692,7 @@ export default function ReportsPage() {
 
                             <button
                               onClick={() => setDeleteTargetOrder(order)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                              className="p-1.5 text-[#786D68] hover:text-rose-600 hover:bg-rose-500/10 rounded-full transition-colors"
                               title="Hapus Transaksi Permanen"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Poppins, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import AppLayout from "@/components/AppLayout";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
+});
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -12,7 +19,8 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Dua Carita Coffee - Ada Cerita di Setiap Seduhan",
-  description: "Portofolio & profil resmi Dua Carita Coffee Bandung. Kopi susu gula aren murni, racikan signature segar, dan pop-up booth bazaar.",
+  description:
+    "Portofolio & profil resmi Dua Carita Coffee Bandung. Kopi susu gula aren murni, racikan signature segar, dan pop-up booth bazaar.",
   icons: {
     icon: [
       { url: "/favicon.ico" },
@@ -29,8 +37,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={`h-full ${plusJakartaSans.variable}`}>
-      <body className="min-h-full antialiased bg-[#faf8f5] text-[#1c1512] font-sans">
+    <html
+      lang="id"
+      className={`h-full ${poppins.variable} ${plusJakartaSans.variable}`}
+    >
+      <body className="min-h-full antialiased bg-[#EFECE8] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] font-sans">
         <AppLayout>{children}</AppLayout>
       </body>
     </html>

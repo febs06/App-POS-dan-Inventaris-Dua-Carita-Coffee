@@ -8,7 +8,7 @@ import PortfolioFooter from "@/components/portfolio/PortfolioFooter";
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-[#15100c] text-[#fbf7f0] selection:bg-amber-500 selection:text-black">
+    <main className="min-h-screen bg-[#F9F6F2] text-[#1B1412] selection:bg-[#5C110F] selection:text-[#FBF7F2]">
       <PortfolioNav />
       <PortfolioHero />
       <PortfolioStory />

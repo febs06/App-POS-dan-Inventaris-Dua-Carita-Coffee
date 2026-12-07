@@ -122,15 +122,15 @@ export default function CustomersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-white tracking-tight">Pelanggan Pre-Order (PO)</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+          <h1 className="text-2xl font-black text-[#181413] dark:text-[#F5F2EE] tracking-tight">Pelanggan Pre-Order (PO)</h1>
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
             Database kontak pelanggan yang memesan via WhatsApp atau personal
           </p>
         </div>
 
         <button
           onClick={handleOpenNew}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
         >
           <PlusCircle className="h-4 w-4" />
           Tambah Pelanggan Baru
@@ -138,27 +138,27 @@ export default function CustomersPage() {
       </div>
 
       {/* Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex justify-between items-center">
+      <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-3.5 flex justify-between items-center gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama / nomor WhatsApp..."
-            className="w-full text-xs pl-8 pr-3 py-2 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full text-xs pl-9 pr-4 py-2 rounded-full bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
           />
         </div>
-        <div className="text-xs text-slate-500 font-semibold hidden sm:block">
+        <div className="text-xs text-stone-500 dark:text-stone-400 font-semibold hidden sm:block tabular-nums px-2">
           Total: {filteredCustomers.length} pelanggan
         </div>
       </div>
 
       {/* Customers Grid */}
       {loading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Memuat data pelanggan...</div>
+        <div className="p-12 text-center text-xs text-stone-500 dark:text-stone-400">Memuat data pelanggan...</div>
       ) : filteredCustomers.length === 0 ? (
-        <div className="p-12 text-center text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+        <div className="p-12 text-center text-xs text-stone-500 dark:text-stone-400 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-dashed border-black/[0.1] dark:border-white/[0.1]">
           Tidak ada pelanggan yang cocok dengan pencarian.
         </div>
       ) : (
@@ -166,13 +166,13 @@ export default function CustomersPage() {
           {filteredCustomers.map((c) => (
             <div
               key={c.id}
-              className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between hover:shadow-md transition"
+              className="p-5 rounded-[20px] bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] flex flex-col justify-between hover:shadow-md transition"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h3 className="font-bold text-base text-slate-900">{c.name}</h3>
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-semibold mt-0.5">
+                    <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">{c.name}</h3>
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5 tabular-nums">
                       <Phone className="h-3 w-3" />
                       <span>{c.phoneNumber}</span>
                     </div>
@@ -181,14 +181,14 @@ export default function CustomersPage() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleOpenEdit(c)}
-                      className="p-1 text-slate-400 hover:text-slate-700"
+                      className="p-1.5 text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
                       title="Edit Pelanggan"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDelete(c.id)}
-                      className="p-1 text-slate-400 hover:text-rose-600"
+                      className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
                       title="Hapus Pelanggan"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -197,33 +197,33 @@ export default function CustomersPage() {
                 </div>
 
                 {c.notes && (
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 italic">
+                  <div className="p-2.5 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.05] dark:border-white/[0.06] text-xs text-stone-600 dark:text-stone-300 italic">
                     {c.notes}
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-                  <div className="p-2 rounded-lg bg-slate-50">
-                    <span className="text-[10px] text-slate-500 block">Total PO</span>
-                    <span className="font-bold text-slate-900">{c.totalOrders || 0} order</span>
+                <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08] text-xs">
+                  <div className="p-2.5 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.04] dark:border-white/[0.05]">
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wide block">Total PO</span>
+                    <span className="font-black text-[#181413] dark:text-[#F5F2EE] tabular-nums">{c.totalOrders || 0} order</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-50">
-                    <span className="text-[10px] text-slate-500 block">Terakhir PO</span>
-                    <span className="font-bold text-slate-900 truncate block">
+                  <div className="p-2.5 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.04] dark:border-white/[0.05]">
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wide block">Terakhir PO</span>
+                    <span className="font-bold text-[#181413] dark:text-[#F5F2EE] truncate block tabular-nums">
                       {c.lastOrder ? formatDateTime(c.lastOrder.createdAt).slice(0, 10) : "-"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-4 mt-3 border-t border-slate-100">
+              <div className="pt-4 mt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                 <a
                   href={getWhatsAppLink(c.phoneNumber, c.name)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition"
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold transition"
                 >
-                  <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                  <MessageCircle className="h-3.5 w-3.5" />
                   Chat di WhatsApp
                 </a>
               </div>
@@ -235,14 +235,14 @@ export default function CustomersPage() {
       {/* Modal: Tambah / Edit Customer */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-sm w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
                 {editingCustomer ? "Edit Pelanggan" : "Tambah Pelanggan Baru"}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -250,37 +250,37 @@ export default function CustomersPage() {
 
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Nama Lengkap *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nama Lengkap *</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Budi Santoso"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Nomor WhatsApp *</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nomor WhatsApp *</label>
                 <input
                   type="text"
                   required
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Contoh: 081234567890"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-mono focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Catatan / Preferensi</label>
+                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Catatan / Preferensi</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Contoh: Suka less sugar, kantor dekat booth..."
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
@@ -288,14 +288,14 @@ export default function CustomersPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? "Menyimpan..." : "Simpan Kontak"}
                 </button>

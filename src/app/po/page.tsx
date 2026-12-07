@@ -18,6 +18,7 @@ import {
   CreditCard,
   DollarSign,
   Trash2,
+  MapPin,
 } from "lucide-react";
 import ReceiptModal from "@/components/ReceiptModal";
 import VoidModal from "@/components/VoidModal";
@@ -360,8 +361,8 @@ export default function PoManagementPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900 dark:text-white tracking-tight">Kelola Pre-Order (PO)</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+          <h1 className="text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] tracking-tight">Kelola Pre-Order (PO)</h1>
+          <p className="text-xs text-[#786D68] dark:text-[#A89A90] mt-0.5">
             Kelola pesanan pre-order masuk dari WhatsApp, tracking DP, dan jadwal pengambilan
           </p>
         </div>
@@ -371,7 +372,7 @@ export default function PoManagementPage() {
             handleAddItem();
             setIsNewPoOpen(true);
           }}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-md transition"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#5C110F] hover:bg-[#751714] text-white font-semibold text-xs shadow-xs transition cursor-pointer"
         >
           <PlusCircle className="h-4 w-4" />
           Input Order PO Baru
@@ -379,16 +380,16 @@ export default function PoManagementPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+      <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col md:flex-row gap-3 items-center justify-between">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           {/* Status filter */}
-          <div className="flex items-center gap-1.5 text-xs text-slate-600">
-            <Filter className="h-3.5 w-3.5 text-slate-400" />
-            <span>Status:</span>
+          <div className="flex items-center gap-1.5 text-xs text-[#786D68] dark:text-[#A89A90]">
+            <Filter className="h-3.5 w-3.5" />
+            <span className="font-medium">Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs font-semibold bg-white text-slate-900 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Status</option>
               <option value="pending">Menunggu (Pending)</option>
@@ -400,12 +401,12 @@ export default function PoManagementPage() {
           </div>
 
           {/* Payment filter */}
-          <div className="flex items-center gap-1.5 text-xs text-slate-600">
-            <span>Pembayaran:</span>
+          <div className="flex items-center gap-1.5 text-xs text-[#786D68] dark:text-[#A89A90]">
+            <span className="font-medium">Pembayaran:</span>
             <select
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value)}
-              className="text-xs font-semibold bg-white text-slate-900 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
             >
               <option value="all">Semua Pembayaran</option>
               <option value="lunas">Lunas</option>
@@ -416,23 +417,23 @@ export default function PoManagementPage() {
         </div>
 
         {/* Search */}
-        <div className="relative w-full md:w-64">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+        <div className="relative w-full md:w-72">
+          <Search className="absolute left-3.5 top-2.5 h-3.5 w-3.5 text-[#786D68]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari no. order / nama / no WA..."
-            className="w-full text-xs pl-8 pr-3 py-1.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"
+            className="w-full text-xs pl-9 pr-4 py-2 rounded-full bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
           />
         </div>
       </div>
 
       {/* Orders List */}
       {loading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Memuat data pesanan PO...</div>
+        <div className="p-12 text-center text-xs text-[#786D68]">Memuat data pesanan PO...</div>
       ) : filteredOrders.length === 0 ? (
-        <div className="p-12 text-center text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+        <div className="p-12 text-center text-xs text-[#786D68] bg-[#F7F5F2]/60 dark:bg-[#221B1A]/60 rounded-[20px] border border-dashed border-black/[0.12] dark:border-white/[0.12]">
           Tidak ada order Pre-Order yang sesuai dengan filter.
         </div>
       ) : (
@@ -445,49 +446,52 @@ export default function PoManagementPage() {
             return (
               <div
                 key={order.id}
-                className={`p-4 rounded-2xl bg-white border shadow-xs transition flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-                  isVoided ? "border-rose-200 bg-rose-50/20 opacity-75" : "border-slate-200/80 hover:border-violet-300"
+                className={`p-5 rounded-[20px] bg-white dark:bg-[#191414] border transition flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                  isVoided
+                    ? "border-rose-500/25 bg-rose-500/[0.03] opacity-75"
+                    : "border-black/[0.07] dark:border-white/[0.08] hover:border-[#5C110F]/30"
                 }`}
               >
                 {/* Order Information */}
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-sm text-slate-900">{order.orderNumber}</span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${statusBadge.bg}`}>
+                    <span className="font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6] tabular-nums">{order.orderNumber}</span>
+                    <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${statusBadge.bg}`}>
                       {statusBadge.label}
                     </span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${paymentBadge.bg}`}>
+                    <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${paymentBadge.bg}`}>
                       {paymentBadge.label}
                     </span>
-                    <span className="text-[11px] text-slate-400">
-                      • {formatDateTime(order.createdAt)}
+                    <span className="text-[11px] text-[#786D68] dark:text-[#A89A90] tabular-nums">
+                      &bull; {formatDateTime(order.createdAt)}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#786D68] dark:text-[#A89A90]">
                     <div>
-                      Pelanggan: <strong className="text-slate-900">{order.customer?.name}</strong> (
+                      Pelanggan: <strong className="text-[#1B1412] dark:text-[#F5EFE6]">{order.customer?.name}</strong> (
                       {order.customer?.phoneNumber})
                     </div>
                     <div>
-                      Metode Ambil: <strong className="text-slate-900 capitalize">{order.pickupMethod || "COD"}</strong>
+                      Metode Ambil: <strong className="text-[#1B1412] dark:text-[#F5EFE6] capitalize">{order.pickupMethod || "COD"}</strong>
                     </div>
                     {order.pickupDate && (
-                      <div className="text-amber-700 font-semibold">
+                      <div className="text-[#5C110F] dark:text-[#E8A59E] font-semibold">
                         Jadwal: {formatDate(order.pickupDate)}
                       </div>
                     )}
                     {order.event && (
-                      <div className="text-emerald-700 font-semibold">
-                        📍 {order.event.name}
+                      <div className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                        <span>{order.event.name}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Items summary */}
-                  <div className="text-xs text-slate-500 flex flex-wrap gap-2 pt-1">
+                  <div className="text-xs text-[#786D68] flex flex-wrap gap-1.5 pt-1">
                     {order.items?.map((it: any, i: number) => (
-                      <span key={i} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">
+                      <span key={i} className="px-2.5 py-0.5 rounded-full bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] text-[#1B1412] dark:text-[#F5EFE6] text-[11px]">
                         {it.product?.name} x{it.qty}
                         {it.notes ? ` (${it.notes})` : ""}
                       </span>
@@ -495,22 +499,22 @@ export default function PoManagementPage() {
                   </div>
 
                   {isVoided && order.voidReason && (
-                    <div className="text-xs text-rose-600 italic bg-rose-50 p-2 rounded-lg border border-rose-200">
+                    <div className="text-xs text-rose-700 dark:text-rose-400 italic bg-rose-500/[0.07] p-2.5 rounded-xl border border-rose-500/20">
                       Alasan Dibatalkan: {order.voidReason}
                     </div>
                   )}
                 </div>
 
                 {/* Amount & Actions */}
-                <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0">
-                  <div className="text-right">
-                    <div className="text-base font-black text-slate-900">
+                <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.07] pt-3 lg:pt-0">
+                  <div className="text-left lg:text-right">
+                    <div className="text-base font-bold text-[#1B1412] dark:text-[#F5EFE6] tabular-nums">
                       {formatRupiah(order.totalAmount)}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] tabular-nums">
                       Terbayar: {formatRupiah(order.paidAmount)}
                       {order.remainingAmount > 0 && (
-                        <span className="text-amber-700 font-bold ml-1 block">
+                        <span className="text-[#5C110F] dark:text-[#E8A59E] font-bold block">
                           Sisa: {formatRupiah(order.remainingAmount)}
                         </span>
                       )}
@@ -521,11 +525,11 @@ export default function PoManagementPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     {/* Status Workflow select */}
                     {!isVoided && order.status !== "selesai" && (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <select
                           value={order.status}
                           onChange={(e) => handleUpdateStatus(order.id, e.target.value)}
-                          className="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none"
+                          className="text-[11px] font-semibold bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-black/[0.05] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-2.5 py-1 focus:outline-none focus:border-[#5C110F]"
                         >
                           <option value="pending">Menunggu</option>
                           <option value="diproses">Diproses</option>
@@ -535,7 +539,7 @@ export default function PoManagementPage() {
                         <button
                           type="button"
                           onClick={() => handleUpdateStatus(order.id, "selesai")}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 shadow-xs transition cursor-pointer"
+                          className="px-3 py-1 text-[11px] font-semibold rounded-full bg-[#5C110F] hover:bg-[#751714] text-white flex items-center gap-1 transition cursor-pointer"
                           title="Tandai pesanan selesai"
                         >
                           <CheckCircle className="h-3 w-3" />
@@ -551,7 +555,7 @@ export default function PoManagementPage() {
                           setPayTargetOrder(order);
                           setSettleAmount(order.remainingAmount);
                         }}
-                        className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
+                        className="px-3 py-1 text-[11px] font-semibold rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition cursor-pointer"
                       >
                         Pelunasan
                       </button>
@@ -560,7 +564,7 @@ export default function PoManagementPage() {
                     {/* Tombol Invoice & Cetak */}
                     <button
                       onClick={() => setSelectedReceiptOrder(order)}
-                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"
+                      className="px-3 py-1 text-[11px] font-semibold rounded-full bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#1B1412] dark:text-[#F5EFE6] transition cursor-pointer"
                     >
                       Invoice / WA
                     </button>
@@ -569,7 +573,7 @@ export default function PoManagementPage() {
                     {!isVoided && order.status !== "selesai" && (
                       <button
                         onClick={() => setVoidTargetOrder(order)}
-                        className="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                        className="p-1.5 text-[#786D68] hover:text-rose-600 hover:bg-rose-500/10 rounded-full transition-colors cursor-pointer"
                         title="Batalkan Order"
                       >
                         <Ban className="h-4 w-4" />
@@ -579,7 +583,7 @@ export default function PoManagementPage() {
                     {/* Hapus PO Permanen */}
                     <button
                       onClick={() => setDeleteTargetOrder(order)}
-                      className="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                      className="p-1.5 text-[#786D68] hover:text-rose-600 hover:bg-rose-500/10 rounded-full transition-colors cursor-pointer"
                       title="Hapus Order PO Permanen"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -596,12 +600,12 @@ export default function PoManagementPage() {
       {/* Modal: Input Order PO Baru */}
       {isNewPoOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">Input Order Pre-Order (PO) Baru</h3>
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-2xl w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6]">Input Order Pre-Order (PO) Baru</h3>
               <button
                 onClick={() => setIsNewPoOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-full text-[#786D68] hover:text-[#1B1412] dark:hover:text-[#F5EFE6] hover:bg-black/[0.05] transition"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -609,25 +613,28 @@ export default function PoManagementPage() {
 
             <form onSubmit={handleCreatePo} className="space-y-4">
               {/* Customer Selection */}
-              <div className="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <div className="space-y-2.5 p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">Pelanggan (Customer)</label>
-                  <div className="flex gap-2 text-xs">
+                  <label className="text-xs font-bold text-[#1B1412] dark:text-[#F5EFE6]">Pelanggan (Customer)</label>
+                  <div className="flex items-center gap-1 p-0.5 bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] rounded-full text-[11px]">
                     <button
                       type="button"
                       onClick={() => setPoCustomerType("existing")}
-                      className={`font-semibold ${
-                        poCustomerType === "existing" ? "text-violet-700 underline" : "text-slate-400"
+                      className={`px-2.5 py-1 rounded-full font-semibold transition ${
+                        poCustomerType === "existing"
+                          ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+                          : "text-[#786D68]"
                       }`}
                     >
                       Pilih dari Kontak
                     </button>
-                    <span>|</span>
                     <button
                       type="button"
                       onClick={() => setPoCustomerType("new")}
-                      className={`font-semibold ${
-                        poCustomerType === "new" ? "text-violet-700 underline" : "text-slate-400"
+                      className={`px-2.5 py-1 rounded-full font-semibold transition ${
+                        poCustomerType === "new"
+                          ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+                          : "text-[#786D68]"
                       }`}
                     >
                       + Tambah Baru
@@ -639,7 +646,7 @@ export default function PoManagementPage() {
                   <select
                     value={selectedCustomerId}
                     onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    className="w-full text-xs font-medium bg-white text-slate-900 border border-slate-300 rounded-lg p-2 focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                    className="w-full text-xs font-medium bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2.5 focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                     required
                   >
                     <option value="">-- Pilih Customer Terdaftar --</option>
@@ -657,7 +664,7 @@ export default function PoManagementPage() {
                       value={newCustName}
                       onChange={(e) => setNewCustName(e.target.value)}
                       placeholder="Nama Pelanggan *"
-                      className="text-xs p-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                      className="text-xs p-2.5 bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -665,14 +672,14 @@ export default function PoManagementPage() {
                       value={newCustPhone}
                       onChange={(e) => setNewCustPhone(e.target.value)}
                       placeholder="No. WhatsApp (08xxx) *"
-                      className="text-xs p-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                      className="text-xs p-2.5 bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={newCustNotes}
                       onChange={(e) => setNewCustNotes(e.target.value)}
                       placeholder="Catatan preferensi (opsional)"
-                      className="text-xs p-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg sm:col-span-2 focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                      className="text-xs p-2.5 bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] rounded-xl sm:col-span-2 focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                     />
                   </div>
                 )}
@@ -681,13 +688,13 @@ export default function PoManagementPage() {
               {/* Pickup details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  <label className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] block mb-1">
                     Metode Pengambilan
                   </label>
                   <select
                     value={pickupMethod}
                     onChange={(e) => setPickupMethod(e.target.value)}
-                    className="w-full text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-2 focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                    className="w-full text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2.5 focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                   >
                     <option value="ambil di event">Ambil di Booth Event</option>
                     <option value="COD">COD / Diantar</option>
@@ -696,26 +703,26 @@ export default function PoManagementPage() {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    Tanggal & Waktu Ambil
+                  <label className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] block mb-1">
+                    Tanggal &amp; Waktu Ambil
                   </label>
                   <input
                     type="datetime-local"
                     value={pickupDate}
                     onChange={(e) => setPickupDate(e.target.value)}
-                    className="w-full text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-2 focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                    className="w-full text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2.5 focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                   />
                 </div>
 
                 {pickupMethod === "ambil di event" && (
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    <label className="text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] block mb-1">
                       Pilih Event Booth
                     </label>
                     <select
                       value={pickupEventId}
                       onChange={(e) => setPickupEventId(e.target.value)}
-                      className="w-full text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-2 focus:ring-1 focus:ring-violet-500 focus:outline-none"
+                      className="w-full text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2.5 focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] focus:outline-none"
                     >
                       <option value="">-- Tanpa Event --</option>
                       {events.map((ev) => (
@@ -729,33 +736,33 @@ export default function PoManagementPage() {
               </div>
 
               {/* Items List */}
-              <div className="space-y-2 border-t border-slate-200 pt-3">
+              <div className="space-y-2.5 border-t border-black/[0.07] dark:border-white/[0.08] pt-3.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">Daftar Menu Pesanan</label>
+                  <label className="text-xs font-bold text-[#1B1412] dark:text-[#F5EFE6]">Daftar Menu Pesanan</label>
                   <button
                     type="button"
                     onClick={handleAddItem}
-                    className="text-xs font-bold text-violet-700 hover:text-violet-800 flex items-center gap-1"
+                    className="text-xs font-semibold text-[#5C110F] dark:text-[#E8A59E] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <PlusCircle className="h-3.5 w-3.5" /> Tambah Menu
                   </button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {poItems.map((item, idx) => {
                     const currentProd = products.find((p) => p.id === item.productId);
                     const activeVars = (currentProd?.variants || []).filter((v: any) => v.isActive);
 
                     return (
-                      <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div key={idx} className="p-3.5 rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] space-y-2">
                         <div className="flex flex-col sm:flex-row items-center gap-2">
                           {/* Product selector */}
                           <div className="flex-1 w-full">
-                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5 sm:hidden">Pilih Menu:</label>
+                            <label className="text-[10px] font-semibold text-[#786D68] block mb-0.5 sm:hidden">Pilih Menu:</label>
                             <select
                               value={item.productId}
                               onChange={(e) => handleUpdateItem(idx, "productId", e.target.value)}
-                              className="w-full text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-violet-500 font-semibold"
+                              className="w-full text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] font-semibold"
                             >
                               {products.map((p) => (
                                 <option key={p.id} value={p.id}>
@@ -768,11 +775,11 @@ export default function PoManagementPage() {
                           {/* Variant selector dropdown */}
                           {activeVars.length > 0 && (
                             <div className="flex-1 w-full">
-                              <label className="text-[10px] font-bold text-slate-500 block mb-0.5 sm:hidden">Ukuran & Kemasan:</label>
+                              <label className="text-[10px] font-semibold text-[#786D68] block mb-0.5 sm:hidden">Ukuran &amp; Kemasan:</label>
                               <select
                                 value={item.variantId}
                                 onChange={(e) => handleUpdateItem(idx, "variantId", e.target.value)}
-                                className="w-full text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-violet-500 font-semibold"
+                                className="w-full text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] font-semibold"
                               >
                                 {activeVars.map((v: any) => {
                                   const isOutOfStock =
@@ -783,7 +790,7 @@ export default function PoManagementPage() {
                                     <option key={v.id} value={v.id} disabled={isOutOfStock}>
                                       {v.packaging} {v.size} - {formatRupiah(v.price)}{" "}
                                       {isOutOfStock
-                                        ? "⚠️ [Bahan Habis]"
+                                        ? "[Bahan Habis]"
                                         : `(Sisa: ${v.maxProducible ?? v.stock} porsi)`}
                                     </option>
                                   );
@@ -795,22 +802,22 @@ export default function PoManagementPage() {
                           {/* Qty & Remove */}
                           <div className="flex items-center justify-between w-full sm:w-auto gap-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs text-slate-500 font-medium">Qty:</span>
+                              <span className="text-xs text-[#786D68] font-medium">Qty:</span>
                               <input
                                 type="number"
                                 min="1"
                                 value={item.qty}
                                 onChange={(e) => handleUpdateItem(idx, "qty", Number(e.target.value))}
-                                className="w-16 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-2 text-center font-bold focus:outline-none focus:ring-1 focus:ring-violet-500"
+                                className="w-16 text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2 text-center font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                               />
                             </div>
-                            <span className="text-xs font-mono font-bold text-slate-700 min-w-[70px] text-right">
+                            <span className="text-xs font-bold text-[#1B1412] dark:text-[#F5EFE6] tabular-nums min-w-[70px] text-right">
                               {formatRupiah(item.price * item.qty)}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleRemoveItem(idx)}
-                              className="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition cursor-pointer"
+                              className="text-[#786D68] hover:text-rose-600 p-1 rounded-full transition cursor-pointer"
                               title="Hapus item"
                             >
                               <X className="h-4 w-4" />
@@ -824,7 +831,7 @@ export default function PoManagementPage() {
                           value={item.notes}
                           onChange={(e) => handleUpdateItem(idx, "notes", e.target.value)}
                           placeholder="Catatan pesanan item ini (cth: Less sugar, extra shot, dll.)..."
-                          className="w-full text-xs bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                          className="w-full text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                         />
                       </div>
                     );
@@ -833,39 +840,39 @@ export default function PoManagementPage() {
               </div>
 
               {/* Summary & Payment Setting */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="p-4 rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Subtotal:</span>
-                  <span className="font-bold text-slate-900">{formatRupiah(poSubtotal)}</span>
+                  <span className="text-[#786D68] dark:text-[#A89A90]">Subtotal:</span>
+                  <span className="font-bold text-[#1B1412] dark:text-[#F5EFE6] tabular-nums">{formatRupiah(poSubtotal)}</span>
                 </div>
 
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Potongan Diskon (Rp):</span>
+                  <span className="text-[#786D68] dark:text-[#A89A90]">Potongan Diskon (Rp):</span>
                   <input
                     type="number"
                     min="0"
                     value={poDiscount || ""}
                     onChange={(e) => setPoDiscount(Number(e.target.value))}
-                    className="w-28 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg p-1.5 text-right font-bold focus:outline-none focus:ring-1 focus:ring-violet-500"
+                    className="w-28 text-xs bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl p-1.5 text-right font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                   />
                 </div>
 
-                <div className="flex justify-between items-center text-sm font-black text-slate-900 pt-2 border-t border-slate-200">
+                <div className="flex justify-between items-center text-sm font-bold text-[#1B1412] dark:text-[#F5EFE6] pt-2.5 border-t border-black/[0.07] dark:border-white/[0.08] tabular-nums">
                   <span>Total Tagihan:</span>
-                  <span>{formatRupiah(poTotal)}</span>
+                  <span className="text-[#5C110F] dark:text-[#E8A59E]">{formatRupiah(poTotal)}</span>
                 </div>
 
                 {/* DP / Payment Options */}
-                <div className="space-y-2 pt-2 border-t border-slate-200">
-                  <label className="text-xs font-bold text-slate-800 block">Status Pembayaran Awal</label>
+                <div className="space-y-2.5 pt-2.5 border-t border-black/[0.07] dark:border-white/[0.08]">
+                  <label className="text-xs font-bold text-[#1B1412] dark:text-[#F5EFE6] block">Status Pembayaran Awal</label>
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setInitialPaymentType("dp")}
-                      className={`p-2 rounded-lg text-xs font-bold border ${
+                      className={`p-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
                         initialPaymentType === "dp"
-                          ? "bg-amber-500 text-slate-950 border-amber-600"
-                          : "bg-white text-slate-600 border-slate-200"
+                          ? "bg-[#181413] dark:bg-[#5C110F] text-white border-transparent"
+                          : "bg-white dark:bg-[#191414] text-[#786D68] border-black/[0.08] dark:border-white/[0.1]"
                       }`}
                     >
                       Bayar DP Dulu
@@ -873,10 +880,10 @@ export default function PoManagementPage() {
                     <button
                       type="button"
                       onClick={() => setInitialPaymentType("lunas")}
-                      className={`p-2 rounded-lg text-xs font-bold border ${
+                      className={`p-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
                         initialPaymentType === "lunas"
-                          ? "bg-amber-500 text-slate-950 border-amber-600"
-                          : "bg-white text-slate-600 border-slate-200"
+                          ? "bg-[#181413] dark:bg-[#5C110F] text-white border-transparent"
+                          : "bg-white dark:bg-[#191414] text-[#786D68] border-black/[0.08] dark:border-white/[0.1]"
                       }`}
                     >
                       Langsung Lunas
@@ -884,10 +891,10 @@ export default function PoManagementPage() {
                     <button
                       type="button"
                       onClick={() => setInitialPaymentType("none")}
-                      className={`p-2 rounded-lg text-xs font-bold border ${
+                      className={`p-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
                         initialPaymentType === "none"
-                          ? "bg-amber-500 text-slate-950 border-amber-600"
-                          : "bg-white text-slate-600 border-slate-200"
+                          ? "bg-[#181413] dark:bg-[#5C110F] text-white border-transparent"
+                          : "bg-white dark:bg-[#191414] text-[#786D68] border-black/[0.08] dark:border-white/[0.1]"
                       }`}
                     >
                       Belum Bayar
@@ -897,22 +904,22 @@ export default function PoManagementPage() {
                   {initialPaymentType === "dp" && (
                     <div className="grid grid-cols-2 gap-2 pt-2">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-600 block">Nominal DP (Rp)</label>
+                        <label className="text-[10px] font-semibold text-[#786D68] block mb-1">Nominal DP (Rp)</label>
                         <input
                           type="number"
                           min="1000"
                           value={dpAmount || ""}
                           onChange={(e) => setDpAmount(Number(e.target.value))}
                           placeholder="Nominal DP..."
-                          className="w-full text-xs p-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500"
+                          className="w-full text-xs p-2.5 bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-600 block">Metode Bayar DP</label>
+                        <label className="text-[10px] font-semibold text-[#786D68] block mb-1">Metode Bayar DP</label>
                         <select
                           value={paymentMethod}
                           onChange={(e) => setPaymentMethod(e.target.value)}
-                          className="w-full text-xs p-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500"
+                          className="w-full text-xs p-2.5 bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                         >
                           <option value="transfer">Transfer Bank</option>
                           <option value="qris">QRIS</option>
@@ -924,11 +931,11 @@ export default function PoManagementPage() {
 
                   {initialPaymentType === "lunas" && (
                     <div className="pt-2">
-                      <label className="text-[10px] font-bold text-slate-600 block">Metode Pembayaran</label>
+                      <label className="text-[10px] font-semibold text-[#786D68] block mb-1">Metode Pembayaran</label>
                       <select
                         value={paymentMethod}
                         onChange={(e) => setPaymentMethod(e.target.value)}
-                        className="w-full text-xs p-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500"
+                        className="w-full text-xs p-2.5 bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                       >
                         <option value="transfer">Transfer Bank</option>
                         <option value="qris">QRIS</option>
@@ -943,14 +950,14 @@ export default function PoManagementPage() {
                 <button
                   type="button"
                   onClick={() => setIsNewPoOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-semibold rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-black/[0.05] text-[#1B1412] dark:text-[#F5EFE6] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submittingPo}
-                  className="px-5 py-2 text-xs font-bold rounded-xl bg-violet-600 hover:bg-violet-700 text-white transition disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-semibold rounded-full bg-[#5C110F] hover:bg-[#751714] text-white transition disabled:opacity-50 cursor-pointer"
                 >
                   {submittingPo ? "Menyimpan..." : "Simpan Order PO"}
                 </button>
@@ -963,28 +970,28 @@ export default function PoManagementPage() {
       {/* Modal: Catat Pelunasan DP */}
       {payTargetOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">Catat Pelunasan PO</h3>
+          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-sm w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
+            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
+              <h3 className="font-bold text-base text-[#1B1412] dark:text-[#F5EFE6]">Catat Pelunasan PO</h3>
               <button
                 onClick={() => setPayTargetOrder(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-full text-[#786D68] hover:text-[#1B1412] dark:hover:text-[#F5EFE6] hover:bg-black/[0.05] transition"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSettlePayment} className="space-y-3">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-                <div>Order: <strong>{payTargetOrder.orderNumber}</strong></div>
+            <form onSubmit={handleSettlePayment} className="space-y-3.5">
+              <div className="p-3.5 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs space-y-1 text-[#1B1412] dark:text-[#F5EFE6]">
+                <div>Order: <strong className="tabular-nums">{payTargetOrder.orderNumber}</strong></div>
                 <div>Pelanggan: <strong>{payTargetOrder.customer?.name}</strong></div>
-                <div className="text-amber-700 font-bold">
+                <div className="text-[#5C110F] dark:text-[#E8A59E] font-bold tabular-nums">
                   Sisa Tagihan: {formatRupiah(payTargetOrder.remainingAmount)}
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#786D68] dark:text-[#A89A90] block mb-1">
                   Nominal Pembayaran (Rp)
                 </label>
                 <input
@@ -993,18 +1000,18 @@ export default function PoManagementPage() {
                   max={payTargetOrder.remainingAmount}
                   value={settleAmount}
                   onChange={(e) => setSettleAmount(Number(e.target.value))}
-                  className="w-full text-sm font-bold p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full text-sm font-bold p-2.5 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#786D68] dark:text-[#A89A90] block mb-1">
                   Metode Pembayaran
                 </label>
                 <select
                   value={settleMethod}
                   onChange={(e) => setSettleMethod(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl bg-white text-slate-900 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
                 >
                   <option value="transfer">Transfer Bank</option>
                   <option value="qris">QRIS</option>
@@ -1016,14 +1023,14 @@ export default function PoManagementPage() {
                 <button
                   type="button"
                   onClick={() => setPayTargetOrder(null)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="px-4 py-2 text-xs font-semibold rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-black/[0.05] text-[#1B1412] dark:text-[#F5EFE6] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submittingSettle}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                  className="px-4 py-2 text-xs font-semibold rounded-full bg-[#5C110F] hover:bg-[#751714] text-white transition cursor-pointer disabled:opacity-50"
                 >
                   {submittingSettle ? "Memproses..." : "Konfirmasi Lunas"}
                 </button>

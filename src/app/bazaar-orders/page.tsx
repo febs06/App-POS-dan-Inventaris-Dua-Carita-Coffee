@@ -20,6 +20,7 @@ import {
   Banknote,
   QrCode,
   ArrowRight,
+  MapPin,
 } from "lucide-react";
 import { formatRupiah, formatDateTime, getStatusBadge, getPaymentBadge } from "@/lib/format";
 import ReceiptModal from "@/components/ReceiptModal";
@@ -241,46 +242,46 @@ export default function BazaarOrdersPage() {
   return (
     <div className="space-y-6">
       {/* Top Header Bar */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 border border-amber-500/30 text-amber-700 flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Live Bazaar Feed
             </span>
-            <span className="text-xs text-slate-400">&bull; Auto-refresh aktif</span>
+            <span className="text-xs text-[#786D68] dark:text-[#A89A90]">&bull; Auto-refresh aktif</span>
             <button
               type="button"
               onClick={() => loadOrders()}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-500 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 px-2 py-0.5 rounded-lg transition cursor-pointer ml-1"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#786D68] dark:text-[#A89A90] hover:text-[#1B1412] dark:hover:text-[#F5EFE6] bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] px-2.5 py-0.5 rounded-full transition cursor-pointer ml-1"
               title="Perbarui Data Antrean"
             >
-              <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin text-amber-600" : ""}`} />
+              <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin text-[#5C110F]" : ""}`} />
               <span>Refresh</span>
             </button>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <ShoppingBag className="h-6 w-6 text-amber-600" />
+          <h1 className="text-xl sm:text-2xl font-bold text-[#1B1412] dark:text-[#F5EFE6] tracking-tight flex items-center gap-2.5">
+            <ShoppingBag className="h-5 w-5 text-[#5C110F] dark:text-[#E8A59E]" />
             <span>Pesanan Bazaar Hari Ini</span>
           </h1>
-          <p className="text-xs text-stone-600 dark:text-stone-300 mt-1">
+          <p className="text-xs text-[#786D68] dark:text-[#A89A90] mt-1">
             Antrean pesanan booth live, status penyajian barista, dan cetak ulang struk tanpa tercampur histori pembukuan umum
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Event Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs">
-            <Calendar className="h-4 w-4 text-emerald-600 shrink-0" />
+          <div className="flex items-center gap-1.5 bg-white dark:bg-[#191414] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3.5 py-2 text-xs">
+            <Calendar className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E8A59E] shrink-0" />
             <select
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer"
+              className="bg-transparent font-semibold text-[#1B1412] dark:text-[#F5EFE6] focus:outline-none cursor-pointer"
             >
               <option value="all">Semua Lokasi Event</option>
               {events.map((ev) => (
                 <option key={ev.id} value={ev.id}>
-                  {ev.name} {ev.status === "ongoing" ? "🟢 (Ongoing)" : ""}
+                  {ev.name} {ev.status === "ongoing" ? "(Ongoing)" : ""}
                 </option>
               ))}
             </select>
@@ -289,100 +290,100 @@ export default function BazaarOrdersPage() {
           {/* Quick POS Button */}
           <Link
             href="/pos"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black text-xs shadow-sm transition"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#5C110F] hover:bg-[#751714] active:scale-95 text-white font-semibold text-xs shadow-xs transition"
           >
             <Plus className="h-4 w-4" />
-            <span>+ Input Pesanan (POS)</span>
+            <span>Input Pesanan (POS)</span>
           </Link>
         </div>
       </div>
 
-      {/* Metric Stat Cards / Ringkasan Kasir */}
+      {/* Metric Stat Cards / Ringkasan Kasir (Tessel Bento Hierarchy) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-4 rounded-[20px] bg-[#340807] text-white flex flex-col justify-between shadow-xs">
           <div>
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Omset Hari Ini</div>
-            <div className="text-lg sm:text-xl font-black text-amber-600 mt-1 font-mono">
+            <div className="text-[10px] font-semibold text-white/70 uppercase tracking-wider">Omset Hari Ini</div>
+            <div className="text-lg sm:text-xl font-bold text-white mt-1.5 tabular-nums">
               {formatRupiah(stats.totalRevenue)}
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">{stats.totalOrders} total transaksi (omzet bazaar)</div>
+          <div className="text-[11px] text-white/65 mt-1.5 tabular-nums">{stats.totalOrders} total transaksi</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cup Hari Ini Terjual</div>
-            <div className="text-lg sm:text-xl font-black text-slate-900 mt-1 font-mono">
-              {stats.totalItems} <span className="text-xs font-semibold text-slate-500">cup</span>
+            <div className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider">Cup Terjual</div>
+            <div className="text-lg sm:text-xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums">
+              {stats.totalItems} <span className="text-xs font-medium text-[#786D68] dark:text-[#A89A90]">cup</span>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Produk & cup terjual di booth</div>
+          <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1.5">Produk &amp; cup di booth</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
-              <Banknote className="h-3.5 w-3.5 text-amber-600" />
-              <span>Total Masuk via CASH</span>
+            <div className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider flex items-center gap-1">
+              <Banknote className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E8A59E]" />
+              <span>Masuk via CASH</span>
             </div>
-            <div className="text-lg sm:text-xl font-black text-amber-600 mt-1 font-mono">
+            <div className="text-lg sm:text-xl font-bold text-[#1B1412] dark:text-[#F5EFE6] mt-1.5 tabular-nums">
               {formatRupiah(stats.cashTotal)}
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">{stats.cashTxCount} transaksi cash (tunai)</div>
+          <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1.5 tabular-nums">{stats.cashTxCount} transaksi tunai</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1">
-              <QrCode className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Total Masuk via QRIS</span>
+            <div className="text-[10px] font-semibold text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider flex items-center gap-1">
+              <QrCode className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              <span>Masuk via QRIS</span>
             </div>
-            <div className="text-lg sm:text-xl font-black text-emerald-600 mt-1 font-mono">
+            <div className="text-lg sm:text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
               {formatRupiah(stats.qrisTotal)}
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">{stats.qrisTxCount} transaksi QRIS</div>
+          <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1.5 tabular-nums">{stats.qrisTxCount} transaksi QRIS</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
               <span>Sedang Diracik</span>
             </div>
-            <div className="text-lg sm:text-xl font-black text-amber-600 mt-1 font-mono">
-              {stats.processingCount} <span className="text-xs font-semibold text-amber-600">antrean</span>
+            <div className="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums">
+              {stats.processingCount} <span className="text-xs font-medium text-[#786D68] dark:text-[#A89A90]">antrean</span>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Pesanan sedang diracik</div>
+          <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1.5">Pesanan sedang diracik</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-4 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Selesai / Diambil</span>
             </div>
-            <div className="text-lg sm:text-xl font-black text-emerald-700 mt-1 font-mono">
-              {stats.completedCount} <span className="text-xs font-semibold text-emerald-600">pesanan</span>
+            <div className="text-lg sm:text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
+              {stats.completedCount} <span className="text-xs font-medium text-[#786D68] dark:text-[#A89A90]">pesanan</span>
             </div>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Sudah diserahkan</div>
+          <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-1.5">Sudah diserahkan</div>
         </div>
       </div>
 
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Status Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-200/70 rounded-2xl w-fit">
+        <div className="flex items-center gap-1 p-1 bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] rounded-full w-fit">
           <button
             type="button"
             onClick={() => setStatusTab("all")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
               statusTab === "all"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+                : "text-[#786D68] dark:text-[#A89A90] hover:text-[#1B1412] dark:hover:text-[#F5EFE6]"
             }`}
           >
             Semua ({stats.totalOrders})
@@ -390,63 +391,65 @@ export default function BazaarOrdersPage() {
           <button
             type="button"
             onClick={() => setStatusTab("diproses")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
               statusTab === "diproses"
-                ? "bg-amber-500 text-slate-950 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+                : "text-[#786D68] dark:text-[#A89A90] hover:text-[#1B1412] dark:hover:text-[#F5EFE6]"
             }`}
           >
-            <span>🟡 Sedang Diracik ({stats.processingCount})</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            <span>Sedang Diracik ({stats.processingCount})</span>
           </button>
           <button
             type="button"
             onClick={() => setStatusTab("selesai")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
               statusTab === "selesai"
-                ? "bg-white text-emerald-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#181413] dark:bg-[#5C110F] text-white"
+                : "text-[#786D68] dark:text-[#A89A90] hover:text-[#1B1412] dark:hover:text-[#F5EFE6]"
             }`}
           >
-            🟢 Selesai ({stats.completedCount})
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span>Selesai ({stats.completedCount})</span>
           </button>
         </div>
 
         {/* Search Input */}
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#786D68]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama pembeli, no struk, menu..."
-            className="w-full text-xs pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium text-slate-900 placeholder:text-slate-400 shadow-2xs"
+            className="w-full text-xs pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[#191414] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F] font-medium text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68]"
           />
         </div>
       </div>
 
       {/* Orders List / Cards Grid */}
       {loading ? (
-        <div className="p-16 text-center text-slate-400 text-xs bg-white rounded-3xl border border-slate-200/80">
-          <RefreshCw className="h-6 w-6 animate-spin mx-auto text-amber-500 mb-2" />
+        <div className="p-16 text-center text-[#786D68] dark:text-[#A89A90] text-xs bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08]">
+          <RefreshCw className="h-6 w-6 animate-spin mx-auto text-[#5C110F] mb-2" />
           <span>Memuat antrean pesanan bazaar...</span>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="p-16 text-center bg-white rounded-3xl border border-dashed border-slate-300 space-y-3">
-          <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+        <div className="p-16 text-center bg-[#F7F5F2]/60 dark:bg-[#221B1A]/60 rounded-[20px] border border-dashed border-black/[0.12] dark:border-white/[0.12] space-y-3">
+          <div className="h-12 w-12 rounded-2xl bg-white dark:bg-[#191414] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-center mx-auto text-[#786D68]">
             <ShoppingBag className="h-6 w-6" />
           </div>
           <div>
-            <h3 className="font-bold text-sm text-slate-900">Belum ada pesanan bazaar yang sesuai</h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+            <h3 className="font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6]">Belum ada pesanan bazaar yang sesuai</h3>
+            <p className="text-xs text-[#786D68] dark:text-[#A89A90] mt-1 max-w-sm mx-auto">
               Pesanan yang diinput melalui kasir direct saat event bazaar akan otomatis tampil di sini secara live.
             </p>
           </div>
           <Link
             href="/pos"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#5C110F] hover:bg-[#751714] text-white font-semibold text-xs transition"
           >
             <Plus className="h-4 w-4" />
-            <span>Buka Kasir & Buat Pesanan Baru</span>
+            <span>Buka Kasir &amp; Buat Pesanan Baru</span>
           </Link>
         </div>
       ) : (
@@ -462,38 +465,39 @@ export default function BazaarOrdersPage() {
             return (
               <div
                 key={order.id}
-                className={`bg-white rounded-3xl border transition shadow-xs flex flex-col justify-between overflow-hidden ${
+                className={`bg-white dark:bg-[#191414] rounded-[20px] border transition flex flex-col justify-between overflow-hidden ${
                   isProcessing
-                    ? "border-amber-400/80 shadow-amber-500/5 ring-1 ring-amber-400/40"
-                    : "border-slate-200/80 hover:border-slate-300"
+                    ? "border-[#5C110F]/40 ring-1 ring-[#5C110F]/15"
+                    : "border-black/[0.07] dark:border-white/[0.08] hover:border-black/[0.14] dark:hover:border-white/[0.15]"
                 }`}
               >
                 {/* Order Card Header */}
-                <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                <div className="p-4 border-b border-black/[0.06] dark:border-white/[0.07] bg-[#F7F5F2]/70 dark:bg-[#221B1A] flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-black text-xs text-slate-900">
+                      <span className="font-mono font-bold text-xs text-[#1B1412] dark:text-[#F5EFE6]">
                         {order.orderNumber}
                       </span>
                       {order.orderSource === "PO" && (
-                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">
+                        <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#181413] text-white">
                           Pre-Order
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-slate-400" />
+                    <div className="text-[11px] text-[#786D68] dark:text-[#A89A90] mt-0.5 flex items-center gap-1 tabular-nums">
+                      <Clock className="h-3 w-3" />
                       <span>{formatDateTime(order.createdAt)}</span>
                     </div>
                   </div>
 
                   <div className="text-right">
                     {isProcessing ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500 text-slate-950 shadow-2xs animate-pulse">
-                        🟡 Sedang Diracik
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/25">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        Sedang Diracik
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                         <Check className="h-3 w-3" />
                         <span>Selesai</span>
                       </span>
@@ -503,36 +507,37 @@ export default function BazaarOrdersPage() {
 
                 {/* Customer Info & Order Items */}
                 <div className="p-4 space-y-3 flex-1">
-                  <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-100">
-                    <div className="flex items-center gap-1.5 font-bold text-slate-900 truncate">
-                      <User className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center justify-between text-xs pb-2.5 border-b border-black/[0.06] dark:border-white/[0.07]">
+                    <div className="flex items-center gap-1.5 font-semibold text-[#1B1412] dark:text-[#F5EFE6] truncate">
+                      <User className="h-3.5 w-3.5 text-[#786D68] shrink-0" />
                       <span className="truncate">{custName}</span>
                     </div>
-                    <div className="text-[11px] font-medium text-slate-500 truncate max-w-[160px]">
+                    <div className="text-[11px] font-medium text-[#786D68] truncate max-w-[160px]">
                       {order.event ? (
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-400" title={`${order.event.name}${order.event.location ? ` (${order.event.location})` : ""}`}>
-                          📍 {order.event.name}
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400" title={`${order.event.name}${order.event.location ? ` (${order.event.location})` : ""}`}>
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{order.event.name}</span>
                         </span>
                       ) : (
-                        <span className="text-stone-400">Booth Mandiri</span>
+                        <span className="text-[#786D68]">Booth Mandiri</span>
                       )}
                     </div>
                   </div>
 
                   {/* Items List */}
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {order.items?.map((it: any) => (
                       <div key={it.id} className="text-xs flex items-start justify-between gap-2">
                         <div className="flex-1">
-                          <span className="font-bold text-slate-900">{it.qty}x </span>
-                          <span className="text-slate-800 font-medium">{it.product?.name}</span>
+                          <span className="font-bold text-[#1B1412] dark:text-[#F5EFE6] tabular-nums">{it.qty}x </span>
+                          <span className="text-[#1B1412] dark:text-[#F5EFE6] font-medium">{it.product?.name}</span>
                           {it.notes && (
-                            <div className="text-[10px] text-amber-700 font-medium italic mt-0.5">
+                            <div className="text-[10px] text-[#5C110F] dark:text-[#E8A59E] font-medium italic mt-0.5">
                               Catatan: {it.notes}
                             </div>
                           )}
                         </div>
-                        <span className="text-slate-600 font-mono text-[11px] shrink-0">
+                        <span className="text-[#786D68] dark:text-[#A89A90] tabular-nums text-[11px] shrink-0">
                           {formatRupiah(it.price * it.qty)}
                         </span>
                       </div>
@@ -541,21 +546,21 @@ export default function BazaarOrdersPage() {
                 </div>
 
                 {/* Card Footer: Total, Payment & Actions */}
-                <div className="p-4 border-t border-slate-100 bg-slate-50/40 space-y-3">
+                <div className="p-4 border-t border-black/[0.06] dark:border-white/[0.07] bg-[#F7F5F2]/50 dark:bg-[#221B1A]/60 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Bayar</span>
-                      <span className="text-base font-black text-amber-600 font-mono">
+                      <span className="text-[10px] uppercase font-semibold text-[#786D68] dark:text-[#A89A90] block">Total Bayar</span>
+                      <span className="text-base font-bold text-[#5C110F] dark:text-[#E8A59E] tabular-nums">
                         {formatRupiah(order.totalAmount)}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Metode</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-800 bg-white px-2 py-0.5 rounded-lg border border-slate-200">
+                      <span className="text-[10px] uppercase font-semibold text-[#786D68] dark:text-[#A89A90] block">Metode</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1B1412] dark:text-[#F5EFE6] bg-white dark:bg-[#191414] px-2.5 py-0.5 rounded-full border border-black/[0.07] dark:border-white/[0.08]">
                         {methodLabel === "QRIS" ? (
                           <QrCode className="h-3 w-3 text-emerald-600" />
                         ) : (
-                          <Banknote className="h-3 w-3 text-amber-600" />
+                          <Banknote className="h-3 w-3 text-[#5C110F] dark:text-[#E8A59E]" />
                         )}
                         <span>{methodLabel}</span>
                       </span>
@@ -569,7 +574,7 @@ export default function BazaarOrdersPage() {
                         type="button"
                         disabled={updatingId === order.id}
                         onClick={() => handleMarkComplete(order.id)}
-                        className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="flex-1 py-2 rounded-full bg-[#5C110F] hover:bg-[#751714] active:scale-95 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <Check className="h-4 w-4" />
                         <span>{updatingId === order.id ? "Menyimpan..." : "Tandai Selesai"}</span>
@@ -579,12 +584,12 @@ export default function BazaarOrdersPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedReceiptOrder(order)}
-                      className={`py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
+                      className={`py-2 px-3.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#191414] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-[#1B1412] dark:text-[#F5EFE6] font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
                         !isProcessing ? "flex-1" : ""
                       }`}
                       title="Cetak Ulang Struk"
                     >
-                      <Printer className="h-3.5 w-3.5 text-slate-600" />
+                      <Printer className="h-3.5 w-3.5 text-[#786D68]" />
                       <span>Struk</span>
                     </button>
                   </div>

@@ -1,62 +1,75 @@
 "use client";
 
-import { MessageCircle, MapPin } from "lucide-react";
+import Link from "next/link";
+import { MessageCircle, MapPin, Lock } from "lucide-react";
 import InstagramIcon from "./InstagramIcon";
 
 export default function PortfolioFooter() {
   return (
-    <footer className="border-t border-[#241913] bg-[#120c09] py-12 px-4 sm:px-6 text-[#9a887c]">
-      <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
-        {/* Brand Info */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-center md:justify-start gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-[#221711] border border-[#3b2a1f] p-1 flex items-center justify-center">
+    <footer className="bg-[#340807] text-[#D4C1B6] border-t border-white/10 py-12 sm:py-14 px-4 sm:px-6">
+      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+        {/* Brand Identity */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-[#F9F6F2] p-1 flex items-center justify-center">
               <img
-                src="/uploads/1789759502114-Logo-Dua_Carita_Coffee.png"
+                src="/logo.png"
                 alt="Logo Dua Carita Coffee"
                 className="h-full w-full object-contain"
               />
             </div>
-            <span className="font-extrabold text-base text-[#f5ebd9] tracking-tight">
-              Dua Carita Coffee
-            </span>
+            <div>
+              <span className="font-display font-bold text-base text-[#FBF7F2] tracking-tight block">
+                Dua Carita Coffee
+              </span>
+              <span className="text-[11px] text-[#C7B0A4] block">
+                Choose your carita. Every Carita tells a different story.
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-[#86756a] max-w-sm">
-            Kopi susu aren otentik, seduhan fresh, dan kisah persahabatan di setiap event bazaar Kota Bandung.
-          </p>
-          <div className="flex items-center justify-center md:justify-start gap-1.5 text-xs text-[#a69588] pt-1">
-            <MapPin className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+
+          <div className="flex items-center gap-1.5 text-xs text-[#DFC8BC]">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span>Bandung, Jawa Barat, Indonesia</span>
           </div>
         </div>
 
-        {/* Quick Links & Socials */}
-        <div className="flex flex-col sm:flex-row items-center gap-6 text-xs">
+        {/* Contact & Internal POS Access */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium">
           <a
             href="https://www.instagram.com/duacaritacoffee"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 hover:text-amber-400 transition"
+            className="inline-flex items-center gap-2 text-[#FBF7F2] hover:text-[#DFC8BC] transition-colors"
           >
-            <InstagramIcon className="h-4 w-4 text-amber-400" />
+            <InstagramIcon className="h-4 w-4" />
             <span>@duacaritacoffee</span>
           </a>
+
           <a
             href="https://wa.me/6282119718463"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 hover:text-amber-400 transition"
+            className="inline-flex items-center gap-2 text-[#FBF7F2] hover:text-[#DFC8BC] transition-colors tabular-nums"
           >
-            <MessageCircle className="h-4 w-4 text-amber-400" />
+            <MessageCircle className="h-4 w-4" />
             <span>+62 821-1971-8463</span>
           </a>
+
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 text-[#E6D6CD] hover:bg-white/10 hover:text-white transition-colors"
+          >
+            <Lock className="h-3 w-3" />
+            <span>Masuk POS</span>
+          </Link>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto pt-8 mt-8 border-t border-[#1e140f] text-center text-[11px] text-[#716156]">
+      <div className="max-w-6xl mx-auto pt-8 mt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#B89F93]">
         <p>&copy; {new Date().getFullYear()} Dua Carita Coffee. Diseduh dengan hati di Kota Bandung.</p>
+        <p>Pop-Up Booth &amp; Coffee Catering</p>
       </div>
     </footer>
   );
 }
-
