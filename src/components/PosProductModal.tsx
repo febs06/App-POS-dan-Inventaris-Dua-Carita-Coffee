@@ -452,7 +452,7 @@ export default function PosProductModal({
                 max={maxStock ?? undefined}
                 value={qty}
                 onChange={(e) => handleQtyChange(parseInt(e.target.value, 10) || 1)}
-                className="w-14 text-center text-base font-bold text-[#1B1412] dark:text-[#F5EFE6] bg-transparent tabular-nums focus:outline-none"
+                className="w-14 text-center text-base font-bold text-[#1B1412] dark:text-white bg-transparent dark:bg-transparent tabular-nums focus:outline-none focus:ring-0 focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <button
                 type="button"

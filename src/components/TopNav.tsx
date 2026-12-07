@@ -49,9 +49,11 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
   } | null>(null);
   const [storeSetting, setStoreSetting] = useState<{
     storeName: string;
+    tagline: string | null;
     logoUrl: string | null;
   }>({
     storeName: "Dua Carita Coffee",
+    tagline: "Bazaar & Pre-Order System",
     logoUrl: null,
   });
 
@@ -125,6 +127,7 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
         const parsed = JSON.parse(cached);
         setStoreSetting({
           storeName: parsed.storeName || "Dua Carita Coffee",
+          tagline: parsed.tagline ?? "Bazaar & Pre-Order System",
           logoUrl: parsed.logoUrl || null,
         });
       }
@@ -133,6 +136,7 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
       if (data && data.storeName) {
         setStoreSetting({
           storeName: data.storeName,
+          tagline: data.tagline ?? "Bazaar & Pre-Order System",
           logoUrl: data.logoUrl || null,
         });
         localStorage.setItem("store_settings", JSON.stringify(data));
@@ -199,8 +203,8 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
             <span className="font-display font-semibold text-sm tracking-tight text-[#1B1412] dark:text-[#F5EFE6] truncate leading-tight">
               {storeSetting.storeName}
             </span>
-            <span className="text-[10px] font-medium text-[#786D68] dark:text-[#A89A90] uppercase tracking-wider leading-tight">
-              {isOwner ? "Studio Console" : "Kasir Booth"}
+            <span className="text-[10px] font-medium text-[#786D68] dark:text-[#A89A90] tracking-wide truncate max-w-[160px] md:max-w-[220px] leading-tight">
+              {storeSetting.tagline || "Bazaar & Pre-Order System"}
             </span>
           </div>
         </Link>
