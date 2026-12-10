@@ -59,7 +59,7 @@ const MENU_ITEMS: MenuItem[] = [
     prices: { cup: 13000, botol250: 15000, botol1000: 55000 },
   },
   {
-    name: "Matcha Latte",
+    name: "Heavenly Matcha",
     series: "non-coffee",
     tagline: "(Creamy • Fresh • Smooth)",
     imageUrl: "/products/matcha-latte.jpg",
