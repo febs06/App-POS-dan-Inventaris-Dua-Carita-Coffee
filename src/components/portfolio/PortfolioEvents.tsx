@@ -89,7 +89,7 @@ export default function PortfolioEvents() {
     <section
       id="event"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 px-5 sm:px-8 border-t border-white/10 overflow-hidden"
+      className="relative py-14 sm:py-24 lg:py-28 px-5 sm:px-8 border-t border-white/10 overflow-hidden"
       style={{
         background:
           "radial-gradient(ellipse 80% 70% at 25% 30%, #75110F 0%, #480807 48%, #260404 100%)",
@@ -111,8 +111,8 @@ export default function PortfolioEvents() {
               MOKA-KU 2026 • UPI CIBIRU • 20.08.26
             </span>
 
-            <h2 className="event-reveal font-display font-bold text-3xl sm:text-5xl leading-[1.15] tracking-tight text-white">
-              <span className="inline-block bg-white text-[#4C0908] px-3 py-0.5 mr-2">
+            <h2 className="event-reveal font-display font-bold text-3xl sm:text-5xl leading-[1.28] sm:leading-[1.15] tracking-tight text-white">
+              <span className="inline-block bg-white text-[#4C0908] px-3 py-0.5 mr-2 mb-1 sm:mb-0 leading-snug">
                 Terima kasih
               </span>
               untuk setiap{" "}

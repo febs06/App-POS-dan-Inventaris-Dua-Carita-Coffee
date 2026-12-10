@@ -26,9 +26,9 @@ export default function PortfolioNav() {
   return (
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-[#220303]/92 backdrop-blur-md border-b border-white/10 py-3"
-          : "bg-transparent py-5"
+        scrolled || mobileOpen
+          ? "bg-[#220303]/95 backdrop-blur-md border-b border-white/10 py-3"
+          : "bg-transparent py-4 sm:py-5"
       }`}
     >
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex items-center justify-between gap-4">
@@ -96,13 +96,13 @@ export default function PortfolioNav() {
 
       {/* Mobile Menu Panel */}
       {mobileOpen && (
-        <div className="md:hidden mt-3 mx-4 rounded-2xl bg-[#240404]/98 border border-white/15 p-5 space-y-1 shadow-2xl">
+        <div className="md:hidden mt-3 mx-4 rounded-2xl bg-[#1A0303] border border-white/15 p-5 space-y-1 shadow-2xl">
           {NAV_LINKS.map((link) => (
             <a
               key={link.id}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              className="flex items-center justify-between py-2.5 border-b border-white/10 text-sm font-medium text-white/90"
+              className="flex items-center justify-between py-3 border-b border-white/10 text-sm font-medium text-white/95"
             >
               <span>{link.label}</span>
               <ArrowUpRight className="h-4 w-4 text-white/40" />

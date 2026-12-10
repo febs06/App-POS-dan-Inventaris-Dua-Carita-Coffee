@@ -32,7 +32,7 @@ export default function PortfolioCollaboration() {
   return (
     <section
       id="kolaborasi"
-      className="relative py-24 sm:py-32 px-5 sm:px-8 border-t border-white/10"
+      className="relative py-14 sm:py-24 lg:py-28 px-5 sm:px-8 border-t border-white/10"
       style={{
         background:
           "radial-gradient(ellipse 85% 75% at 75% 40%, #7C1311 0%, #4A0807 48%, #260404 100%)",

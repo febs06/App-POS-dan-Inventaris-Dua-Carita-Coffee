@@ -64,17 +64,17 @@ export default function PortfolioHero() {
       </div>
 
       {/* Main Content */}
-      <div className="relative z-10 max-w-[1280px] w-full mx-auto px-5 sm:px-8 pt-28 pb-12 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+      <div className="relative z-10 max-w-[1280px] w-full mx-auto px-5 sm:px-8 pt-22 sm:pt-28 pb-10 sm:pb-12 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
         {/* Left: Authentic Dua Carita Instagram Typography */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="hero-reveal inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-white/40 bg-white/[0.04] text-[11px] font-medium tracking-[0.16em] uppercase text-white/90">
+        <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+          <div className="hero-reveal inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/40 bg-white/[0.04] text-[11px] font-medium tracking-[0.14em] uppercase text-white/90">
             <span>Based In Bandung</span>
             <span className="text-white/40">•</span>
             <span>@duacaritacoffee</span>
           </div>
 
           {/* Exact IG Signature Headline: Bold Sans + Calligraphic Script "C" + Serif "arita" */}
-          <h1 className="hero-reveal font-display font-bold tracking-[-0.025em] leading-[1.06] text-[2.9rem] sm:text-[4.4rem] lg:text-[5rem] text-white">
+          <h1 className="hero-reveal font-display font-bold tracking-[-0.025em] leading-[1.06] text-[2.55rem] sm:text-[4.4rem] lg:text-[5rem] text-white">
             Satu{" "}
             <span className="inline-block font-normal">
               <span className="font-script text-[1.42em] leading-none -mr-1 text-white">
@@ -96,13 +96,13 @@ export default function PortfolioHero() {
 
           {/* Iconic IG White Highlight Block Quote ("ah cuma dunia") */}
           <div className="hero-reveal pt-1 space-y-2 max-w-md">
-            <div className="text-base sm:text-lg font-display font-bold text-white leading-snug">
-              &ldquo;ah cuma dunia&rdquo; —{" "}
-              <span className="inline-block bg-white text-[#4C0908] px-2.5 py-0.5 font-semibold">
+            <div className="text-base sm:text-lg font-display font-bold text-white leading-[1.65]">
+              <span>&ldquo;ah cuma dunia&rdquo; — </span>
+              <span className="inline-block bg-white text-[#4C0908] px-2.5 py-0.5 font-semibold mt-1 sm:mt-0 leading-snug">
                 dua Carita signature satu kak.
               </span>
             </div>
-            <p className="text-xs text-white/70">
+            <p className="text-xs text-white/75">
               yang penting, jangan sampe lupa ngopi.
             </p>
           </div>
@@ -126,7 +126,7 @@ export default function PortfolioHero() {
 
         {/* Right: IG Polaroid & Studio Cup Showcase */}
         <div className="lg:col-span-5 relative flex items-center justify-center">
-          <div className="relative w-full max-w-[390px] py-4">
+          <div className="relative w-full max-w-[300px] sm:max-w-[390px] py-2 sm:py-4">
             {/* Main Crisp White Polaroid Frame (matching IG feed Polaroids) */}
             <div className="hero-polaroid relative bg-white p-3 pb-11 shadow-[0_28px_70px_rgba(0,0,0,0.55)] -rotate-2">
               <div className="aspect-[4/5] w-full overflow-hidden bg-[#2A0404]">

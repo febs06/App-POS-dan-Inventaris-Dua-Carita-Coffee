@@ -37,7 +37,7 @@ export default function PortfolioStory() {
     <section
       id="cerita"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 px-5 sm:px-8 overflow-hidden"
+      className="relative py-14 sm:py-24 lg:py-28 px-5 sm:px-8 overflow-hidden"
       style={{
         background:
           "radial-gradient(ellipse 80% 70% at 20% 45%, #76110F 0%, #480807 48%, #260404 100%)",

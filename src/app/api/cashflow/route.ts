@@ -160,6 +160,44 @@ export async function GET(req: NextRequest) {
   }
 }
 
+async function recalculateAccountRunningBalances(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  accountType: "CASH" | "QRIS",
+  preservedOpeningBalance?: number
+) {
+  const rows = await tx.cashRecord.findMany({
+    where: { account: accountType },
+    orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
+  });
+  if (rows.length === 0) return;
+
+  // Preserve pre-ledger opening balance (e.g. QRIS Rp 499.255 prior to 2026-04-01)
+  const first = rows[0];
+  const firstDelta = first.type === "MASUK" ? first.amount : -first.amount;
+  let running =
+    preservedOpeningBalance !== undefined
+      ? preservedOpeningBalance
+      : first.balance - firstDelta;
+
+  const updates: Promise<unknown>[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    running += r.type === "MASUK" ? r.amount : -r.amount;
+    const nextSeq = i + 1;
+    if (r.balance !== running || r.seqNo !== nextSeq) {
+      updates.push(
+        tx.cashRecord.update({
+          where: { id: r.id },
+          data: { balance: running, seqNo: nextSeq },
+        })
+      );
+    }
+  }
+  if (updates.length > 0) {
+    await Promise.all(updates);
+  }
+}
+
 // POST /api/cashflow
 export async function POST(req: NextRequest) {
   try {
@@ -182,37 +220,45 @@ export async function POST(req: NextRequest) {
     }
 
     const accountType = account === "QRIS" ? "QRIS" : "CASH";
-
-    // Find the latest record of this specific account to compute seqNo and running balance
-    const latestRecord = await prisma.cashRecord.findFirst({
-      where: { account: accountType },
-      orderBy: [{ date: "desc" }, { seqNo: "desc" }],
-    });
-
-    const lastBalance = latestRecord ? latestRecord.balance : 0;
-    const lastSeqNo = latestRecord?.seqNo ? latestRecord.seqNo : 0;
-
-    const newBalance =
-      type === "MASUK"
-        ? lastBalance + parsedAmount
-        : lastBalance - parsedAmount;
-
     const recordDate = date ? new Date(date) : new Date();
 
-    const newRecord = await prisma.cashRecord.create({
-      data: {
-        account: accountType,
-        seqNo: lastSeqNo + 1,
-        date: recordDate,
-        name: name.trim(),
-        type,
-        category,
-        amount: parsedAmount,
-        balance: newBalance,
-        notes: notes?.trim() || null,
-        cashier: cashier?.trim() || null,
-      },
-    });
+    const newRecord = await prisma.$transaction(async (tx) => {
+      const firstRecord = await tx.cashRecord.findFirst({
+        where: { account: accountType },
+        orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
+      });
+      const openingBalance = firstRecord
+        ? firstRecord.balance - (firstRecord.type === "MASUK" ? firstRecord.amount : -firstRecord.amount)
+        : 0;
+
+      const latestRecord = await tx.cashRecord.findFirst({
+        where: { account: accountType },
+        orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
+      });
+
+      const lastBalance = latestRecord ? latestRecord.balance : 0;
+      const lastSeqNo = latestRecord?.seqNo ? latestRecord.seqNo : 0;
+      const tempBalance =
+        type === "MASUK" ? lastBalance + parsedAmount : lastBalance - parsedAmount;
+
+      const created = await tx.cashRecord.create({
+        data: {
+          account: accountType,
+          seqNo: lastSeqNo + 1,
+          date: recordDate,
+          name: name.trim(),
+          type,
+          category,
+          amount: parsedAmount,
+          balance: tempBalance,
+          notes: notes?.trim() || null,
+          cashier: cashier?.trim() || null,
+        },
+      });
+
+      await recalculateAccountRunningBalances(tx, accountType, openingBalance);
+      return tx.cashRecord.findUnique({ where: { id: created.id } });
+    }, { timeout: 15000 });
 
     return NextResponse.json(newRecord, { status: 201 });
   } catch (error: any) {
@@ -231,7 +277,23 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "ID wajib disertakan" }, { status: 400 });
     }
 
-    await prisma.cashRecord.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      const target = await tx.cashRecord.findUnique({ where: { id } });
+      if (!target) return;
+
+      const accountType = target.account === "QRIS" ? "QRIS" : "CASH";
+      const firstRecord = await tx.cashRecord.findFirst({
+        where: { account: accountType },
+        orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
+      });
+      const openingBalance = firstRecord
+        ? firstRecord.balance - (firstRecord.type === "MASUK" ? firstRecord.amount : -firstRecord.amount)
+        : 0;
+
+      await tx.cashRecord.delete({ where: { id } });
+      await recalculateAccountRunningBalances(tx, accountType, openingBalance);
+    }, { timeout: 15000 });
+
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error("DELETE /api/cashflow error:", error);

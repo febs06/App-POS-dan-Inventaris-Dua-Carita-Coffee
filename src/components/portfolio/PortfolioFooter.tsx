@@ -4,9 +4,9 @@ import InstagramIcon from "./InstagramIcon";
 
 export default function PortfolioFooter() {
   return (
-    <footer className="bg-[#1B0303] text-[#FBF7F4] pt-16 pb-12 px-5 sm:px-8 border-t border-white/10">
-      <div className="max-w-[1280px] mx-auto space-y-10">
-        <div className="border-b border-white/10 pb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+    <footer className="bg-[#1B0303] text-[#FBF7F4] pt-12 pb-10 sm:pt-16 sm:pb-12 px-5 sm:px-8 border-t border-white/10">
+      <div className="max-w-[1280px] mx-auto space-y-8 sm:space-y-10">
+        <div className="border-b border-white/10 pb-8 sm:pb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6 sm:gap-8">
           <div className="space-y-3">
             <h2 className="font-display font-bold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               The{" "}
@@ -21,8 +21,8 @@ export default function PortfolioFooter() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[#EBD8D0]">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#EBD8D0]">
+            <span className="inline-flex items-center gap-1.5 py-1.5">
               <MapPin className="h-3.5 w-3.5" />
               <span>Based In Bandung</span>
             </span>
@@ -30,7 +30,7 @@ export default function PortfolioFooter() {
               href="https://www.instagram.com/duacaritacoffee"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 py-2 hover:text-white transition-colors"
             >
               <InstagramIcon className="h-3.5 w-3.5" />
               <span>@duacaritacoffee</span>
@@ -38,7 +38,7 @@ export default function PortfolioFooter() {
             </a>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 py-2 hover:text-white transition-colors"
             >
               <Lock className="h-3.5 w-3.5" />
               <span>Masuk POS</span>
@@ -46,19 +46,21 @@ export default function PortfolioFooter() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] text-white/45 pb-6 sm:pb-0">
-          <span>© 2026 Dua Carita Coffee™ • Meracik Rasa &amp; Carita Dalam Setiap Tegukan</span>
-          <div className="flex items-center gap-5">
-            <a href="#cerita" className="hover:text-white transition-colors">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] text-white/55 pb-4 sm:pb-0">
+          <span className="leading-relaxed">
+            © 2026 Dua Carita Coffee™ • Meracik Rasa &amp; Carita
+          </span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <a href="#cerita" className="py-2 hover:text-white transition-colors">
               Chapter 01
             </a>
-            <a href="#menu" className="hover:text-white transition-colors">
+            <a href="#menu" className="py-2 hover:text-white transition-colors">
               Our Menu
             </a>
-            <a href="#event" className="hover:text-white transition-colors">
+            <a href="#event" className="py-2 hover:text-white transition-colors">
               Bazaar
             </a>
-            <a href="#kolaborasi" className="hover:text-white transition-colors">
+            <a href="#kolaborasi" className="py-2 hover:text-white transition-colors">
               Wedding
             </a>
           </div>

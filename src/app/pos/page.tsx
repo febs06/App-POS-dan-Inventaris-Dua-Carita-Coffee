@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { formatRupiah, normalizeProductName } from "@/lib/format";
+import { generateDynamicQris } from "@/lib/qris";
 import {
   Search,
   ShoppingCart,
@@ -136,6 +138,8 @@ export default function PosPage() {
   const [orderStatus, setOrderStatus] = useState<"selesai" | "diproses">("diproses");
   const [processingOrder, setProcessingOrder] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<any>(null);
+  const [useStaticQris, setUseStaticQris] = useState(false);
+  const [dynamicQrisDataUrl, setDynamicQrisDataUrl] = useState<string>("");
 
   useEffect(() => {
     // 1. Render data seketika dari session cache jika ada (0ms instant loading)
@@ -267,6 +271,30 @@ export default function PosPage() {
   }, [subtotal, discountType, appliedVoucher, manualDiscountType, manualDiscountValue]);
 
   const totalAmount = Math.max(0, subtotal - discountAmount);
+
+  useEffect(() => {
+    if (!isCheckoutOpen || paymentMethod !== "qris" || useStaticQris || totalAmount <= 0) {
+      setDynamicQrisDataUrl("");
+      return;
+    }
+    let cancelled = false;
+    const payload = generateDynamicQris(totalAmount);
+    QRCode.toDataURL(payload, {
+      width: 420,
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: { dark: "#111111", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (!cancelled) setDynamicQrisDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setDynamicQrisDataUrl("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isCheckoutOpen, paymentMethod, useStaticQris, totalAmount]);
 
   // Cart & Modal actions
   const handleOpenProductModal = (product: Product, isAllOutOfStock?: boolean) => {
@@ -1544,27 +1572,58 @@ export default function PosPage() {
                     </div>
                   )}
 
-                  {/* Real QRIS Panel */}
+                  {/* Dynamic / Static QRIS Panel */}
                   {paymentMethod === "qris" && (
                     <div className="p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] flex flex-col items-center text-center space-y-3">
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
-                          QRIS Dua Carita Coffee
-                        </span>
-                        <span className="text-[11px] font-bold text-[#5C110F] dark:text-[#E89B98] tabular-nums">
-                          {formatRupiah(totalAmount)}
-                        </span>
+                      <div className="flex items-center justify-between w-full gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
+                            QRIS Dua Carita Coffee
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                            {!useStaticQris && totalAmount > 0 ? "Dinamis" : "Statis"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setUseStaticQris((v) => !v)}
+                          className="text-[11px] font-medium text-[#786D68] dark:text-[#A89A90] hover:text-[#5C110F] dark:hover:text-[#E89B98] underline underline-offset-2 cursor-pointer"
+                        >
+                          {useStaticQris ? "Pakai Dinamis" : "Pakai Statis"}
+                        </button>
                       </div>
-                      <div className="w-full max-w-[240px] bg-white p-2.5 rounded-2xl border border-black/[0.08] shadow-xs">
-                        <img
-                          src="/qris-duacarita.png"
-                          alt="QRIS Dua Carita Coffee"
-                          className="w-full h-auto max-h-[270px] object-contain rounded-xl mx-auto"
-                        />
+
+                      <div className="w-full max-w-[240px] bg-white p-3 rounded-2xl border border-black/[0.08] shadow-xs flex flex-col items-center">
+                        {!useStaticQris && totalAmount > 0 && dynamicQrisDataUrl ? (
+                          <>
+                            <div className="text-[11px] font-bold tracking-wide text-[#1B1412] uppercase">
+                              Dua Carita Coffee
+                            </div>
+                            <div className="text-[10px] text-[#786D68] mb-1">
+                              NMID: ID1026488912175
+                            </div>
+                            <img
+                              src={dynamicQrisDataUrl}
+                              alt={`QRIS Dinamis ${formatRupiah(totalAmount)}`}
+                              className="w-full h-auto max-h-[210px] object-contain rounded-lg mx-auto"
+                            />
+                            <div className="mt-1.5 px-2.5 py-1 rounded-full bg-[#5C110F]/10 text-[#5C110F] text-xs font-bold tabular-nums">
+                              {formatRupiah(totalAmount)}
+                            </div>
+                          </>
+                        ) : (
+                          <img
+                            src="/qris-duacarita.png"
+                            alt="QRIS Statis Dua Carita Coffee"
+                            className="w-full h-auto max-h-[270px] object-contain rounded-xl mx-auto"
+                          />
+                        )}
                       </div>
+
                       <p className="text-xs text-[#786D68] dark:text-[#A89A90] leading-relaxed">
-                        Scan QRIS di atas lalu pastikan notifikasi pembayaran masuk sebelum
-                        konfirmasi.
+                        {!useStaticQris && totalAmount > 0
+                          ? "Nominal sudah terkunci otomatis di QRIS. Pastikan notifikasi pembayaran masuk sebelum konfirmasi."
+                          : "Scan QRIS statis di atas lalu pastikan notifikasi pembayaran masuk sebelum konfirmasi."}
                       </p>
                     </div>
                   )}

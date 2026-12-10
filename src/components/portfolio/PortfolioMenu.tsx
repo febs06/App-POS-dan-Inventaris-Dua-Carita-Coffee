@@ -47,7 +47,7 @@ const MENU_ITEMS: MenuItem[] = [
   {
     name: "Choco Blend",
     series: "coffee",
-    tagline: "(Chocolately • Creamy • Indulgent)",
+    tagline: "(Chocolaty • Creamy • Indulgent)",
     imageUrl: "/products/choco-blend.jpg",
     prices: { cup: 15000, botol250: 15000, botol1000: 55000 },
   },
@@ -139,12 +139,12 @@ export default function PortfolioMenu() {
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-baseline gap-2.5 sm:gap-3">
-              <h4 className="font-display font-medium text-base sm:text-xl text-white truncate">
+            <div className="flex items-baseline justify-between gap-2 sm:gap-3">
+              <h4 className="font-display font-medium text-base sm:text-xl text-white leading-snug">
                 {item.name}
               </h4>
               {item.isComingSoon && (
-                <span className="px-2.5 py-0.5 rounded-full border border-white/50 text-white text-[10px] font-semibold uppercase tracking-wider shrink-0">
+                <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full border border-white/50 text-white text-[10px] font-semibold uppercase tracking-wider shrink-0">
                   Coming Soon
                 </span>
               )}
@@ -156,13 +156,20 @@ export default function PortfolioMenu() {
             </div>
 
             <div className="mt-1 flex items-center justify-between gap-2">
-              <p className="text-xs sm:text-sm text-[#EBD8D0]">{item.tagline}</p>
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <p className="text-xs sm:text-sm text-[#EBD8D0]">{item.tagline}</p>
+                {item.isComingSoon && (
+                  <span className="sm:hidden px-2 py-0.5 rounded-full border border-white/50 text-white text-[10px] font-semibold uppercase tracking-wider">
+                    Coming Soon
+                  </span>
+                )}
+              </div>
               <a
                 href={`https://wa.me/6281280823100?text=${waText}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-white/75 hover:text-white shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 sm:px-0 sm:py-0 rounded-full bg-white/10 sm:bg-transparent text-[11px] font-medium text-white/90 sm:text-white/75 hover:text-white shrink-0"
               >
                 <span>Pesan</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -178,7 +185,7 @@ export default function PortfolioMenu() {
     <section
       id="menu"
       ref={sectionRef}
-      className="relative py-20 sm:py-28 px-4 sm:px-8 border-t border-white/10"
+      className="relative py-14 sm:py-24 px-4 sm:px-8 border-t border-white/10"
       style={{
         background:
           "radial-gradient(ellipse 80% 70% at 78% 25%, #75110F 0%, #480807 48%, #260404 100%)",
@@ -220,7 +227,7 @@ export default function PortfolioMenu() {
               </h2>
             </div>
 
-            <div className="inline-flex flex-wrap p-1 rounded-full bg-black/25 border border-white/20 self-start lg:self-end">
+            <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex p-1 rounded-2xl sm:rounded-full bg-black/25 border border-white/20 self-start lg:self-end gap-1">
               {PACKAGING_TABS.map((tab) => {
                 const active = packaging === tab.key;
                 return (
@@ -228,7 +235,7 @@ export default function PortfolioMenu() {
                     key={tab.key}
                     type="button"
                     onClick={() => setPackaging(tab.key)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    className={`px-2 sm:px-4 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-medium transition-colors cursor-pointer text-center whitespace-nowrap ${
                       active
                         ? "bg-white text-[#4A0908] font-semibold"
                         : "text-white/75 hover:text-white"
