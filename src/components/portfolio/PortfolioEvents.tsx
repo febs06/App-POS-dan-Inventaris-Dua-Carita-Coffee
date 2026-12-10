@@ -15,47 +15,54 @@ interface EventItem {
 
 const EVENTS_LIST: EventItem[] = [
   {
-    name: "Bazar Pendidikan Broadcasting Vol.14",
-    location: "Kampus IKOPIN, Bandung",
-    badge: "Upcoming Event",
+    name: "MOKA-KU UPI Cibiru 2026",
+    location: "Kampus UPI Cibiru, Bandung",
+    badge: "Bazaar Perdana • 150+ Cup",
     isUpcoming: true,
     description:
-      "Siap hadir kembali menyapa mahasiswa dan pengunjung festival penyiaran dengan racikan kopi susu aren segar andalan.",
+      "20 Agustus 2026 — Hari pertama Dua Carita Coffee membuka booth bazaar di MOKA-KU UPI Cibiru dengan pencapaian lebih dari 150 cup/Carita terjual dari pesanan pertama hingga tegukan terakhir.",
+  },
+  {
+    name: "ACC FEST 2026",
+    location: "Kampus IKOPIN, Bandung",
+    badge: "Desember 2026",
+    description:
+      "Hadir menyapa pengunjung dan mahasiswa IKOPIN dengan lini kopi susu signature dan racikan dingin segar Dua Carita.",
+  },
+  {
+    name: "Bazar Expo POLMAN",
+    location: "Politeknik Manufaktur Bandung",
+    badge: "November 2026",
+    description:
+      "Kolaborasi booth bersama tim Kewirausahaan (KWU) POLMAN melayani pengunjung expo kampus.",
   },
   {
     name: "Bazar PMI",
-    location: "Jl. Aceh No. 79, Cihapit, Bandung Wetan",
-    badge: "Sukses Digelar",
+    location: "Jl. Aceh No. 79, Cihapit, Bandung",
+    badge: "September 2026",
     description:
       "Menemani semangat para relawan dan masyarakat Kota Bandung dalam perhelatan aksi kemanusiaan PMI Jawa Barat.",
   },
   {
     name: "CONEXT",
     location: "Kampus UPI Cibiru, Bandung",
-    badge: "Sukses Digelar",
+    badge: "September 2026",
     description:
-      "Meramaikan panggung festival kreatif mahasiswa UPI Cibiru dengan antusiasme ratusan cup terjual.",
+      "Meramaikan panggung festival kreatif mahasiswa UPI Cibiru dengan antusiasme pengunjung booth.",
   },
   {
     name: "PRABASWARA",
     location: "Kampus IKOPIN, Bandung",
-    badge: "Sukses Digelar",
+    badge: "September 2026",
     description:
       "Booth Dua Carita Coffee menjadi titik kumpul hangat peserta festival seni dan budaya di IKOPIN.",
   },
   {
     name: "ORKAFEST",
     location: "Kampus UPI Cibiru, Bandung",
-    badge: "Sukses Digelar",
+    badge: "Agustus 2026",
     description:
       "Pesta musik dan orkestrasi kampus yang disemarakkan oleh aroma kopi segar Dua Carita.",
-  },
-  {
-    name: "MOKAZAR",
-    location: "Bazaar MOKAZAR, Bandung",
-    badge: "Sukses Digelar",
-    description:
-      "Pengalaman bazaar awal yang mengukir cerita persahabatan dan sambutan hangat para penikmat kopi pertama kami.",
   },
 ];
 

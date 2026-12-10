@@ -7,18 +7,18 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 const PILLARS = [
   {
     code: "01",
-    title: "Ekstraksi Robusta Pilihan",
-    text: "Biji kopi pilihan diracik dengan takaran presisi agar aroma tetap tegas namun nyaman dinikmati dingin.",
+    title: "Chapter 01: Hazelnut Latte",
+    text: "Semua dimulai dari satu racikan pertama kami—Hazelnut Latte—yang menjadi titik awal lahirnya berbagai Carita rasa lainnya.",
   },
   {
     code: "02",
-    title: "100% Gula Aren & Pure Cocoa",
-    text: "Menggunakan gula aren murni, ceremonial matcha, serta Dutch cocoa Van Houten untuk karakter rasa otentik.",
+    title: "150+ Cup di Bazaar Perdana",
+    text: "Melalui MOKA-KU UPI Cibiru 2026, ratusan penikmat kopi pertama kami menyambut hangat racikan segar Dua Carita.",
   },
   {
     code: "03",
-    title: "Lahir di Panggung Bazaar",
-    text: "Dirancang untuk layanan cepat di booth kampus, pameran kreatif, dan pesanan botol sharing di Bandung.",
+    title: "Dari Bandung Hingga Bogor",
+    text: "Selain pop-up booth dan wedding package, kemasan botol Dua Carita telah dikirim menjangkau pelanggan hingga luar kota.",
   },
 ];
 
@@ -76,9 +76,11 @@ export default function PortfolioStory() {
           </h2>
 
           <p className="story-reveal text-sm sm:text-base text-[#5C4E49] leading-relaxed max-w-xl">
-            Nama <strong className="text-[#340807]">Dua Carita</strong> berangkat dari
-            keyakinan sederhana: setiap gelas kopi selalu menyimpan dua sisi—racikan
-            sepenuh hati di balik bar, dan obrolan hangat di tangan penikmatnya.
+            <strong className="text-[#340807]">Setiap Carita, punya awalnya.</strong>{" "}
+            Dimulai sejak Agustus 2026 lewat racikan pertama{" "}
+            <strong className="text-[#340807]">Hazelnut Latte</strong>, Dua Carita
+            Coffee meracik rasa dan cerita di balik bar—mulai dari bazaar kampus
+            Bandung hingga pesanan botol ke luar kota.
           </p>
 
           <blockquote className="story-reveal border-l-4 border-[#D94B26] pl-5 py-1">

@@ -149,7 +149,7 @@ export default function PortfolioMenu() {
               </h4>
               {item.isNew && (
                 <span className="px-2 py-0.5 bg-[#D94B26] text-white font-condensed text-[10px] font-extrabold uppercase tracking-widest shrink-0">
-                  Baru
+                  Coming Soon
                 </span>
               )}
               {/* Editorial Canva Leader Line */}
@@ -162,7 +162,7 @@ export default function PortfolioMenu() {
             <div className="mt-1 sm:pl-8 flex items-center justify-between gap-2">
               <p className="text-xs sm:text-sm text-[#D8C4BA]">{item.tagline}</p>
               <a
-                href={`https://wa.me/6282119718463?text=${waText}`}
+                href={`https://wa.me/6281280823100?text=${waText}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
@@ -302,7 +302,7 @@ export default function PortfolioMenu() {
               </div>
 
               <a
-                href={`https://wa.me/6282119718463?text=${encodeURIComponent(
+                href={`https://wa.me/6281280823100?text=${encodeURIComponent(
                   `Halo Dua Carita Coffee, saya ingin memesan ${activeItem.name} (${currentTab.label} - ${formatPrice(activeItem.prices[packaging])}).`
                 )}`}
                 target="_blank"

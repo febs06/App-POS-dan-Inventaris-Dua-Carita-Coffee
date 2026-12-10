@@ -68,7 +68,7 @@ export default function PortfolioHero() {
         <div className="lg:col-span-7 space-y-6 lg:pr-8">
           <div className="hero-fade inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.26em] text-[#F5C7B8]">
             <span className="h-[2px] w-8 bg-[#D94B26]" />
-            <span>Bandung Artisanal Pop-Up Coffee</span>
+            <span>Meracik Rasa &amp; Carita • Based In Bandung</span>
           </div>
 
           <h1 className="font-condensed font-extrabold uppercase tracking-[-0.02em] leading-[0.88] text-[3.4rem] sm:text-[5.2rem] lg:text-[6.2rem] xl:text-[7rem] text-[#F9F6F2]">
@@ -87,8 +87,8 @@ export default function PortfolioHero() {
 
           <p className="hero-fade text-sm sm:text-base text-[#E2CFC6] max-w-lg leading-relaxed font-normal">
             &ldquo;Choose your carita. Every Carita tells a different story.&rdquo;
-            Racikan kopi susu gula aren murni, signature blend, hingga non-coffee
-            segar yang hadir dari satu panggung bazaar Bandung ke festival berikutnya.
+            Meracik rasa dan cerita dalam setiap tegukan—dari pop-up booth bazaar
+            kampus di Bandung, botol sharing hingga luar kota, sampai paket wedding.
           </p>
 
           <div className="hero-fade flex flex-wrap items-center gap-3 pt-2">
@@ -181,9 +181,9 @@ export default function PortfolioHero() {
         <div className="max-w-[1380px] mx-auto px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white/75">
           <span>00 / Dua Carita Coffee</span>
           <span className="hidden sm:inline text-white/30">•</span>
-          <span>Cup 12 Oz • Botol 250 ML • 1 Liter</span>
+          <span>Based In Bandung • Pengiriman Botol</span>
           <span className="hidden md:inline text-white/30">•</span>
-          <span className="text-[#F5C7B8]">7 Varian Rasa Aktif</span>
+          <span className="text-[#F5C7B8]">Wedding Package &amp; Bazaar</span>
         </div>
       </div>
     </section>
