@@ -1,4 +1,4 @@
-import { MessageSquare, ArrowUpRight, Sparkles } from "lucide-react";
+import { MessageSquare, ArrowUpRight } from "lucide-react";
 import InstagramIcon from "./InstagramIcon";
 
 const WEDDING_PACKAGES = [
@@ -6,41 +6,20 @@ const WEDDING_PACKAGES = [
     tier: "Bronze Package",
     cups: "300 Cups",
     description:
-      "Cocok untuk akad nikah & intimate wedding dengan racikan kopi susu pilihan langsung di lokasi.",
+      "Hangat untuk akad nikah & intimate wedding, diracik langsung oleh tim barista kami di lokasi acara.",
   },
   {
     tier: "Silver Package",
     cups: "600 Cups",
     featured: true,
     description:
-      "Paket favorit resepsi dengan tim barista penuh dan pilihan varian Coffee & Non-Coffee Series.",
+      "Pilihan paling pas untuk resepsi dengan lini lengkap Coffee & Non-Coffee Series Dua Carita.",
   },
   {
     tier: "Gold Package",
     cups: "1.150 Cups",
     description:
-      "Kapasitas besar untuk resepsi meriah sepanjang acara agar seluruh tamu kebagian seduhan segar.",
-  },
-];
-
-const COLLAB_FORMATS = [
-  {
-    code: "A",
-    title: "Bazaar Kampus & Festival",
-    description:
-      "Pop-up booth lengkap dengan tim barista, siap melayani antrean mahasiswa dan pengunjung acara dengan cepat dan konsisten.",
-  },
-  {
-    code: "B",
-    title: "Gathering Kantor & Workshop",
-    description:
-      "Paket coffee break segar untuk meeting, seminar, atau perayaan pencapaian tim kerja Anda di area Bandung.",
-  },
-  {
-    code: "C",
-    title: "Botol Sharing & Luar Kota",
-    description:
-      "Pesanan botol 250 ML & 1 Liter untuk acara keluarga atau kirim luar kota (Bandung, Bogor, dan sekitarnya).",
+      "Kapasitas besar untuk resepsi meriah agar setiap tamu pulang membawa cerita manisnya sendiri.",
   },
 ];
 
@@ -53,25 +32,37 @@ export default function PortfolioCollaboration() {
   return (
     <section
       id="kolaborasi"
-      className="relative bg-[#340807] text-[#F9F6F2] py-24 sm:py-32 px-4 sm:px-8"
+      className="relative text-[#FBF7F4] py-24 sm:py-32 px-5 sm:px-10"
+      style={{
+        background:
+          "radial-gradient(ellipse 85% 80% at 20% 25%, #6B110E 0%, #440907 48%, #260404 100%)",
+      }}
     >
-      {/* Sharp Diagonal Top Edge */}
+      {/* Diagonal Top Cut */}
       <div
         aria-hidden="true"
-        className="absolute -top-10 left-0 right-0 h-11 bg-[#340807] pointer-events-none"
+        className="absolute -top-9 left-0 right-0 h-10 bg-[#3B0807] pointer-events-none"
         style={{ clipPath: "polygon(0 0, 100% 100%, 0 100%)" }}
       />
 
-      <div className="max-w-[1380px] mx-auto space-y-14">
+      <div className="max-w-[1340px] mx-auto space-y-12">
+        {/* Authentic IG Wedding Hook */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-7 space-y-3">
-            <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-[#F5C7B8]">
-              <span>04 / Wedding &amp; Kolaborasi</span>
-              <span className="h-[2px] w-10 bg-[#D94B26]" />
-            </div>
-            <h2 className="font-condensed font-extrabold uppercase text-4xl sm:text-6xl lg:text-[4.5rem] leading-[0.88] tracking-[-0.02em] text-white">
-              Wedding Package &amp; Pop-Up Booth<span className="text-[#D94B26]">.</span>
+            <span className="font-serif italic text-lg text-[#EBDAD3] block">
+              Wedding Package by Dua Carita Coffee • Early Bird
+            </span>
+            <h2 className="font-display font-bold text-3xl sm:text-5xl lg:text-[3.4rem] leading-[1.06] tracking-[-0.02em] text-white">
+              STOP THE WEDDING!{" "}
+              <span className="font-serif italic font-normal text-[#F3DDD3] block sm:inline">
+                Tapii...
+              </span>
             </h2>
+            <p className="text-sm sm:text-base text-[#E6D4CC] max-w-xl leading-relaxed">
+              Jangan sampai hari bahagiamu lewat tanpa sajian kopi yang hangat di
+              tangan para tamu. Kami juga siap hadir untuk bazaar kampus, gathering
+              kantor, hingga pesanan botol luar kota.
+            </p>
           </div>
 
           <div className="lg:col-span-5 flex flex-col sm:flex-row lg:justify-end gap-3">
@@ -79,7 +70,7 @@ export default function PortfolioCollaboration() {
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#D94B26] hover:bg-[#EB5A34] text-white font-condensed font-extrabold uppercase tracking-[0.14em] text-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#F7F3EF] text-[#3A0706] font-display font-semibold text-xs sm:text-sm transition-colors"
             >
               <MessageSquare className="h-4 w-4" />
               <span>WA: +62 812 8082 3100</span>
@@ -88,85 +79,62 @@ export default function PortfolioCollaboration() {
               href="https://www.instagram.com/duacaritacoffee"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-4 border border-white/25 hover:border-white hover:bg-white/[0.06] text-white font-condensed font-bold uppercase tracking-[0.14em] text-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-white/25 hover:border-white hover:bg-white/[0.08] text-white font-display font-medium text-xs sm:text-sm transition-colors"
             >
               <InstagramIcon className="h-4 w-4" />
-              <span>@duacaritacoffee</span>
-              <ArrowUpRight className="h-4 w-4 text-[#D94B26]" />
+              <span>DM @duacaritacoffee</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
             </a>
           </div>
         </div>
 
-        {/* Official Wedding Package Tiers (from IG) */}
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#F5C7B8]">
-              <Sparkles className="h-3.5 w-3.5 text-[#D94B26]" />
-              <span>Wedding Package by Dua Carita Coffee • Early Bird Promo</span>
-            </span>
-          </div>
+        {/* 3 Official Wedding Tiers */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {WEDDING_PACKAGES.map((pkg) => (
+            <a
+              key={pkg.tier}
+              href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                `Halo Dua Carita Coffee, saya tertarik dengan Wedding Package ${pkg.tier} (${pkg.cups}).`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`group rounded-[24px] p-7 border transition-colors flex flex-col justify-between gap-6 ${
+                pkg.featured
+                  ? "bg-white text-[#2A0504] border-white shadow-[0_20px_50px_rgba(0,0,0,0.35)]"
+                  : "bg-black/20 hover:bg-black/30 text-[#FBF7F4] border-white/15 hover:border-white/35"
+              }`}
+            >
+              <div className="space-y-2.5">
+                <span
+                  className={`font-serif italic text-base block ${
+                    pkg.featured ? "text-[#530C0A]" : "text-[#EBDAD3]"
+                  }`}
+                >
+                  {pkg.tier}
+                </span>
+                <div className="font-display font-bold text-3xl sm:text-4xl tracking-tight tabular-nums">
+                  {pkg.cups}
+                </div>
+                <p
+                  className={`text-xs sm:text-sm leading-relaxed pt-1 ${
+                    pkg.featured ? "text-[#5E4E49]" : "text-[#E6D4CC]"
+                  }`}
+                >
+                  {pkg.description}
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {WEDDING_PACKAGES.map((pkg) => (
-              <a
-                key={pkg.tier}
-                href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                  `Halo Dua Carita Coffee, saya tertarik dengan Wedding Package ${pkg.tier} (${pkg.cups}).`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`group p-6 sm:p-7 border transition-colors flex flex-col justify-between gap-5 ${
+              <div
+                className={`pt-4 border-t flex items-center justify-between text-xs font-semibold ${
                   pkg.featured
-                    ? "bg-[#D94B26] border-[#D94B26] text-white"
-                    : "bg-[#140908] border-white/15 hover:border-[#D94B26] text-[#F9F6F2]"
+                    ? "border-black/10 text-[#530C0A]"
+                    : "border-white/15 text-white"
                 }`}
               >
-                <div className="space-y-2">
-                  <span
-                    className={`text-[11px] font-bold uppercase tracking-[0.2em] block ${
-                      pkg.featured ? "text-white/85" : "text-[#F5C7B8]"
-                    }`}
-                  >
-                    {pkg.tier}
-                  </span>
-                  <div className="font-condensed font-extrabold uppercase text-4xl sm:text-5xl leading-none tracking-tight">
-                    {pkg.cups}
-                  </div>
-                  <p
-                    className={`text-xs sm:text-sm leading-relaxed pt-2 ${
-                      pkg.featured ? "text-white/90" : "text-[#D8C4BA]"
-                    }`}
-                  >
-                    {pkg.description}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-white/20 flex items-center justify-between text-xs font-bold uppercase tracking-wider">
-                  <span>Tanya Harga Early Bird</span>
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-
-        {/* 3 Architectural Collaboration Formats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 border-t border-white/15">
-          {COLLAB_FORMATS.map((item) => (
-            <div
-              key={item.code}
-              className="py-8 md:px-6 first:md:pl-0 last:md:pr-0 border-b md:border-b-0 md:border-r last:border-r-0 border-white/15 space-y-3"
-            >
-              <span className="font-condensed text-xs font-extrabold uppercase tracking-[0.22em] text-[#D94B26] block">
-                Format {item.code}
-              </span>
-              <h3 className="font-condensed text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-white">
-                {item.title}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#D8C4BA] leading-relaxed">
-                {item.description}
-              </p>
-            </div>
+                <span>Tanya Harga Early Bird</span>
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </div>
+            </a>
           ))}
         </div>
       </div>

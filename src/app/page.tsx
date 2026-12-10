@@ -10,7 +10,7 @@ export default function LandingPage() {
   return (
     <div
       id="top"
-      className="min-h-screen bg-[#340807] text-[#F9F6F2] selection:bg-[#D94B26] selection:text-white overflow-x-clip"
+      className="min-h-screen bg-[#2E0605] text-[#FBF7F4] selection:bg-white selection:text-[#3A0706] overflow-x-clip"
     >
       <PortfolioNav />
       <main className="lg:pl-16">

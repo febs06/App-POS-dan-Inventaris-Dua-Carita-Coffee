@@ -4,21 +4,21 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-const PILLARS = [
+const CHAPTERS = [
   {
-    code: "01",
-    title: "Chapter 01: Hazelnut Latte",
-    text: "Semua dimulai dari satu racikan pertama kami—Hazelnut Latte—yang menjadi titik awal lahirnya berbagai Carita rasa lainnya.",
+    chapter: "Chapter 01",
+    title: "Hazelnut Latte — Carita Pertama Kami",
+    text: "Setiap Carita punya awalnya. Dari satu racikan pertama Hazelnut Latte di Agustus 2026, lahirlah rasa-rasa lain yang kini menemani hari-harimu.",
   },
   {
-    code: "02",
-    title: "150+ Cup di Bazaar Perdana",
-    text: "Melalui MOKA-KU UPI Cibiru 2026, ratusan penikmat kopi pertama kami menyambut hangat racikan segar Dua Carita.",
+    chapter: "Chapter 02",
+    title: "Satu hari, banyak Carita",
+    text: "Di hari pertama kami membuka booth bazaar MOKA-KU UPI Cibiru, lebih dari 150 gelas tersaji dari pesanan pertama hingga tegukan terakhir.",
   },
   {
-    code: "03",
-    title: "Dari Bandung Hingga Bogor",
-    text: "Selain pop-up booth dan wedding package, kemasan botol Dua Carita telah dikirim menjangkau pelanggan hingga luar kota.",
+    chapter: "Chapter 03",
+    title: "The Carita continues",
+    text: "Dari meja racik kami di Bandung hingga sampai ke tangan pelanggan di Bogor—perjalanan ini baru saja dimulai.",
   },
 ];
 
@@ -35,9 +35,9 @@ export default function PortfolioStory() {
     const ctx = gsap.context(() => {
       gsap.from(".story-reveal", {
         opacity: 0,
-        y: 36,
+        y: 28,
         duration: 0.75,
-        ease: "power3.out",
+        ease: "power2.out",
         stagger: 0.1,
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -54,81 +54,75 @@ export default function PortfolioStory() {
     <section
       id="cerita"
       ref={sectionRef}
-      className="relative bg-[#F9F6F2] text-[#140908] py-24 sm:py-32 px-4 sm:px-8"
+      className="relative bg-[#F7F3EF] text-[#240605] py-24 sm:py-32 px-5 sm:px-10"
     >
-      {/* Sharp Diagonal Top Edge */}
+      {/* Soft Diagonal Editorial Cut */}
       <div
         aria-hidden="true"
-        className="absolute -top-10 left-0 right-0 h-11 bg-[#F9F6F2] pointer-events-none"
+        className="absolute -top-9 left-0 right-0 h-10 bg-[#F7F3EF] pointer-events-none"
         style={{ clipPath: "polygon(0 100%, 100% 0, 100% 100%)" }}
       />
 
-      <div className="max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
-        {/* Left Editorial Column */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="story-reveal flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-[#D94B26]">
-            <span>01 / Kisah Kami</span>
-            <span className="h-[1px] flex-1 max-w-[80px] bg-[#D94B26]/50" />
-          </div>
+      <div className="max-w-[1340px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        {/* Left Poetic Narrative */}
+        <div className="lg:col-span-5 space-y-6">
+          <span className="story-reveal font-serif italic text-lg text-[#530C0A] block">
+            Di Balik Setiap Carita
+          </span>
 
-          <h2 className="story-reveal font-condensed font-extrabold uppercase text-4xl sm:text-6xl lg:text-[4.2rem] leading-[0.92] tracking-[-0.015em] text-[#140908]">
-            Berawal dari Obrolan, Tumbuh di Setiap Sudut Bandung.
+          <h2 className="story-reveal font-display font-bold text-3xl sm:text-5xl leading-[1.1] tracking-[-0.02em] text-[#240605]">
+            Sebuah cerita selalu dimulai dari{" "}
+            <span className="font-serif italic font-medium text-[#530C0A]">
+              sesuatu yang sederhana.
+            </span>
           </h2>
 
-          <p className="story-reveal text-sm sm:text-base text-[#5C4E49] leading-relaxed max-w-xl">
-            <strong className="text-[#340807]">Setiap Carita, punya awalnya.</strong>{" "}
-            Dimulai sejak Agustus 2026 lewat racikan pertama{" "}
-            <strong className="text-[#340807]">Hazelnut Latte</strong>, Dua Carita
-            Coffee meracik rasa dan cerita di balik bar—mulai dari bazaar kampus
-            Bandung hingga pesanan botol ke luar kota.
+          <p className="story-reveal text-sm sm:text-base text-[#5E4E49] leading-relaxed">
+            Pernahkah kamu berpikir, apa yang terjadi sebelum sebuah{" "}
+            <span className="font-serif italic text-base text-[#3A0706]">Carita</span>{" "}
+            sampai ke tanganmu? Dari memilih biji kopi, menakar gula aren murni,
+            hingga menyapa setiap pembeli di balik meja booth—semuanya diracik
+            agar setiap tegukan terasa dekat.
           </p>
 
-          <blockquote className="story-reveal border-l-4 border-[#D94B26] pl-5 py-1">
-            <p className="font-display text-base sm:text-lg font-semibold text-[#340807] leading-snug">
-              &ldquo;Every Carita tells a different story. Which one will you sip today?&rdquo;
-            </p>
-          </blockquote>
-        </div>
-
-        {/* Right Angled Visual + Numbered Editorial Specs */}
-        <div className="lg:col-span-6 space-y-8">
-          <div className="story-reveal grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="bg-[#340807] p-2 overflow-hidden">
-              <img
-                src="/products/caffe-latte.jpg"
-                alt="Caffe Latte Dua Carita"
-                className="w-full aspect-[4/3] object-cover"
-              />
-            </div>
-            <div className="bg-[#D94B26] p-2 overflow-hidden translate-y-4">
+          <div className="story-reveal pt-2 grid grid-cols-2 gap-3">
+            <div className="rounded-2xl overflow-hidden bg-white p-1.5 border border-black/[0.07]">
               <img
                 src="/products/hazelnut-latte.jpg"
-                alt="Hazelnut Latte Dua Carita"
-                className="w-full aspect-[4/3] object-cover"
+                alt="Hazelnut Latte — Carita Pertama Kami"
+                className="w-full aspect-[4/3] object-cover rounded-xl"
+              />
+            </div>
+            <div className="rounded-2xl overflow-hidden bg-white p-1.5 border border-black/[0.07] translate-y-4">
+              <img
+                src="/products/matcha-latte.jpg"
+                alt="Matcha Latte Dua Carita"
+                className="w-full aspect-[4/3] object-cover rounded-xl"
               />
             </div>
           </div>
+        </div>
 
-          <div className="pt-4 divide-y divide-black/10 border-t border-b border-black/10">
-            {PILLARS.map((item) => (
-              <div
-                key={item.code}
-                className="story-reveal py-5 grid grid-cols-12 gap-4 items-baseline"
-              >
-                <span className="col-span-2 font-condensed text-2xl font-extrabold text-[#D94B26]">
-                  {item.code}
-                </span>
-                <div className="col-span-10 space-y-1">
-                  <h3 className="font-condensed text-xl font-bold uppercase tracking-wide text-[#140908]">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#5C4E49] leading-relaxed">
-                    {item.text}
-                  </p>
-                </div>
+        {/* Right Chapters Timeline */}
+        <div className="lg:col-span-7 lg:pt-8 divide-y divide-black/10 border-t border-b border-black/10">
+          {CHAPTERS.map((item) => (
+            <div
+              key={item.chapter}
+              className="story-reveal py-7 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-baseline"
+            >
+              <span className="sm:col-span-3 font-serif italic text-lg font-medium text-[#530C0A]">
+                {item.chapter}
+              </span>
+              <div className="sm:col-span-9 space-y-2">
+                <h3 className="font-display font-bold text-lg sm:text-xl text-[#240605]">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#5E4E49] leading-relaxed">
+                  {item.text}
+                </p>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
