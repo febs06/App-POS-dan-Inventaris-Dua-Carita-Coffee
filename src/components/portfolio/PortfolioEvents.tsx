@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MapPin, Calendar } from "lucide-react";
 
 interface EventItem {
@@ -57,85 +62,124 @@ const EVENTS_LIST: EventItem[] = [
 export default function PortfolioEvents() {
   const upcomingEvent = EVENTS_LIST.find((ev) => ev.isUpcoming);
   const pastEvents = EVENTS_LIST.filter((ev) => !ev.isUpcoming);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || !sectionRef.current) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.from(".event-card", {
+        opacity: 0,
+        y: 28,
+        duration: 0.65,
+        ease: "power3.out",
+        stagger: 0.08,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 72%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section
       id="event"
-      className="bg-[#F9F6F2] text-[#1B1412] py-20 sm:py-28 px-4 sm:px-6 border-t border-black/[0.08]"
+      ref={sectionRef}
+      className="relative bg-[#F9F6F2] text-[#140908] py-24 sm:py-32 px-4 sm:px-8"
     >
-      <div className="max-w-6xl mx-auto space-y-10">
-        {/* Editorial Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#5C110F] block">
-              Rekam Jejak Event
-            </span>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#1B1412] tracking-tight leading-tight">
-              Perjalanan Pop-Up Booth di Bandung.
+      {/* Sharp Diagonal Top Edge */}
+      <div
+        aria-hidden="true"
+        className="absolute -top-10 left-0 right-0 h-11 bg-[#F9F6F2] pointer-events-none"
+        style={{ clipPath: "polygon(0 100%, 100% 0, 100% 100%)" }}
+      />
+
+      <div className="max-w-[1380px] mx-auto space-y-12">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-[#D94B26]">
+              <span>03 / Rekam Jejak Event</span>
+              <span className="h-[1px] w-10 bg-[#D94B26]/50" />
+            </div>
+            <h2 className="font-condensed font-extrabold uppercase text-4xl sm:text-6xl leading-[0.9] tracking-[-0.015em] text-[#140908]">
+              Pop-Up Booth Di Bandung<span className="text-[#D94B26]">.</span>
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#6E625D] max-w-md leading-relaxed">
-            Dari festival seni kampus hingga bazaar kemanusiaan di pusat kota, kami selalu bangga menjadi bagian dari keriaan acara Anda.
+          <p className="text-xs sm:text-sm text-[#5C4E49] max-w-md leading-relaxed">
+            Dari festival seni kampus hingga bazaar kemanusiaan di pusat kota, kami hadir membawa racikan segar langsung ke tengah acara Anda.
           </p>
         </div>
 
-        {/* Featured Upcoming Event */}
+        {/* Monument Diagonal Split Featured Upcoming Event */}
         {upcomingEvent && (
-          <div className="rounded-[24px] bg-[#340807] text-[#FBF7F2] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold uppercase tracking-wider text-[#FBF7F2]">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          <div className="event-card relative overflow-hidden bg-[#340807] text-[#F9F6F2] grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-8 p-7 sm:p-10 space-y-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#D94B26] text-white font-condensed text-xs font-extrabold uppercase tracking-[0.18em]">
                 <span>{upcomingEvent.badge}</span>
               </div>
-              <h3 className="font-display font-bold text-2xl sm:text-3xl tracking-tight">
+              <h3 className="font-condensed font-extrabold uppercase text-3xl sm:text-5xl leading-[0.95] tracking-tight">
                 {upcomingEvent.name}
               </h3>
-              <p className="text-xs sm:text-sm text-[#D4C1B6] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#DECBC2] leading-relaxed max-w-2xl">
                 {upcomingEvent.description}
               </p>
             </div>
 
-            <div className="lg:text-right space-y-2 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/15">
-              <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#FBF7F2]">
-                <MapPin className="h-4 w-4 text-[#DFC8BC] shrink-0" />
-                <span>{upcomingEvent.location}</span>
+            <div className="lg:col-span-4 bg-[#D94B26] text-white p-7 sm:p-10 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/80 block">
+                  Lokasi Booth
+                </span>
+                <div className="flex items-start gap-2 font-display font-bold text-base sm:text-lg leading-snug">
+                  <MapPin className="h-5 w-5 shrink-0 mt-0.5" />
+                  <span>{upcomingEvent.location}</span>
+                </div>
               </div>
-              <div className="flex items-center lg:justify-end gap-2 text-xs text-[#C7B0A4]">
-                <Calendar className="h-3.5 w-3.5 shrink-0" />
+              <div className="pt-4 border-t border-white/25 flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                <Calendar className="h-4 w-4 shrink-0" />
                 <span>Pop-Up Booth Dua Carita</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* Archive Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {pastEvents.map((ev) => (
+        {/* Archive Editorial Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {pastEvents.map((ev, index) => (
             <article
               key={ev.name}
-              className="rounded-[20px] bg-white border border-black/[0.08] p-5 sm:p-6 flex flex-col justify-between gap-5"
+              className="event-card bg-white border border-black/10 p-6 flex flex-col justify-between gap-6 hover:border-[#340807] transition-colors"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F7F5F2] text-[#5C110F] border border-black/[0.06]">
-                    {ev.badge}
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/[0.08]">
+                  <span className="font-condensed text-sm font-extrabold text-[#D94B26] tracking-wider">
+                    0{index + 1}
                   </span>
-                  <span className="text-[11px] font-medium text-[#786D68]">
-                    Bandung
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#5C4E49]">
+                    {ev.badge}
                   </span>
                 </div>
 
-                <h3 className="font-display font-bold text-lg text-[#1B1412] leading-snug">
+                <h3 className="font-condensed font-extrabold uppercase text-2xl text-[#140908] tracking-wide">
                   {ev.name}
                 </h3>
 
-                <p className="text-xs sm:text-sm text-[#6E625D] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#5C4E49] leading-relaxed">
                   {ev.description}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-black/[0.07] flex items-center gap-2 text-xs font-medium text-[#5C110F]">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <div className="pt-3 border-t border-black/[0.08] flex items-center gap-2 text-xs font-semibold text-[#340807]">
+                <MapPin className="h-3.5 w-3.5 text-[#D94B26] shrink-0" />
                 <span className="truncate">{ev.location}</span>
               </div>
             </article>

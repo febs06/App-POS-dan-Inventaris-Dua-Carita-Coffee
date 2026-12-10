@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins, Plus_Jakarta_Sans } from "next/font/google";
+import { Poppins, Plus_Jakarta_Sans, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 import AppLayout from "@/components/AppLayout";
 
@@ -7,6 +7,13 @@ const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-poppins",
+  display: "swap",
+});
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-condensed",
   display: "swap",
 });
 
@@ -39,7 +46,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`h-full ${poppins.variable} ${plusJakartaSans.variable}`}
+      className={`h-full ${poppins.variable} ${plusJakartaSans.variable} ${barlowCondensed.variable}`}
     >
       <body className="min-h-full antialiased bg-[#EFECE8] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] font-sans">
         <AppLayout>{children}</AppLayout>

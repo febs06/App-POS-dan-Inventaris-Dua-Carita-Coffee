@@ -8,14 +8,19 @@ import PortfolioFooter from "@/components/portfolio/PortfolioFooter";
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-[#F9F6F2] text-[#1B1412] selection:bg-[#5C110F] selection:text-[#FBF7F2]">
+    <div
+      id="top"
+      className="min-h-screen bg-[#340807] text-[#F9F6F2] selection:bg-[#D94B26] selection:text-white overflow-x-clip"
+    >
       <PortfolioNav />
-      <PortfolioHero />
-      <PortfolioStory />
-      <PortfolioMenu />
-      <PortfolioEvents />
-      <PortfolioCollaboration />
-      <PortfolioFooter />
-    </main>
+      <main className="lg:pl-16">
+        <PortfolioHero />
+        <PortfolioStory />
+        <PortfolioMenu />
+        <PortfolioEvents />
+        <PortfolioCollaboration />
+        <PortfolioFooter />
+      </main>
+    </div>
   );
 }

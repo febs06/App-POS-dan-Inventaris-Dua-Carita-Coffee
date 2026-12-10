@@ -1,81 +1,131 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+const PILLARS = [
+  {
+    code: "01",
+    title: "Ekstraksi Robusta Pilihan",
+    text: "Biji kopi pilihan diracik dengan takaran presisi agar aroma tetap tegas namun nyaman dinikmati dingin.",
+  },
+  {
+    code: "02",
+    title: "100% Gula Aren & Pure Cocoa",
+    text: "Menggunakan gula aren murni, ceremonial matcha, serta Dutch cocoa Van Houten untuk karakter rasa otentik.",
+  },
+  {
+    code: "03",
+    title: "Lahir di Panggung Bazaar",
+    text: "Dirancang untuk layanan cepat di booth kampus, pameran kreatif, dan pesanan botol sharing di Bandung.",
+  },
+];
+
 export default function PortfolioStory() {
-  const principles = [
-    {
-      number: "01",
-      title: "100% Gula Aren Murni",
-      body: "Dimasak langsung tanpa pengawet atau pemanis buatan agar manis legitnya terasa seimbang dan tidak menutupi karakter espresso.",
-    },
-    {
-      number: "02",
-      title: "Racikan Fresh di Setiap Booth",
-      body: "Setiap cup maupun kemasan botol diracik segar menjelang penyajian agar aroma kopi, susu, matcha, dan cokelat tetap optimal.",
-    },
-    {
-      number: "03",
-      title: "Hadir untuk Dinikmati Bersama",
-      body: "Tersedia mulai dari Cup Reguler di panggung bazaar, Botol 250 ML yang praktis dibawa, hingga Botol 1.000 ML untuk berbagi.",
-    },
-  ];
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || !sectionRef.current) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.from(".story-reveal", {
+        opacity: 0,
+        y: 36,
+        duration: 0.75,
+        ease: "power3.out",
+        stagger: 0.1,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 75%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section
       id="cerita"
-      className="bg-[#F9F6F2] text-[#1B1412] py-20 sm:py-28 px-4 sm:px-6 border-b border-black/[0.08]"
+      ref={sectionRef}
+      className="relative bg-[#F9F6F2] text-[#140908] py-24 sm:py-32 px-4 sm:px-8"
     >
-      <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-          {/* Left Editorial Column */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-3">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#5C110F] block">
-                Filosofi &amp; Cerita
-              </span>
-              <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#1B1412] tracking-tight leading-[1.15]">
-                Dua Sisi Cerita di Balik Setiap Seduhan.
-              </h2>
+      {/* Sharp Diagonal Top Edge */}
+      <div
+        aria-hidden="true"
+        className="absolute -top-10 left-0 right-0 h-11 bg-[#F9F6F2] pointer-events-none"
+        style={{ clipPath: "polygon(0 100%, 100% 0, 100% 100%)" }}
+      />
+
+      <div className="max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+        {/* Left Editorial Column */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="story-reveal flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-[#D94B26]">
+            <span>01 / Kisah Kami</span>
+            <span className="h-[1px] flex-1 max-w-[80px] bg-[#D94B26]/50" />
+          </div>
+
+          <h2 className="story-reveal font-condensed font-extrabold uppercase text-4xl sm:text-6xl lg:text-[4.2rem] leading-[0.92] tracking-[-0.015em] text-[#140908]">
+            Berawal dari Obrolan, Tumbuh di Setiap Sudut Bandung.
+          </h2>
+
+          <p className="story-reveal text-sm sm:text-base text-[#5C4E49] leading-relaxed max-w-xl">
+            Nama <strong className="text-[#340807]">Dua Carita</strong> berangkat dari
+            keyakinan sederhana: setiap gelas kopi selalu menyimpan dua sisi—racikan
+            sepenuh hati di balik bar, dan obrolan hangat di tangan penikmatnya.
+          </p>
+
+          <blockquote className="story-reveal border-l-4 border-[#D94B26] pl-5 py-1">
+            <p className="font-display text-base sm:text-lg font-semibold text-[#340807] leading-snug">
+              &ldquo;Every Carita tells a different story. Which one will you sip today?&rdquo;
+            </p>
+          </blockquote>
+        </div>
+
+        {/* Right Angled Visual + Numbered Editorial Specs */}
+        <div className="lg:col-span-6 space-y-8">
+          <div className="story-reveal grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="bg-[#340807] p-2 overflow-hidden">
+              <img
+                src="/products/caffe-latte.jpg"
+                alt="Caffe Latte Dua Carita"
+                className="w-full aspect-[4/3] object-cover"
+              />
             </div>
-
-            <blockquote className="border-l-2 border-[#5C110F] pl-5 py-1 text-sm sm:text-base text-[#340807] font-medium italic leading-relaxed">
-              &ldquo;Ketika seduhan kami bertemu dengan senyum dan obrolan Anda, di sanalah Dua Carita menjadi satu kisah yang bermakna.&rdquo;
-            </blockquote>
-
-            <div className="pt-2 flex items-center gap-3 text-xs text-[#786D68]">
-              <span className="font-semibold text-[#1B1412]">Dua Carita Coffee</span>
-              <span>&bull;</span>
-              <span>Bandung, Jawa Barat</span>
+            <div className="bg-[#D94B26] p-2 overflow-hidden translate-y-4">
+              <img
+                src="/products/hazelnut-latte.jpg"
+                alt="Hazelnut Latte Dua Carita"
+                className="w-full aspect-[4/3] object-cover"
+              />
             </div>
           </div>
 
-          {/* Right Narrative & Numbered Editorial List */}
-          <div className="lg:col-span-7 space-y-8">
-            <div className="space-y-4 text-sm sm:text-[15px] text-[#4A403C] leading-relaxed">
-              <p>
-                Setiap cangkir kopi selalu membawa dua sisi cerita. Cerita pertama lahir dari balik bar pop-up booth kami di Bandung—tentang ketelitian memilih biji kopi nusantara, menjaga konsistensi ekstraksi, dan meracik gula aren murni hingga manisnya terasa pas.
-              </p>
-              <p>
-                Cerita kedua adalah milik Anda—para penikmat yang singgah di tengah riuhnya bazaar kampus, mencari teman obrolan santai bersama sahabat, atau membawa pulang botol kopi segar untuk menemani hari di kosan dan kantor.
-              </p>
-            </div>
-
-            {/* Clean Hairline Specification List */}
-            <div className="border-t border-black/[0.08]">
-              {principles.map((item) => (
-                <div
-                  key={item.number}
-                  className="py-5 border-b border-black/[0.08] grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline"
-                >
-                  <span className="sm:col-span-2 font-display font-bold text-xs tracking-widest text-[#5C110F] tabular-nums">
-                    {item.number}
-                  </span>
-                  <h3 className="sm:col-span-4 font-display font-semibold text-sm sm:text-base text-[#1B1412]">
+          <div className="pt-4 divide-y divide-black/10 border-t border-b border-black/10">
+            {PILLARS.map((item) => (
+              <div
+                key={item.code}
+                className="story-reveal py-5 grid grid-cols-12 gap-4 items-baseline"
+              >
+                <span className="col-span-2 font-condensed text-2xl font-extrabold text-[#D94B26]">
+                  {item.code}
+                </span>
+                <div className="col-span-10 space-y-1">
+                  <h3 className="font-condensed text-xl font-bold uppercase tracking-wide text-[#140908]">
                     {item.title}
                   </h3>
-                  <p className="sm:col-span-6 text-xs sm:text-sm text-[#6E625D] leading-relaxed">
-                    {item.body}
+                  <p className="text-xs sm:text-sm text-[#5C4E49] leading-relaxed">
+                    {item.text}
                   </p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
