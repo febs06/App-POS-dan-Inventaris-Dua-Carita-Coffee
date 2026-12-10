@@ -3,72 +3,61 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { MapPin, Calendar } from "lucide-react";
+import { MapPin } from "lucide-react";
 
 interface EventItem {
   name: string;
   location: string;
   dateLabel: string;
-  isFeatured?: boolean;
   description: string;
 }
 
-const EVENTS_LIST: EventItem[] = [
-  {
-    name: "MOKA-KU UPI Cibiru 2026",
-    location: "Kampus UPI Cibiru, Bandung",
-    dateLabel: "20 Agustus 2026 • 150+ Carita Terjual",
-    isFeatured: true,
-    description:
-      "Satu hari, banyak Carita. Di hari pertama kami membuka booth bazaar, lebih dari 150 gelas tersaji dari pesanan pertama hingga tegukan terakhir.",
-  },
+const PAST_EVENTS: EventItem[] = [
   {
     name: "ACC FEST 2026",
     location: "Kampus IKOPIN, Bandung",
-    dateLabel: "Desember 2026",
+    dateLabel: "DESEMBER 2026",
     description:
       "Menyapa pengunjung dan mahasiswa IKOPIN dengan lini kopi susu signature dan racikan dingin segar Dua Carita.",
   },
   {
     name: "Bazar Expo POLMAN",
     location: "Politeknik Manufaktur Bandung",
-    dateLabel: "November 2026",
+    dateLabel: "NOVEMBER 2026",
     description:
       "Kolaborasi booth bersama tim Kewirausahaan (KWU) POLMAN melayani pengunjung pameran kampus.",
   },
   {
     name: "Bazar PMI",
     location: "Jl. Aceh No. 79, Cihapit, Bandung",
-    dateLabel: "September 2026",
+    dateLabel: "SEPTEMBER 2026",
     description:
       "Menemani semangat para relawan dan masyarakat Kota Bandung dalam perhelatan aksi kemanusiaan PMI Jawa Barat.",
   },
   {
     name: "CONEXT",
     location: "Kampus UPI Cibiru, Bandung",
-    dateLabel: "September 2026",
+    dateLabel: "SEPTEMBER 2026",
     description:
       "Meramaikan panggung festival kreatif mahasiswa UPI Cibiru dengan antusiasme pengunjung booth.",
   },
   {
     name: "PRABASWARA",
     location: "Kampus IKOPIN, Bandung",
-    dateLabel: "September 2026",
+    dateLabel: "SEPTEMBER 2026",
     description:
       "Booth Dua Carita Coffee menjadi titik kumpul hangat peserta festival seni dan budaya di IKOPIN.",
   },
   {
     name: "ORKAFEST",
     location: "Kampus UPI Cibiru, Bandung",
-    dateLabel: "Agustus 2026",
+    dateLabel: "AGUSTUS 2026",
     description:
       "Pesta musik dan orkestrasi kampus yang disemarakkan oleh aroma kopi segar Dua Carita.",
   },
 ];
 
 export default function PortfolioEvents() {
-  const featured = EVENTS_LIST.find((ev) => ev.isFeatured);
-  const pastEvents = EVENTS_LIST.filter((ev) => !ev.isFeatured);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -79,7 +68,7 @@ export default function PortfolioEvents() {
 
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
-      gsap.from(".event-card", {
+      gsap.from(".event-reveal", {
         opacity: 0,
         y: 22,
         duration: 0.65,
@@ -100,87 +89,124 @@ export default function PortfolioEvents() {
     <section
       id="event"
       ref={sectionRef}
-      className="relative bg-[#F7F3EF] text-[#240605] py-24 sm:py-32 px-5 sm:px-10"
+      className="relative py-24 sm:py-32 px-5 sm:px-8 border-t border-white/10 overflow-hidden"
+      style={{
+        background:
+          "radial-gradient(ellipse 80% 70% at 25% 30%, #75110F 0%, #480807 48%, #260404 100%)",
+      }}
     >
-      {/* Diagonal Top Cut */}
+      {/* Oversized Translucent Date Watermark ("20.8.26" from IG launch post) */}
       <div
         aria-hidden="true"
-        className="absolute -top-9 left-0 right-0 h-10 bg-[#F7F3EF] pointer-events-none"
-        style={{ clipPath: "polygon(0 100%, 100% 0, 100% 100%)" }}
-      />
+        className="pointer-events-none select-none absolute -right-10 top-8 font-display font-extrabold text-[9rem] sm:text-[15rem] leading-none text-white/[0.04]"
+      >
+        20.8.26
+      </div>
 
-      <div className="max-w-[1340px] mx-auto space-y-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-2">
-            <span className="font-serif italic text-lg text-[#530C0A] block">
-              Satu hari, banyak Carita
+      <div className="relative z-10 max-w-[1280px] mx-auto space-y-14">
+        {/* IG Highlight Motif: [Terima kasih] untuk setiap Carita hari ini */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <span className="event-reveal inline-flex items-center px-4 py-1 rounded-full border border-white/50 text-[11px] font-bold uppercase tracking-[0.2em] text-white">
+              MOKA-KU 2026 • UPI CIBIRU • 20.08.26
             </span>
-            <h2 className="font-display font-bold text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.08] text-[#240605]">
-              Jejak Pop-Up Booth di Bandung
+
+            <h2 className="event-reveal font-display font-bold text-3xl sm:text-5xl leading-[1.15] tracking-tight text-white">
+              <span className="inline-block bg-white text-[#4C0908] px-3 py-0.5 mr-2">
+                Terima kasih
+              </span>
+              untuk setiap{" "}
+              <span className="inline-block font-normal">
+                <span className="font-script text-[1.4em] leading-none -mr-1">C</span>
+                <span className="font-serif italic text-[1.06em]">arita</span>
+              </span>{" "}
+              hari ini.
             </h2>
+
+            <p className="event-reveal text-sm sm:text-base text-[#EEDCD4] max-w-xl leading-relaxed">
+              Satu hari, banyak{" "}
+              <span className="font-serif italic text-lg text-white">Carita</span>.
+              Di hari pertama kami membuka booth bazaar di{" "}
+              <strong className="text-white">MOKA-KU UPI Cibiru 2026</strong>,
+              lebih dari <strong className="text-white">150+ gelas</strong> tersaji
+              dari pesanan pertama hingga tegukan terakhir.
+            </p>
+
+            {/* Minimalist Outline Date/Location Box (direct tribute to IG bazaar poster) */}
+            <div className="event-reveal inline-grid grid-cols-2 border border-white/45 divide-x divide-white/45 text-xs">
+              <div className="px-4 py-3">
+                <span className="block font-display font-extrabold text-xl sm:text-2xl text-white leading-none tabular-nums">
+                  150+
+                </span>
+                <span className="text-[10px] uppercase tracking-[0.18em] text-white/75 mt-1 block">
+                  Carita Terjual
+                </span>
+              </div>
+              <div className="px-4 py-3 flex flex-col justify-center">
+                <span className="text-[10px] uppercase tracking-[0.16em] text-white/65">
+                  Bazaar Perdana
+                </span>
+                <span className="font-semibold text-white mt-0.5">
+                  Kampus UPI Cibiru
+                </span>
+              </div>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm text-[#5E4E49] max-w-md leading-relaxed">
-            Terima kasih untuk setiap{" "}
-            <span className="font-serif italic text-base text-[#530C0A]">Carita</span>{" "}
-            yang lahir di setiap meja bazaar yang pernah kami singgahi.
-          </p>
+
+          {/* Right: Tilted Polaroid Collage (matching Aug 20 IG post) */}
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="event-reveal relative w-full max-w-[360px] py-4">
+              <div className="bg-white p-2.5 pb-10 shadow-[0_24px_60px_rgba(0,0,0,0.5)] -rotate-2">
+                <div className="aspect-[4/3] overflow-hidden bg-[#260404]">
+                  <img
+                    src="/products/caffe-latte.jpg"
+                    alt="MOKA-KU UPI Cibiru 2026"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between text-[#4C0908] text-[11px] font-semibold">
+                  <span>MOKA-KU 2026</span>
+                  <span className="font-mono">20.08.26</span>
+                </div>
+              </div>
+
+              <div className="hidden sm:block absolute -right-5 -bottom-3 w-40 bg-white p-2 pb-7 shadow-[0_18px_45px_rgba(0,0,0,0.45)] rotate-6">
+                <div className="aspect-square overflow-hidden bg-[#260404]">
+                  <img
+                    src="/products/choco-blend.jpg"
+                    alt="Bazaar Dua Carita"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="absolute bottom-1.5 left-2.5 text-[10px] font-serif italic font-semibold text-[#4C0908]">
+                  satu hari, banyak Carita.
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Featured Milestone Card (Velvet Burgundy) */}
-        {featured && (
-          <div
-            className="event-card rounded-[28px] overflow-hidden text-[#FBF7F4] p-7 sm:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8"
-            style={{
-              background:
-                "radial-gradient(ellipse 90% 80% at 85% 20%, #6F120F 0%, #3E0807 60%, #260404 100%)",
-            }}
-          >
-            <div className="space-y-3 max-w-2xl">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/12 border border-white/20 text-xs font-medium text-white">
-                {featured.dateLabel}
-              </span>
-              <h3 className="font-display font-bold text-2xl sm:text-4xl tracking-tight text-white">
-                {featured.name}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#E6D4CC] leading-relaxed">
-                {featured.description}
-              </p>
-            </div>
-
-            <div className="lg:text-right space-y-1.5 shrink-0 pt-5 lg:pt-0 border-t lg:border-t-0 border-white/15">
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-white">
-                <MapPin className="h-4 w-4 text-[#E6D4CC] shrink-0" />
-                <span>{featured.location}</span>
-              </div>
-              <div className="flex items-center lg:justify-end gap-2 text-xs text-[#D8C0B6]">
-                <Calendar className="h-3.5 w-3.5 shrink-0" />
-                <span>Bazaar Perdana Dua Carita Coffee</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Archive Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {pastEvents.map((ev) => (
+        {/* Frosted Translucent Event Archive Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
+          {PAST_EVENTS.map((ev) => (
             <article
               key={ev.name}
-              className="event-card rounded-[22px] bg-white border border-black/[0.07] p-6 flex flex-col justify-between gap-5 hover:border-[#530C0A]/40 transition-colors"
+              className="event-reveal rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] backdrop-blur-xs border border-white/15 p-6 flex flex-col justify-between gap-5 transition-colors"
             >
               <div className="space-y-2.5">
-                <span className="font-serif italic text-sm text-[#530C0A] block">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/65 block">
                   {ev.dateLabel}
                 </span>
-                <h3 className="font-display font-bold text-lg text-[#240605]">
+                <h3 className="font-display font-bold text-lg text-white">
                   {ev.name}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#5E4E49] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#EBD8D0] leading-relaxed">
                   {ev.description}
                 </p>
               </div>
 
-              <div className="pt-3.5 border-t border-black/[0.06] flex items-center gap-2 text-xs font-medium text-[#530C0A]">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <div className="pt-3.5 border-t border-white/15 flex items-center gap-2 text-xs text-white/85">
+                <MapPin className="h-3.5 w-3.5 text-white/65 shrink-0" />
                 <span className="truncate">{ev.location}</span>
               </div>
             </article>

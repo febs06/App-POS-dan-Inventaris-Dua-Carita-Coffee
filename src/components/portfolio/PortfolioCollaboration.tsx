@@ -32,36 +32,32 @@ export default function PortfolioCollaboration() {
   return (
     <section
       id="kolaborasi"
-      className="relative text-[#FBF7F4] py-24 sm:py-32 px-5 sm:px-10"
+      className="relative py-24 sm:py-32 px-5 sm:px-8 border-t border-white/10"
       style={{
         background:
-          "radial-gradient(ellipse 85% 80% at 20% 25%, #6B110E 0%, #440907 48%, #260404 100%)",
+          "radial-gradient(ellipse 85% 75% at 75% 40%, #7C1311 0%, #4A0807 48%, #260404 100%)",
       }}
     >
-      {/* Diagonal Top Cut */}
-      <div
-        aria-hidden="true"
-        className="absolute -top-9 left-0 right-0 h-10 bg-[#3B0807] pointer-events-none"
-        style={{ clipPath: "polygon(0 0, 100% 100%, 0 100%)" }}
-      />
-
-      <div className="max-w-[1340px] mx-auto space-y-12">
-        {/* Authentic IG Wedding Hook */}
+      <div className="max-w-[1280px] mx-auto space-y-12">
+        {/* Authentic IG Wedding Hook ("STOP THE WEDDING! / Tapii.....") */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 space-y-3">
-            <span className="font-serif italic text-lg text-[#EBDAD3] block">
-              Wedding Package by Dua Carita Coffee • Early Bird
+          <div className="lg:col-span-7 space-y-4">
+            <span className="inline-flex items-center px-4 py-1 rounded-full border border-white/50 text-[11px] font-bold uppercase tracking-[0.2em] text-white">
+              Wedding Package • Early Bird Promo
             </span>
-            <h2 className="font-display font-bold text-3xl sm:text-5xl lg:text-[3.4rem] leading-[1.06] tracking-[-0.02em] text-white">
-              STOP THE WEDDING!{" "}
-              <span className="font-serif italic font-normal text-[#F3DDD3] block sm:inline">
-                Tapii...
+
+            <h2 className="font-display font-extrabold text-3xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] tracking-[-0.02em] text-white">
+              STOP THE WEDDING!
+              <span className="block font-display font-normal text-xl sm:text-2xl text-[#EEDCD4] mt-2">
+                Tapii..... jangan sampai kopinya ketinggalan.
               </span>
             </h2>
-            <p className="text-sm sm:text-base text-[#E6D4CC] max-w-xl leading-relaxed">
-              Jangan sampai hari bahagiamu lewat tanpa sajian kopi yang hangat di
-              tangan para tamu. Kami juga siap hadir untuk bazaar kampus, gathering
-              kantor, hingga pesanan botol luar kota.
+
+            <p className="text-sm sm:text-base text-[#EBD8D0] max-w-xl leading-relaxed">
+              Hadirkan{" "}
+              <span className="font-serif italic text-lg text-white">Carita</span>{" "}
+              hangat di hari bahagiamu—mulai dari Wedding Package, pop-up booth
+              bazaar kampus, hingga pesanan botol untuk acara keluarga.
             </p>
           </div>
 
@@ -70,7 +66,7 @@ export default function PortfolioCollaboration() {
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#F7F3EF] text-[#3A0706] font-display font-semibold text-xs sm:text-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-display font-semibold text-xs sm:text-sm transition-colors shadow-[0_12px_30px_rgba(0,0,0,0.3)]"
             >
               <MessageSquare className="h-4 w-4" />
               <span>WA: +62 812 8082 3100</span>
@@ -79,7 +75,7 @@ export default function PortfolioCollaboration() {
               href="https://www.instagram.com/duacaritacoffee"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-white/25 hover:border-white hover:bg-white/[0.08] text-white font-display font-medium text-xs sm:text-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-white/35 hover:border-white hover:bg-white/[0.08] text-white font-display font-medium text-xs sm:text-sm transition-colors"
             >
               <InstagramIcon className="h-4 w-4" />
               <span>DM @duacaritacoffee</span>
@@ -88,7 +84,7 @@ export default function PortfolioCollaboration() {
           </div>
         </div>
 
-        {/* 3 Official Wedding Tiers */}
+        {/* 3 Official Wedding Package Tiers */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {WEDDING_PACKAGES.map((pkg) => (
             <a
@@ -98,16 +94,16 @@ export default function PortfolioCollaboration() {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`group rounded-[24px] p-7 border transition-colors flex flex-col justify-between gap-6 ${
+              className={`group rounded-3xl p-7 border transition-all flex flex-col justify-between gap-6 ${
                 pkg.featured
-                  ? "bg-white text-[#2A0504] border-white shadow-[0_20px_50px_rgba(0,0,0,0.35)]"
-                  : "bg-black/20 hover:bg-black/30 text-[#FBF7F4] border-white/15 hover:border-white/35"
+                  ? "bg-white text-[#2A0504] border-white shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+                  : "bg-white/[0.06] hover:bg-white/[0.11] text-white border-white/20 hover:border-white/45"
               }`}
             >
               <div className="space-y-2.5">
                 <span
                   className={`font-serif italic text-base block ${
-                    pkg.featured ? "text-[#530C0A]" : "text-[#EBDAD3]"
+                    pkg.featured ? "text-[#530C0A]" : "text-[#EBD8D0]"
                   }`}
                 >
                   {pkg.tier}
@@ -117,7 +113,7 @@ export default function PortfolioCollaboration() {
                 </div>
                 <p
                   className={`text-xs sm:text-sm leading-relaxed pt-1 ${
-                    pkg.featured ? "text-[#5E4E49]" : "text-[#E6D4CC]"
+                    pkg.featured ? "text-[#5E4E49]" : "text-[#EBD8D0]"
                   }`}
                 >
                   {pkg.description}
@@ -127,7 +123,7 @@ export default function PortfolioCollaboration() {
               <div
                 className={`pt-4 border-t flex items-center justify-between text-xs font-semibold ${
                   pkg.featured
-                    ? "border-black/10 text-[#530C0A]"
+                    ? "border-black/10 text-[#4C0908]"
                     : "border-white/15 text-white"
                 }`}
               >

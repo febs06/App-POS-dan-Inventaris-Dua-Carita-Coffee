@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins, Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
+import { Poppins, Plus_Jakarta_Sans, Cormorant_Garamond, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import AppLayout from "@/components/AppLayout";
 
@@ -15,6 +15,13 @@ const cormorantGaramond = Cormorant_Garamond({
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-serif",
+  display: "swap",
+});
+
+const pinyonScript = Pinyon_Script({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-script",
   display: "swap",
 });
 
@@ -47,7 +54,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`h-full ${poppins.variable} ${plusJakartaSans.variable} ${cormorantGaramond.variable}`}
+      className={`h-full ${poppins.variable} ${plusJakartaSans.variable} ${cormorantGaramond.variable} ${pinyonScript.variable}`}
     >
       <body className="min-h-full antialiased bg-[#EFECE8] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] font-sans">
         <AppLayout>{children}</AppLayout>
