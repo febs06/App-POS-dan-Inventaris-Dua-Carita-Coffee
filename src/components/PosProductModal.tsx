@@ -14,7 +14,6 @@ import {
   Tag,
   FileEdit,
   AlertTriangle,
-  Check,
 } from "lucide-react";
 
 export interface ProductVariant {
@@ -248,25 +247,26 @@ export default function PosProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#181413]/65 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#191414] rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col max-h-[90vh] border border-black/[0.07] dark:border-white/[0.08] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+        className="bg-[#3f0e0b] border border-white/15 text-[#FBF7F4] rounded-t-xl sm:rounded-xl shadow-[0_30px_80px_rgba(0,0,0,0.6)] max-w-md w-full overflow-hidden flex flex-col max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+        style={{ backgroundColor: "#3f0e0b", color: "#FBF7F4" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.08] flex items-start justify-between gap-3 bg-[#F7F5F2] dark:bg-[#221B1A]">
+        <div className="px-5 py-4 border-b border-white/15 flex items-start justify-between gap-3 bg-black/20">
           <div className="min-w-0">
-            <h2 className="font-display text-lg font-bold text-[#1B1412] dark:text-[#F5EFE6] tracking-tight leading-snug truncate">
+            <h2 className="font-display text-lg font-bold text-[#FBF7F4] tracking-tight leading-snug truncate">
               {baseDisplayName}
             </h2>
             <div className="flex items-center flex-wrap gap-2 mt-1">
-              <span className="font-display text-lg font-bold text-[#5C110F] dark:text-[#E89B98] tabular-nums">
+              <span className="font-display text-lg font-bold text-[#FFFFFF] tabular-nums">
                 {formatRupiah(currentPrice)}
               </span>
               {currentVariant && (
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-white dark:bg-[#191414] text-[#5C110F] dark:text-[#E89B98] border border-black/[0.07] dark:border-white/[0.1]">
+                <span className="text-[11px] px-2.5 py-0.5 rounded-md font-semibold bg-white/10 text-white/85">
                   {currentVariant.packaging} {currentVariant.size}
                 </span>
               )}
@@ -275,7 +275,7 @@ export default function PosProductModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-[#786D68] hover:text-[#1B1412] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition cursor-pointer shrink-0"
+            className="p-1.5 rounded-full text-white/65 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
             aria-label="Tutup Modal"
           >
             <X className="h-5 w-5" />
@@ -287,11 +287,11 @@ export default function PosProductModal({
           {/* Packaging Section (Botol / Cup) */}
           {uniquePackagings.length > 1 && (
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6] mb-2">
-                <Package className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98]" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/80 mb-2">
+                <Package className="h-3.5 w-3.5 text-white/65" />
                 <span>Pilihan Kemasan</span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 {uniquePackagings.map((pack) => {
                   const isSelected = selectedPackaging === pack;
                   const isBotol = pack.toLowerCase().includes("botol");
@@ -301,26 +301,26 @@ export default function PosProductModal({
                       key={pack}
                       type="button"
                       onClick={() => handleSelectPackaging(pack)}
-                      className={`flex flex-col items-center justify-center py-3 px-3 rounded-2xl border transition cursor-pointer ${
+                      className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg transition cursor-pointer font-display text-sm ${
                         isSelected
-                          ? "border-[#5C110F] bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-white ring-1 ring-[#5C110F]"
-                          : "border-black/[0.07] dark:border-white/[0.08] bg-[#F7F5F2] dark:bg-[#221B1A] text-[#786D68] dark:text-[#A89A90] hover:border-black/20 dark:hover:border-white/20"
+                          ? "bg-white text-[#4C0908] font-bold"
+                          : "bg-white/[0.06] border border-white/15 text-white/80 hover:bg-white/[0.12] font-medium"
                       }`}
                     >
                       {isBotol ? (
                         <FlaskConical
-                          className={`h-5 w-5 mb-1.5 ${
-                            isSelected ? "text-[#5C110F] dark:text-[#E89B98]" : "text-[#786D68]"
+                          className={`h-4 w-4 shrink-0 ${
+                            isSelected ? "text-[#4C0908]" : "text-white/65"
                           }`}
                         />
                       ) : (
                         <Coffee
-                          className={`h-5 w-5 mb-1.5 ${
-                            isSelected ? "text-[#5C110F] dark:text-[#E89B98]" : "text-[#786D68]"
+                          className={`h-4 w-4 shrink-0 ${
+                            isSelected ? "text-[#4C0908]" : "text-white/65"
                           }`}
                         />
                       )}
-                      <span className="font-display text-sm font-semibold">{pack}</span>
+                      <span>{pack}</span>
                     </button>
                   );
                 })}
@@ -331,11 +331,11 @@ export default function PosProductModal({
           {/* Ukuran (Size) Section */}
           {availableVariantsForPackaging.length > 0 && (
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6] mb-2">
-                <Tag className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98]" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/80 mb-2">
+                <Tag className="h-3.5 w-3.5 text-white/65" />
                 <span>Pilihan Ukuran ({selectedPackaging})</span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 {availableVariantsForPackaging.map((v) => {
                   const isSelected = selectedSize === v.size;
                   const isOutOfStock =
@@ -347,49 +347,40 @@ export default function PosProductModal({
                       key={v.id || v.size}
                       type="button"
                       onClick={() => setSelectedSize(v.size)}
-                      className={`py-3 px-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                      className={`p-3 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between gap-1 ${
                         isSelected
                           ? isOutOfStock
-                            ? "border-rose-500 bg-rose-50/70 dark:bg-rose-950/30 ring-1 ring-rose-500"
-                            : "border-[#5C110F] bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/25 ring-1 ring-[#5C110F]"
+                            ? "bg-rose-950/50 border-rose-400 text-rose-100"
+                            : "bg-white/[0.12] border-white text-white"
                           : isOutOfStock
-                          ? "border-rose-200 dark:border-rose-900/40 bg-rose-50/30 dark:bg-rose-950/20 hover:border-rose-300"
-                          : "border-black/[0.07] dark:border-white/[0.08] bg-[#F7F5F2] dark:bg-[#221B1A] hover:border-black/20 dark:hover:border-white/20"
+                          ? "bg-rose-950/25 border-rose-400/35 text-rose-200/80 hover:border-rose-400/60"
+                          : "bg-white/[0.04] border-white/15 text-white/85 hover:border-white/35"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`font-display text-sm font-semibold ${
-                            isSelected
-                              ? isOutOfStock
-                                ? "text-rose-800 dark:text-rose-300"
-                                : "text-[#5C110F] dark:text-white"
-                              : "text-[#1B1412] dark:text-[#F5EFE6]"
-                          }`}
-                        >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-display text-sm font-semibold">
                           {v.size}
                         </span>
-                        {/* Real-time readiness badge */}
+                        {/* Subtle inline stock status */}
                         {isOutOfStock ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                          <span className="text-[11px] font-semibold text-rose-300 shrink-0">
                             Habis
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 tabular-nums">
-                            <Check className="h-2.5 w-2.5" />
-                            {v.maxProducible !== null && v.maxProducible !== undefined
-                              ? `${v.maxProducible}`
-                              : "Siap"}
+                        ) : v.maxProducible !== null && v.maxProducible !== undefined ? (
+                          <span className="text-[11px] font-medium text-white/65 tabular-nums shrink-0">
+                            Sisa {v.maxProducible}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <span
                         className={`text-xs tabular-nums font-bold ${
                           isSelected
                             ? isOutOfStock
-                              ? "text-rose-700 dark:text-rose-300"
-                              : "text-[#5C110F] dark:text-[#E89B98]"
-                            : "text-[#786D68] dark:text-[#A89A90]"
+                              ? "text-rose-200"
+                              : "text-white"
+                            : isOutOfStock
+                            ? "text-rose-300/80"
+                            : "text-white/75"
                         }`}
                       >
                         {formatRupiah(v.price)}
@@ -401,11 +392,11 @@ export default function PosProductModal({
 
               {/* Alert if current selected variant is out of stock */}
               {isCurrentVariantOutOfStock && (
-                <div className="mt-2.5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                <div className="mt-2.5 p-3 rounded-lg bg-rose-950/50 border border-rose-400/40 text-xs text-rose-100 flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-rose-300 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold">Bahan Baku Tidak Cukup di Gudang</div>
-                    <div className="text-xs text-rose-700 dark:text-rose-300 mt-0.5">
+                    <div className="text-xs text-rose-200/90 mt-0.5">
                       Varian{" "}
                       <strong>
                         {currentVariant?.packaging} {currentVariant?.size}
@@ -427,22 +418,22 @@ export default function PosProductModal({
           {/* Jumlah Stepper */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
-                <Layers className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98]" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                <Layers className="h-3.5 w-3.5 text-white/65" />
                 <span>Jumlah Pesanan</span>
               </div>
               {maxStock !== null && (
-                <span className="text-[11px] font-medium text-[#786D68] dark:text-[#A89A90] tabular-nums">
+                <span className="text-[11px] font-medium text-white/60 tabular-nums">
                   Maks. {maxStock} porsi
                 </span>
               )}
             </div>
-            <div className="inline-flex items-center border border-black/[0.08] dark:border-white/[0.1] rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] p-1 gap-1">
+            <div className="inline-flex items-center bg-white/[0.06] border border-white/15 rounded-lg p-1 gap-1">
               <button
                 type="button"
                 onClick={() => handleQtyChange(qty - 1)}
                 disabled={qty <= 1}
-                className="h-9 w-9 rounded-xl bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] flex items-center justify-center font-bold text-[#1B1412] dark:text-[#F5EFE6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] disabled:opacity-40 transition cursor-pointer"
+                className="h-9 w-9 rounded-md bg-white/[0.08] border border-white/15 flex items-center justify-center font-bold text-white hover:bg-white/[0.15] disabled:opacity-35 transition cursor-pointer"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -452,13 +443,14 @@ export default function PosProductModal({
                 max={maxStock ?? undefined}
                 value={qty}
                 onChange={(e) => handleQtyChange(parseInt(e.target.value, 10) || 1)}
-                className="w-14 text-center text-base font-bold text-[#1B1412] dark:text-white bg-transparent dark:bg-transparent tabular-nums focus:outline-none focus:ring-0 focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                style={{ backgroundColor: "transparent", color: "#FFFFFF" }}
+                className="w-14 text-center text-base font-bold text-white bg-transparent tabular-nums focus:outline-none focus:ring-0 focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <button
                 type="button"
                 onClick={() => handleQtyChange(qty + 1)}
                 disabled={maxStock !== null && qty >= maxStock}
-                className="h-9 w-9 rounded-xl bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] flex items-center justify-center font-bold text-[#1B1412] dark:text-[#F5EFE6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                className="h-9 w-9 rounded-md bg-white/[0.08] border border-white/15 flex items-center justify-center font-bold text-white hover:bg-white/[0.15] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -467,10 +459,10 @@ export default function PosProductModal({
 
           {/* Catatan (Opsional) */}
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6] mb-2">
-              <FileEdit className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98]" />
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-white/80 mb-2">
+              <FileEdit className="h-3.5 w-3.5 text-white/65" />
               <span>Catatan Khusus</span>
-              <span className="text-[11px] font-normal text-[#786D68]">(Opsional)</span>
+              <span className="text-[11px] font-normal text-white/50">(Opsional)</span>
             </div>
 
             {/* Quick chips suggestions */}
@@ -482,10 +474,10 @@ export default function PosProductModal({
                     key={chip}
                     type="button"
                     onClick={() => handleToggleNoteChip(chip)}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ${
+                    className={`rounded-md px-2.5 py-1.5 text-xs transition cursor-pointer ${
                       isActive
-                        ? "bg-[#181413] dark:bg-[#5C110F] border-[#181413] dark:border-[#5C110F] text-white font-semibold"
-                        : "bg-[#F7F5F2] dark:bg-[#221B1A] border-black/[0.07] dark:border-white/[0.08] text-[#1B1412] dark:text-[#F5EFE6] hover:border-black/20 font-medium"
+                        ? "bg-white text-[#4C0908] font-semibold"
+                        : "bg-white/[0.06] border border-white/15 text-white/80 hover:bg-white/[0.12] font-medium"
                     }`}
                   >
                     {chip}
@@ -499,18 +491,19 @@ export default function PosProductModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Contoh: Manis sedang, jangan terlalu banyak es, dll."
-              className="w-full text-sm p-3 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#221B1A] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/30"
+              style={{ backgroundColor: "rgba(255,255,255,0.06)", color: "#FBF7F4" }}
+              className="w-full text-sm p-3 border border-white/15 rounded-lg placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-white/40"
             />
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-black/[0.07] dark:border-white/[0.08] bg-[#F7F5F2] dark:bg-[#221B1A] flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-t border-white/15 bg-black/20 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[11px] text-[#786D68] dark:text-[#A89A90] font-medium block">
+            <span className="text-[11px] text-white/60 font-medium block">
               Total ({qty} item)
             </span>
-            <span className="font-display text-xl font-bold text-[#5C110F] dark:text-[#E89B98] tabular-nums">
+            <span className="font-display text-xl font-bold text-[#FFFFFF] tabular-nums">
               {formatRupiah(subtotal)}
             </span>
           </div>
@@ -519,7 +512,7 @@ export default function PosProductModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-display font-semibold text-[#786D68] dark:text-[#A89A90] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition cursor-pointer"
+              className="px-3.5 py-2.5 rounded-lg text-xs font-display font-semibold text-white/65 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
             >
               Batal
             </button>
@@ -527,10 +520,10 @@ export default function PosProductModal({
               type="button"
               disabled={isCurrentVariantOutOfStock}
               onClick={handleSubmit}
-              className={`px-5 py-2.5 rounded-xl text-xs font-display font-semibold transition flex items-center gap-2 ${
+              className={`px-5 py-2.5 rounded-lg text-xs font-display transition flex items-center gap-2 ${
                 isCurrentVariantOutOfStock
-                  ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 cursor-not-allowed opacity-90"
-                  : "bg-[#5C110F] text-white hover:bg-[#751714] shadow-sm cursor-pointer"
+                  ? "bg-rose-950/60 text-rose-200 border border-rose-400/40 font-semibold cursor-not-allowed opacity-90"
+                  : "bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-bold shadow-sm cursor-pointer"
               }`}
             >
               <ShoppingCart className="h-4 w-4" />

@@ -54,25 +54,36 @@ export async function GET(req: NextRequest) {
 
         if (v.ingredients && v.ingredients.length > 0) {
           const producibleLimits: number[] = [];
+          let hasInvalidOrMissingIngredient = false;
 
           v.ingredients.forEach((ing) => {
             const raw = ing.rawMaterial;
             const costPerUnit = raw?.costPerUnit ?? 0;
             calculatedHpp += ing.amount * costPerUnit;
 
-            if (!raw || raw.stock < ing.amount) {
+            if (!raw || ing.amount <= 0) {
+              hasInvalidOrMissingIngredient = true;
               isAvailableByIngredients = false;
               const missingDesc = `${raw?.name || "Bahan"} (Sisa: ${raw?.stock || 0} ${raw?.unit || ""})`;
               missingIngredients.push(missingDesc);
               productMissingSet.add(missingDesc);
-            }
-            if (raw && ing.amount > 0) {
+            } else if (raw.stock < ing.amount) {
+              isAvailableByIngredients = false;
+              const missingDesc = `${raw.name} (Sisa: ${raw.stock} ${raw.unit})`;
+              missingIngredients.push(missingDesc);
+              productMissingSet.add(missingDesc);
+              producibleLimits.push(0);
+            } else {
               producibleLimits.push(Math.floor(raw.stock / ing.amount));
             }
           });
 
-          if (producibleLimits.length > 0) {
+          if (hasInvalidOrMissingIngredient) {
+            maxProducible = 0;
+          } else if (producibleLimits.length > 0) {
             maxProducible = Math.min(...producibleLimits);
+          } else {
+            maxProducible = 0;
           }
         }
 
@@ -109,7 +120,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(enriched, {
       headers: {
-        "Cache-Control": "public, s-maxage=10, stale-while-revalidate=59",
+        "Cache-Control": "no-store",
       },
     });
   } catch (error) {
@@ -129,8 +140,12 @@ export async function POST(req: NextRequest) {
     }
 
     const parsedPrice = Number(price);
-    const parsedCost = Number(cost || 0);
-    const parsedStock = Number(stock || 0);
+    const parsedCost = Number(cost ?? 0);
+    const parsedStock = Number(stock ?? 0);
+
+    if (!Number.isFinite(parsedPrice) || !Number.isFinite(parsedCost) || !Number.isFinite(parsedStock)) {
+      return NextResponse.json({ error: "Harga, modal, dan stok harus berupa angka yang valid" }, { status: 400 });
+    }
 
     if (parsedPrice < 0 || parsedCost < 0 || parsedStock < 0) {
       return NextResponse.json({ error: "Harga dan stok tidak boleh bernilai negatif" }, { status: 400 });
@@ -189,8 +204,8 @@ export async function POST(req: NextRequest) {
       const defaultVariantsData = [
         { packaging: "Cup", size: "Reguler", price: parsedPrice, cost: parsedCost, stock: parsedStock, isActive: true },
         { packaging: "Cup", size: "Large", price: parsedPrice + 3000, cost: Math.round(parsedCost * 1.3), stock: parsedStock, isActive: true },
-        { packaging: "Botol", size: "250 ML", price: parsedPrice + 2000, cost: Math.round(parsedCost * 1.2), stock: 25, isActive: true },
-        { packaging: "Botol", size: "1.000 ML", price: 55000, cost: 25000, stock: 10, isActive: true },
+        { packaging: "Botol", size: "250 ML", price: parsedPrice + 2000, cost: Math.round(parsedCost * 1.2), stock: parsedStock, isActive: true },
+        { packaging: "Botol", size: "1.000 ML", price: 55000, cost: 25000, stock: parsedStock, isActive: true },
       ];
 
       for (const defVar of defaultVariantsData) {
@@ -280,135 +295,141 @@ export async function PUT(req: NextRequest) {
     const parsedCost = cost !== undefined ? Number(cost) : existing.cost;
     const parsedStock = stock !== undefined ? Number(stock) : existing.stock;
 
+    if (!Number.isFinite(parsedPrice) || !Number.isFinite(parsedCost) || !Number.isFinite(parsedStock)) {
+      return NextResponse.json({ error: "Harga, modal, dan stok harus berupa angka yang valid" }, { status: 400 });
+    }
+
     if (parsedPrice < 0 || parsedCost < 0 || parsedStock < 0) {
       return NextResponse.json({ error: "Harga dan stok tidak boleh bernilai negatif" }, { status: 400 });
     }
 
     const stockDiff = parsedStock - existing.stock;
 
-    await prisma.product.update({
-      where: { id },
-      data: {
-        name: name?.trim() ?? existing.name,
-        categoryId: categoryId ?? existing.categoryId,
-        price: parsedPrice,
-        cost: parsedCost,
-        stock: parsedStock,
-        unit: unit?.trim() ?? existing.unit,
-        imageUrl: imageUrl !== undefined ? imageUrl?.trim() || null : existing.imageUrl,
-        isActive: isActive !== undefined ? Boolean(isActive) : existing.isActive,
-      },
-    });
-
-    // SAFE UPSERT/DIFF UNTUK PRODUCT VARIANTS (TIDAK MENGHAPUS VARIAN ATAU RESEP VARIAN)
-    if (Array.isArray(variants) && variants.length > 0) {
-      for (const v of variants) {
-        if (!v.size) continue;
-
-        const targetPackaging = v.packaging || "Cup";
-        const targetSize = v.size;
-
-        // Cari varian eksisting berdasarkan ID atau kombinasi (packaging, size)
-        const matched = existing.variants.find(
-          (ev) => (v.id && ev.id === v.id) || (ev.packaging === targetPackaging && ev.size === targetSize)
-        );
-
-        if (matched) {
-          // Update varian yang sudah ada tanpa menghapus ID
-          await prisma.productVariant.update({
-            where: { id: matched.id },
-            data: {
-              packaging: targetPackaging,
-              size: targetSize,
-              price: v.price !== undefined ? Number(v.price) : matched.price,
-              cost: v.cost !== undefined ? Number(v.cost) : matched.cost,
-              stock: v.stock !== undefined ? Number(v.stock) : matched.stock,
-              isActive: v.isActive !== undefined ? Boolean(v.isActive) : matched.isActive,
-            },
-          });
-
-          // Jika varian membawa resep bahan baku spesifik, perbarui resep varian ini
-          if (Array.isArray(v.ingredients)) {
-            await prisma.productIngredient.deleteMany({
-              where: { variantId: matched.id },
-            });
-            for (const ing of v.ingredients) {
-              if (ing.rawMaterialId && Number(ing.amount) > 0) {
-                await prisma.productIngredient.create({
-                  data: {
-                    variantId: matched.id,
-                    rawMaterialId: ing.rawMaterialId,
-                    amount: Number(ing.amount),
-                  },
-                });
-              }
-            }
-          }
-        } else {
-          // Buat varian baru jika belum ada
-          const created = await prisma.productVariant.create({
-            data: {
-              productId: id,
-              packaging: targetPackaging,
-              size: targetSize,
-              price: Number(v.price || parsedPrice),
-              cost: Number(v.cost || 0),
-              stock: Number(v.stock || parsedStock),
-              isActive: v.isActive !== undefined ? Boolean(v.isActive) : true,
-            },
-          });
-
-          if (Array.isArray(v.ingredients)) {
-            for (const ing of v.ingredients) {
-              if (ing.rawMaterialId && Number(ing.amount) > 0) {
-                await prisma.productIngredient.create({
-                  data: {
-                    variantId: created.id,
-                    rawMaterialId: ing.rawMaterialId,
-                    amount: Number(ing.amount),
-                  },
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Jika ada resep dikirim di level produk (legacy modal), hubungkan aman ke Cup Reguler tanpa merusak varian lain
-    if (Array.isArray(ingredients)) {
-      const regulerVariant = existing.variants.find(
-        (ev) => ev.packaging === "Cup" && ev.size === "Reguler"
-      );
-
-      if (regulerVariant) {
-        await prisma.productIngredient.deleteMany({
-          where: { variantId: regulerVariant.id },
-        });
-
-        for (const ing of ingredients) {
-          if (ing.rawMaterialId && Number(ing.amount) > 0) {
-            await prisma.productIngredient.create({
-              data: {
-                variantId: regulerVariant.id,
-                rawMaterialId: ing.rawMaterialId,
-                amount: Number(ing.amount),
-              },
-            });
-          }
-        }
-      }
-    }
-
-    if (stockDiff !== 0) {
-      await prisma.stockLog.create({
+    await prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id },
         data: {
-          productId: id,
-          changeQty: stockDiff,
-          reason: "koreksi",
+          name: name?.trim() ?? existing.name,
+          categoryId: categoryId ?? existing.categoryId,
+          price: parsedPrice,
+          cost: parsedCost,
+          stock: parsedStock,
+          unit: unit?.trim() ?? existing.unit,
+          imageUrl: imageUrl !== undefined ? imageUrl?.trim() || null : existing.imageUrl,
+          isActive: isActive !== undefined ? Boolean(isActive) : existing.isActive,
         },
       });
-    }
+
+      // SAFE UPSERT/DIFF UNTUK PRODUCT VARIANTS (TIDAK MENGHAPUS VARIAN ATAU RESEP VARIAN)
+      if (Array.isArray(variants) && variants.length > 0) {
+        for (const v of variants) {
+          if (!v.size) continue;
+
+          const targetPackaging = v.packaging || "Cup";
+          const targetSize = v.size;
+
+          // Cari varian eksisting berdasarkan ID atau kombinasi (packaging, size)
+          const matched = existing.variants.find(
+            (ev) => (v.id && ev.id === v.id) || (ev.packaging === targetPackaging && ev.size === targetSize)
+          );
+
+          if (matched) {
+            // Update varian yang sudah ada tanpa menghapus ID
+            await tx.productVariant.update({
+              where: { id: matched.id },
+              data: {
+                packaging: targetPackaging,
+                size: targetSize,
+                price: v.price !== undefined ? Number(v.price) : matched.price,
+                cost: v.cost !== undefined ? Number(v.cost) : matched.cost,
+                stock: v.stock !== undefined ? Number(v.stock) : matched.stock,
+                isActive: v.isActive !== undefined ? Boolean(v.isActive) : matched.isActive,
+              },
+            });
+
+            // Jika varian membawa resep bahan baku spesifik, perbarui resep varian ini secara atomik
+            if (Array.isArray(v.ingredients)) {
+              await tx.productIngredient.deleteMany({
+                where: { variantId: matched.id },
+              });
+              for (const ing of v.ingredients) {
+                if (ing.rawMaterialId && Number(ing.amount) > 0) {
+                  await tx.productIngredient.create({
+                    data: {
+                      variantId: matched.id,
+                      rawMaterialId: ing.rawMaterialId,
+                      amount: Number(ing.amount),
+                    },
+                  });
+                }
+              }
+            }
+          } else {
+            // Buat varian baru jika belum ada
+            const created = await tx.productVariant.create({
+              data: {
+                productId: id,
+                packaging: targetPackaging,
+                size: targetSize,
+                price: v.price !== undefined ? Number(v.price) : parsedPrice,
+                cost: v.cost !== undefined ? Number(v.cost) : 0,
+                stock: v.stock !== undefined ? Number(v.stock) : parsedStock,
+                isActive: v.isActive !== undefined ? Boolean(v.isActive) : true,
+              },
+            });
+
+            if (Array.isArray(v.ingredients)) {
+              for (const ing of v.ingredients) {
+                if (ing.rawMaterialId && Number(ing.amount) > 0) {
+                  await tx.productIngredient.create({
+                    data: {
+                      variantId: created.id,
+                      rawMaterialId: ing.rawMaterialId,
+                      amount: Number(ing.amount),
+                    },
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Jika ada resep dikirim di level produk (legacy modal), hubungkan aman ke Cup Reguler tanpa merusak varian lain
+      if (Array.isArray(ingredients)) {
+        const regulerVariant = existing.variants.find(
+          (ev) => ev.packaging === "Cup" && ev.size === "Reguler"
+        );
+
+        if (regulerVariant) {
+          await tx.productIngredient.deleteMany({
+            where: { variantId: regulerVariant.id },
+          });
+
+          for (const ing of ingredients) {
+            if (ing.rawMaterialId && Number(ing.amount) > 0) {
+              await tx.productIngredient.create({
+                data: {
+                  variantId: regulerVariant.id,
+                  rawMaterialId: ing.rawMaterialId,
+                  amount: Number(ing.amount),
+                },
+              });
+            }
+          }
+        }
+      }
+
+      if (stockDiff !== 0) {
+        await tx.stockLog.create({
+          data: {
+            productId: id,
+            changeQty: stockDiff,
+            reason: "koreksi",
+          },
+        });
+      }
+    });
 
     const finalProduct = await prisma.product.findUnique({
       where: { id },
@@ -447,8 +468,17 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ message: "Produk berhasil dihapus" });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Failed to delete product:", error);
+    if (error?.code === "P2003") {
+      return NextResponse.json(
+        {
+          error:
+            "Produk tidak dapat dihapus karena masih terkait riwayat pesanan. Nonaktifkan produk saja.",
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ error: "Gagal menghapus produk" }, { status: 500 });
   }
 }

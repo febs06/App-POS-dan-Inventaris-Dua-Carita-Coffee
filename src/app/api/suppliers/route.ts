@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+function parseNonNegativeFloat(value: unknown): number | null {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return num;
+}
+
 // GET /api/suppliers
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const type = searchParams.get("type"); // "Bahan Baku", "Packaging", etc.
+    const type = searchParams.get("type");
 
     const where: any = {};
     if (type && type !== "all") {
@@ -44,11 +50,14 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      suppliers,
-      items: allItems,
-      histories: allHistories,
-    });
+    return NextResponse.json(
+      {
+        suppliers,
+        items: allItems,
+        histories: allHistories,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error: any) {
     console.error("GET /api/suppliers error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -64,24 +73,27 @@ export async function POST(req: NextRequest) {
     // Aksi 1: Buat Supplier Baru
     if (action === "create_supplier" || !action) {
       const { code, name, pic, phone, city, type, mapsUrl, notes } = body;
-      if (!code || !name) {
+      if (!code?.trim() || !name?.trim()) {
         return NextResponse.json(
           { error: "Kode supplier dan nama supplier wajib diisi" },
           { status: 400 }
         );
       }
 
-      const existing = await prisma.supplier.findUnique({ where: { code } });
+      const normalizedCode = String(code).trim().toUpperCase();
+      const existing = await prisma.supplier.findUnique({
+        where: { code: normalizedCode },
+      });
       if (existing) {
         return NextResponse.json(
-          { error: `Supplier dengan kode ${code} sudah terdaftar` },
-          { status: 400 }
+          { error: `Supplier dengan kode ${normalizedCode} sudah terdaftar` },
+          { status: 409 }
         );
       }
 
       const supplier = await prisma.supplier.create({
         data: {
-          code: code.trim().toUpperCase(),
+          code: normalizedCode,
           name: name.trim(),
           pic: pic?.trim() || null,
           phone: phone?.trim() || null,
@@ -96,89 +108,122 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(supplier, { status: 201 });
     }
 
-    // Aksi 2: Buat Item Supplier Baru
+    // Aksi 2: Buat Item Supplier Baru (atomic transaction)
     if (action === "create_item") {
       const { supplierId, category, name, qty, unit, price, notes } = body;
-      if (!supplierId || !name || price === undefined) {
+      if (!supplierId || !name?.trim() || price === undefined || price === "") {
         return NextResponse.json(
           { error: "Supplier, nama item, dan harga wajib diisi" },
           { status: 400 }
         );
       }
 
-      const item = await prisma.supplierItem.create({
-        data: {
-          supplierId,
-          category: category || "Bahan Baku",
-          name: name.trim(),
-          qty: parseFloat(qty) || 1,
-          unit: unit || "Pcs",
-          price: parseFloat(price) || 0,
-          priceDate: new Date(),
-          status: "Aktif",
-          notes: notes?.trim() || null,
-        },
-      });
+      const parsedQty =
+        qty === undefined || qty === "" ? 1 : parseNonNegativeFloat(qty);
+      if (parsedQty === null) {
+        return NextResponse.json(
+          { error: "Qty harus angka >= 0" },
+          { status: 400 }
+        );
+      }
 
-      // Catat ke riwayat harga
-      await prisma.supplierPriceHistory.create({
-        data: {
-          supplierId,
-          supplierItemId: item.id,
-          itemName: item.name,
-          qty: item.qty,
-          unit: item.unit,
-          price: item.price,
-          priceDiff: 0,
-          date: new Date(),
-          notes: "Harga Awal",
-        },
+      const parsedPrice = parseNonNegativeFloat(price);
+      if (parsedPrice === null) {
+        return NextResponse.json(
+          { error: "Harga harus angka >= 0" },
+          { status: 400 }
+        );
+      }
+
+      const item = await prisma.$transaction(async (tx) => {
+        const created = await tx.supplierItem.create({
+          data: {
+            supplierId,
+            category: category || "Bahan Baku",
+            name: name.trim(),
+            qty: parsedQty,
+            unit: unit || "Pcs",
+            price: parsedPrice,
+            priceDate: new Date(),
+            status: "Aktif",
+            notes: notes?.trim() || null,
+          },
+        });
+
+        await tx.supplierPriceHistory.create({
+          data: {
+            supplierId,
+            supplierItemId: created.id,
+            itemName: created.name,
+            qty: created.qty,
+            unit: created.unit,
+            price: created.price,
+            priceDiff: 0,
+            date: new Date(),
+            notes: "Harga Awal",
+          },
+        });
+
+        return created;
       });
 
       return NextResponse.json(item, { status: 201 });
     }
 
-    // Aksi 3: Update Harga Item & Catat History
+    // Aksi 3: Update Harga Item & Catat History (atomic transaction)
     if (action === "update_price") {
       const { itemId, newPrice, notes } = body;
-      if (!itemId || newPrice === undefined) {
+      if (!itemId || newPrice === undefined || newPrice === "") {
         return NextResponse.json(
           { error: "Item ID dan harga baru wajib disertakan" },
           { status: 400 }
         );
       }
 
-      const currentItem = await prisma.supplierItem.findUnique({
-        where: { id: itemId },
-      });
-
-      if (!currentItem) {
-        return NextResponse.json({ error: "Item tidak ditemukan" }, { status: 404 });
+      const parsedPrice = parseNonNegativeFloat(newPrice);
+      if (parsedPrice === null) {
+        return NextResponse.json(
+          { error: "Harga baru harus angka >= 0" },
+          { status: 400 }
+        );
       }
 
-      const parsedPrice = parseFloat(newPrice);
-      const priceDiff = parsedPrice - currentItem.price;
+      const updatedItem = await prisma.$transaction(async (tx) => {
+        const currentItem = await tx.supplierItem.findUnique({
+          where: { id: itemId },
+        });
 
-      const updatedItem = await prisma.supplierItem.update({
-        where: { id: itemId },
-        data: {
-          price: parsedPrice,
-          priceDate: new Date(),
-        },
-      });
+        if (!currentItem) {
+          throw new Error("NOT_FOUND");
+        }
 
-      await prisma.supplierPriceHistory.create({
-        data: {
-          supplierId: currentItem.supplierId,
-          supplierItemId: currentItem.id,
-          itemName: currentItem.name,
-          qty: currentItem.qty,
-          unit: currentItem.unit,
-          price: parsedPrice,
-          priceDiff,
-          date: new Date(),
-          notes: notes?.trim() || (priceDiff > 0 ? "Kenaikan harga" : "Penurunan harga"),
-        },
+        const priceDiff = parsedPrice - currentItem.price;
+
+        const updated = await tx.supplierItem.update({
+          where: { id: itemId },
+          data: {
+            price: parsedPrice,
+            priceDate: new Date(),
+          },
+        });
+
+        await tx.supplierPriceHistory.create({
+          data: {
+            supplierId: currentItem.supplierId,
+            supplierItemId: currentItem.id,
+            itemName: currentItem.name,
+            qty: currentItem.qty,
+            unit: currentItem.unit,
+            price: parsedPrice,
+            priceDiff,
+            date: new Date(),
+            notes:
+              notes?.trim() ||
+              (priceDiff > 0 ? "Kenaikan harga" : "Penurunan harga"),
+          },
+        });
+
+        return updated;
       });
 
       return NextResponse.json(updatedItem);
@@ -186,6 +231,21 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: "Action tidak valid" }, { status: 400 });
   } catch (error: any) {
+    if (error?.message === "NOT_FOUND" || error?.code === "P2025") {
+      return NextResponse.json({ error: "Item tidak ditemukan" }, { status: 404 });
+    }
+    if (error?.code === "P2002") {
+      return NextResponse.json(
+        { error: "Kode supplier sudah terdaftar" },
+        { status: 409 }
+      );
+    }
+    if (error?.code === "P2003") {
+      return NextResponse.json(
+        { error: "Referensi supplier tidak ditemukan" },
+        { status: 409 }
+      );
+    }
     console.error("POST /api/suppliers error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

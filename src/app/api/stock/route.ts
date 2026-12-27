@@ -9,15 +9,101 @@ export async function GET(req: NextRequest) {
     const eventId = searchParams.get("eventId");
     const reason = searchParams.get("reason");
 
-    // Ambil produk dan hitung status stok
-    const products = await prisma.product.findMany({
-      orderBy: { stock: "asc" },
+    // Ambil produk beserta varian & resep bahan baku untuk menghitung kesiapan otomatis
+    const rawProducts = await prisma.product.findMany({
+      orderBy: { name: "asc" },
       include: {
         category: true,
+        variants: {
+          where: { isActive: true },
+          orderBy: [{ packaging: "asc" }, { size: "asc" }],
+          include: {
+            ingredients: {
+              include: { rawMaterial: true },
+            },
+          },
+        },
       },
     });
 
-    const lowStockProducts = products.filter((p) => p.stock <= 10 && p.isActive);
+    const products = rawProducts.map((p) => {
+      let productAvailable = false;
+      let productMaxProducible = 0;
+      let hasLowVariant = false;
+
+      const enrichedVariants = p.variants.map((v) => {
+        let isAvailableByIngredients = true;
+        let maxProducible = v.stock;
+        let limitingIngredient: { name: string; stock: number; unit: string; required: number } | null = null;
+
+        if (v.ingredients && v.ingredients.length > 0) {
+          let minCap = Infinity;
+          let hasInvalidOrMissing = false;
+
+          for (const ing of v.ingredients) {
+            const raw = ing.rawMaterial;
+            if (!raw || ing.amount <= 0) {
+              hasInvalidOrMissing = true;
+              isAvailableByIngredients = false;
+              continue;
+            }
+            if (raw.stock < ing.amount) {
+              isAvailableByIngredients = false;
+            }
+            const cap = Math.floor(raw.stock / ing.amount);
+            if (cap < minCap) {
+              minCap = cap;
+              limitingIngredient = {
+                name: raw.name,
+                stock: raw.stock,
+                unit: raw.unit,
+                required: ing.amount,
+              };
+            }
+          }
+          maxProducible = hasInvalidOrMissing || minCap === Infinity ? 0 : Math.max(0, minCap);
+        }
+
+        if (isAvailableByIngredients && maxProducible > 0) {
+          productAvailable = true;
+        }
+        if (maxProducible > productMaxProducible) {
+          productMaxProducible = maxProducible;
+        }
+        if (!isAvailableByIngredients || maxProducible <= 3) {
+          hasLowVariant = true;
+        }
+
+        return {
+          id: v.id,
+          packaging: v.packaging,
+          size: v.size,
+          price: v.price,
+          stock: v.stock,
+          isActive: v.isActive,
+          hasRecipe: v.ingredients.length > 0,
+          maxProducible,
+          isAvailableByIngredients,
+          limitingIngredient,
+        };
+      });
+
+      if (p.variants.length === 0) {
+        productAvailable = p.stock > 0;
+        productMaxProducible = p.stock;
+        hasLowVariant = p.stock <= 10;
+      }
+
+      return {
+        ...p,
+        variants: enrichedVariants,
+        isAvailableByIngredients: productAvailable,
+        maxProducible: productMaxProducible,
+        isLowStock: !productAvailable || hasLowVariant,
+      };
+    });
+
+    const lowStockProducts = products.filter((p) => p.isLowStock && p.isActive);
 
     // Ambil StockLog dengan filter
     const logWhere: any = {};
@@ -55,13 +141,16 @@ export async function GET(req: NextRequest) {
       take: 50,
     });
 
-    return NextResponse.json({
-      products,
-      lowStockProducts,
-      lowStockCount: lowStockProducts.length,
-      logs,
-      eventAllocations,
-    });
+    return NextResponse.json(
+      {
+        products,
+        lowStockProducts,
+        lowStockCount: lowStockProducts.length,
+        logs,
+        eventAllocations,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error("Failed to fetch stock info:", error);
     return NextResponse.json({ error: "Gagal mengambil data stok" }, { status: 500 });
@@ -72,7 +161,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { action, productId, changeQty, reason, eventId, allocations } = body;
+    const { action, productId, variantId, changeQty, reason, eventId, allocations } = body;
 
     // Aksi 1: Alokasi stok ke event (Bawa stok ke booth bazaar)
     if (action === "allocate_event") {
@@ -80,16 +169,47 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Event dan daftar item alokasi wajib diisi" }, { status: 400 });
       }
 
+      const validAllocations = allocations
+        .map((item: any) => ({
+          productId: item.productId,
+          variantId: item.variantId || null,
+          qty: Number(item.qty),
+        }))
+        .filter((item: any) => item.productId && Number.isFinite(item.qty) && item.qty > 0);
+
+      if (validAllocations.length === 0) {
+        return NextResponse.json(
+          { error: "Tentukan minimal 1 produk dengan jumlah alokasi lebih dari 0" },
+          { status: 400 }
+        );
+      }
+
       await prisma.$transaction(async (tx) => {
-        for (const item of allocations) {
-          const qty = Number(item.qty);
-          if (qty <= 0) continue;
+        for (const item of validAllocations) {
+          // Floor stock safely at 0 (handles legacy negative stock gracefully without crashing)
+          if (item.variantId) {
+            const v = await tx.productVariant.findUnique({ where: { id: item.variantId } });
+            if (v) {
+              await tx.productVariant.update({
+                where: { id: item.variantId },
+                data: { stock: Math.max(0, v.stock - item.qty) },
+              });
+            }
+          }
+
+          const prod = await tx.product.findUnique({ where: { id: item.productId } });
+          if (prod) {
+            await tx.product.update({
+              where: { id: item.productId },
+              data: { stock: Math.max(0, prod.stock - item.qty) },
+            });
+          }
 
           // Catat log alokasi dibawa ke event
           await tx.stockLog.create({
             data: {
               productId: item.productId,
-              changeQty: -qty, // Berkurang dari stok induk / gudang persiapan
+              changeQty: -item.qty, // Berkurang dari stok induk / gudang persiapan
               reason: "dibawa ke event",
               eventId,
             },
@@ -106,13 +226,46 @@ export async function POST(req: NextRequest) {
     }
 
     const qty = Number(changeQty);
+    if (!Number.isFinite(qty) || qty === 0) {
+      return NextResponse.json(
+        { error: "Jumlah perubahan stok harus berupa angka valid dan tidak boleh 0" },
+        { status: 400 }
+      );
+    }
+
     const validReason = reason || (qty >= 0 ? "restock" : "koreksi");
+    if (validReason === "restock" && qty < 0) {
+      return NextResponse.json(
+        { error: "Jumlah restock tidak boleh bernilai negatif" },
+        { status: 400 }
+      );
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
+      if (variantId) {
+        const existingVar = await tx.productVariant.findUnique({ where: { id: variantId } });
+        if (!existingVar) {
+          const err: any = new Error("Varian produk tidak ditemukan");
+          err.code = "P2025";
+          throw err;
+        }
+        await tx.productVariant.update({
+          where: { id: variantId },
+          data: { stock: Math.max(0, existingVar.stock + qty) },
+        });
+      }
+
+      const existingProd = await tx.product.findUnique({ where: { id: productId } });
+      if (!existingProd) {
+        const err: any = new Error("Produk tidak ditemukan");
+        err.code = "P2025";
+        throw err;
+      }
+
       const product = await tx.product.update({
         where: { id: productId },
         data: {
-          stock: { increment: qty },
+          stock: Math.max(0, existingProd.stock + qty),
         },
       });
 
@@ -129,8 +282,11 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(updated);
-  } catch (error) {
+  } catch (error: any) {
     console.error("Failed to update stock:", error);
+    if (error?.code === "P2025") {
+      return NextResponse.json({ error: error.message || "Data produk atau varian tidak ditemukan" }, { status: 404 });
+    }
     return NextResponse.json({ error: "Gagal memproses penyesuaian stok" }, { status: 500 });
   }
 }

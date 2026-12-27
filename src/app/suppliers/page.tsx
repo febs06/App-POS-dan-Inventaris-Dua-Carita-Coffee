@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { formatRupiah, formatDate } from "@/lib/format";
 import {
-  Truck,
   PlusCircle,
   Search,
   Phone,
@@ -14,16 +13,31 @@ import {
   TrendingUp,
   TrendingDown,
   Building2,
-  CheckCircle2,
-  Calendar,
-  Layers,
-  Sparkles,
-  ArrowRight,
-  Filter,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
+const DARK_OPTION_STYLE = { backgroundColor: "#2B0707", color: "#FBF7F4" };
+const OXBLOOD_BG = {
+  background:
+    "radial-gradient(ellipse 90% 70% at 22% 12%, #5E1210 0%, #340908 48%, #210505 100%)",
+};
+
+function formatWaUrl(phone: string) {
+  let clean = (phone || "").replace(/[^0-9]/g, "");
+  if (clean.startsWith("0")) {
+    clean = "62" + clean.slice(1);
+  } else if (clean.startsWith("8")) {
+    clean = "62" + clean;
+  }
+  return `https://api.whatsapp.com/send?phone=${clean}`;
+}
+
 export default function SuppliersPage() {
-  const [activeTab, setActiveTab] = useState<"suppliers" | "items" | "history">("suppliers");
+  const [activeTab, setActiveTab] = useState<"suppliers" | "items" | "history">(
+    "suppliers"
+  );
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<{
     suppliers: any[];
@@ -39,6 +53,7 @@ export default function SuppliersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   // Modal Tambah Supplier
   const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
@@ -69,9 +84,13 @@ export default function SuppliersPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/suppliers");
-      const json = await res.json();
-      if (res.ok) {
+      const res = await fetch("/api/suppliers", { cache: "no-store" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        alert(json?.error || "Gagal memuat data supplier");
+        return;
+      }
+      if (json) {
         setData(json);
         if (json.suppliers?.length > 0 && !itemSupplierId) {
           setItemSupplierId(json.suppliers[0].id);
@@ -79,9 +98,25 @@ export default function SuppliersPage() {
       }
     } catch (err) {
       console.error("Failed to load suppliers:", err);
+      alert("Gagal terhubung ke server saat memuat data supplier");
     } finally {
       setLoading(false);
     }
+  };
+
+  const resetSupplierForm = () => {
+    setSupCode("");
+    setSupName("");
+    setSupPhone("");
+    setSupCity("Bandung");
+    setSupType("Bahan Baku");
+    setSupMaps("");
+    setSupNotes("");
+  };
+
+  const closeSupplierModal = () => {
+    setIsSupplierModalOpen(false);
+    resetSupplierForm();
   };
 
   const handleCreateSupplier = async (e: React.FormEvent) => {
@@ -104,18 +139,14 @@ export default function SuppliersPage() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Gagal membuat supplier");
+        const err = await res.json().catch(() => null);
+        throw new Error(err?.error || "Gagal membuat supplier");
       }
 
-      setIsSupplierModalOpen(false);
-      setSupCode("");
-      setSupName("");
-      setSupPhone("");
-      setSupNotes("");
+      closeSupplierModal();
       loadData();
     } catch (err: any) {
-      alert(err.message);
+      alert(err?.message || "Gagal membuat supplier");
     } finally {
       setSubmittingSup(false);
     }
@@ -141,178 +172,183 @@ export default function SuppliersPage() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Gagal menambah item supplier");
+        const err = await res.json().catch(() => null);
+        throw new Error(err?.error || "Gagal menambah item supplier");
       }
 
       setIsItemModalOpen(false);
       setItemName("");
+      setItemQty("1");
       setItemPrice("");
       setItemNotes("");
       loadData();
     } catch (err: any) {
-      alert(err.message);
+      alert(err?.message || "Gagal menambah item supplier");
     } finally {
       setSubmittingItem(false);
     }
   };
 
-  const formatWaUrl = (phone: string) => {
-    const clean = phone.replace(/[^0-9]/g, "");
-    const formatted = clean.startsWith("0") ? "62" + clean.slice(1) : clean;
-    return `https://api.whatsapp.com/send?phone=${formatted}`;
-  };
-
   // Filtered lists
   const filteredSuppliers = data.suppliers.filter((s) => {
+    const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.code.toLowerCase().includes(searchQuery.toLowerCase());
+      (s.name || "").toLowerCase().includes(q) ||
+      (s.code || "").toLowerCase().includes(q);
     const matchType = selectedType === "all" || s.type === selectedType;
     return matchSearch && matchType;
   });
 
   const filteredItems = data.items.filter((item) => {
+    const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.supplier?.name.toLowerCase().includes(searchQuery.toLowerCase());
+      (item.name || "").toLowerCase().includes(q) ||
+      (item.supplier?.name || "").toLowerCase().includes(q);
     const matchCat =
       selectedCategory === "all" || item.category === selectedCategory;
     return matchSearch && matchCat;
   });
 
   const filteredHistories = data.histories.filter((h) => {
+    const q = searchQuery.toLowerCase();
     return (
       !searchQuery.trim() ||
-      h.itemName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      h.supplier?.name.toLowerCase().includes(searchQuery.toLowerCase())
+      (h.itemName || "").toLowerCase().includes(q) ||
+      (h.supplier?.name || "").toLowerCase().includes(q)
     );
   });
 
+  const toggleExpand = (key: string) => {
+    setExpandedKey((prev) => (prev === key ? null : key));
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-[#5C110F]/10 dark:bg-[#5C110F]/25 border border-[#5C110F]/15 dark:border-[#5C110F]/30 text-[#5C110F] dark:text-[#F09A97] flex items-center justify-center">
-              <Truck className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-[#181413] dark:text-[#F5F2EE] tracking-tight">
-                Master Supplier & Pengadaan
-              </h1>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                Kelola data vendor, katalog harga bahan baku, packaging, dan riwayat fluktuasi harga
-              </p>
-            </div>
-          </div>
+    <div
+      className="-mx-4 -mt-6 -mb-20 px-4 pt-5 pb-28 sm:-mx-6 sm:px-6 md:-mx-8 md:-mt-7 md:-mb-8 md:px-7 md:pt-6 md:pb-10 min-h-[calc(100vh-56px)] text-[#FBF7F4] space-y-5"
+      style={OXBLOOD_BG}
+    >
+      {/* Slim 1-row Toolbar */}
+      <div className="flex items-center justify-between gap-3 border-b border-white/15 pb-3.5">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#FBF7F4] truncate">
+            Supplier &amp; Vendor
+          </h1>
+          <p className="text-[11px] sm:text-xs text-white/65 truncate mt-0.5">
+            Vendor bahan baku, katalog harga, dan riwayat fluktuasi
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {activeTab === "suppliers" && (
-            <button
-              onClick={() => setIsSupplierModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white text-xs font-bold transition shadow-sm cursor-pointer"
-            >
-              <PlusCircle className="h-4 w-4" />
-              <span>Tambah Supplier</span>
-            </button>
-          )}
+        {activeTab === "suppliers" && (
+          <button
+            type="button"
+            onClick={() => setIsSupplierModalOpen(true)}
+            className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-bold text-xs transition cursor-pointer"
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>Tambah</span>
+          </button>
+        )}
 
-          {activeTab === "items" && (
-            <button
-              onClick={() => setIsItemModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white text-xs font-bold transition shadow-sm cursor-pointer"
-            >
-              <PlusCircle className="h-4 w-4" />
-              <span>Tambah Item Supplier</span>
-            </button>
-          )}
+        {activeTab === "items" && (
+          <button
+            type="button"
+            onClick={() => setIsItemModalOpen(true)}
+            className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-bold text-xs transition cursor-pointer"
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>Tambah Item</span>
+          </button>
+        )}
+      </div>
+
+      {/* Hairline Stat Strip */}
+      <div className="grid grid-cols-3 divide-x divide-white/15 border-b border-white/15 pb-4">
+        <div className="pr-3">
+          <div className="text-[10px] sm:text-xs text-white/60 font-semibold uppercase tracking-wide">
+            Supplier
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-[#FBF7F4] tabular-nums mt-0.5">
+            {data.suppliers.length}
+          </div>
+        </div>
+        <div className="px-3">
+          <div className="text-[10px] sm:text-xs text-white/60 font-semibold uppercase tracking-wide">
+            Item Katalog
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-emerald-300 tabular-nums mt-0.5">
+            {data.items.length}
+          </div>
+        </div>
+        <div className="pl-3">
+          <div className="text-[10px] sm:text-xs text-white/60 font-semibold uppercase tracking-wide">
+            Riwayat Harga
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-amber-200 tabular-nums mt-0.5">
+            {data.histories.length}
+          </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#F7F5F2] dark:bg-[#221B1A] p-1.5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+      {/* 1-Line Horizontal Underline Tabs */}
+      <div className="grid grid-cols-3 sm:flex sm:w-fit border-b border-white/15">
         <button
+          type="button"
           onClick={() => {
             setActiveTab("suppliers");
             setSearchQuery("");
+            setExpandedKey(null);
           }}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-4 py-2.5 text-xs font-bold whitespace-nowrap transition cursor-pointer border-b-2 -mb-px ${
             activeTab === "suppliers"
-              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
+              ? "border-white text-[#FBF7F4]"
+              : "border-transparent text-white/60 hover:text-white/90"
           }`}
         >
-          <Building2 className="h-3.5 w-3.5" />
-          <span>Master Supplier</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
-              activeTab === "suppliers"
-                ? "bg-white/20 text-white"
-                : "bg-black/[0.06] dark:bg-white/[0.08] text-stone-600 dark:text-stone-300"
-            }`}
-          >
-            {data.suppliers.length}
-          </span>
+          <Building2 className="h-3.5 w-3.5 shrink-0" />
+          <span>Supplier</span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setActiveTab("items");
             setSearchQuery("");
+            setExpandedKey(null);
           }}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-4 py-2.5 text-xs font-bold whitespace-nowrap transition cursor-pointer border-b-2 -mb-px ${
             activeTab === "items"
-              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
+              ? "border-white text-[#FBF7F4]"
+              : "border-transparent text-white/60 hover:text-white/90"
           }`}
         >
-          <Package className="h-3.5 w-3.5" />
-          <span>Katalog Item Supplier</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
-              activeTab === "items"
-                ? "bg-white/20 text-white"
-                : "bg-black/[0.06] dark:bg-white/[0.08] text-stone-600 dark:text-stone-300"
-            }`}
-          >
-            {data.items.length}
-          </span>
+          <Package className="h-3.5 w-3.5 shrink-0" />
+          <span>Katalog</span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setActiveTab("history");
             setSearchQuery("");
+            setExpandedKey(null);
           }}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-4 py-2.5 text-xs font-bold whitespace-nowrap transition cursor-pointer border-b-2 -mb-px ${
             activeTab === "history"
-              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
+              ? "border-white text-[#FBF7F4]"
+              : "border-transparent text-white/60 hover:text-white/90"
           }`}
         >
-          <History className="h-3.5 w-3.5" />
-          <span>History Harga</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
-              activeTab === "history"
-                ? "bg-white/20 text-white"
-                : "bg-black/[0.06] dark:bg-white/[0.08] text-stone-600 dark:text-stone-300"
-            }`}
-          >
-            {data.histories.length}
-          </span>
+          <History className="h-3.5 w-3.5 shrink-0" />
+          <span>Riwayat</span>
         </button>
       </div>
 
-      {/* Toolbar / Filters */}
-      <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[240px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+      {/* Filter Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="relative flex-1 sm:max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/45" />
           <input
             type="text"
             value={searchQuery}
@@ -324,256 +360,427 @@ export default function SuppliersPage() {
                 ? "Cari nama barang atau supplier..."
                 : "Cari riwayat perubahan harga..."
             }
-            className="w-full pl-9 pr-4 py-2 bg-white dark:bg-[#191414] border border-black/[0.08] dark:border-white/[0.1] rounded-full text-xs font-medium text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+            className="w-full pl-9 pr-4 py-2 bg-white/[0.08] border border-white/15 rounded-lg text-xs font-medium text-[#FBF7F4] placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
           />
         </div>
 
         {activeTab === "suppliers" && (
-          <div className="flex items-center gap-2">
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="text-xs font-bold bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-            >
-              <option value="all">Semua Jenis</option>
-              <option value="Bahan Baku">Bahan Baku</option>
-              <option value="Packaging">Packaging</option>
-            </select>
-          </div>
+          <select
+            value={selectedType}
+            onChange={(e) => setSelectedType(e.target.value)}
+            className="text-xs font-bold bg-white/[0.08] text-[#FBF7F4] border border-white/15 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40 sm:w-44"
+          >
+            <option value="all" style={DARK_OPTION_STYLE}>
+              Semua Jenis
+            </option>
+            <option value="Bahan Baku" style={DARK_OPTION_STYLE}>
+              Bahan Baku
+            </option>
+            <option value="Packaging" style={DARK_OPTION_STYLE}>
+              Packaging
+            </option>
+          </select>
         )}
 
         {activeTab === "items" && (
-          <div className="flex items-center gap-2">
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="text-xs font-bold bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-            >
-              <option value="all">Semua Kategori</option>
-              <option value="Kopi">Kopi</option>
-              <option value="Syrup/Flavor">Syrup/Flavor</option>
-              <option value="Creamer">Creamer</option>
-              <option value="Dairy/Susu">Dairy/Susu</option>
-              <option value="Powder">Powder</option>
-              <option value="Packaging">Packaging</option>
-              <option value="Operasional">Operasional</option>
-            </select>
-          </div>
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="text-xs font-bold bg-white/[0.08] text-[#FBF7F4] border border-white/15 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40 sm:w-48"
+          >
+            <option value="all" style={DARK_OPTION_STYLE}>
+              Semua Kategori
+            </option>
+            <option value="Kopi" style={DARK_OPTION_STYLE}>
+              Kopi
+            </option>
+            <option value="Syrup/Flavor" style={DARK_OPTION_STYLE}>
+              Syrup/Flavor
+            </option>
+            <option value="Creamer" style={DARK_OPTION_STYLE}>
+              Creamer
+            </option>
+            <option value="Dairy/Susu" style={DARK_OPTION_STYLE}>
+              Dairy/Susu
+            </option>
+            <option value="Powder" style={DARK_OPTION_STYLE}>
+              Powder
+            </option>
+            <option value="Packaging" style={DARK_OPTION_STYLE}>
+              Packaging
+            </option>
+            <option value="Operasional" style={DARK_OPTION_STYLE}>
+              Operasional
+            </option>
+          </select>
         )}
       </div>
 
-      {/* TAB 1: MASTER SUPPLIER */}
+      {/* TAB 1: MASTER SUPPLIER (compact per-row list + Detail toggle) */}
       {activeTab === "suppliers" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSuppliers.map((s) => (
-            <div
-              key={s.id}
-              className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] p-5 flex flex-col justify-between hover:border-[#5C110F]/30 hover:shadow-md transition"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div>
-                    <span className="px-2 py-0.5 rounded-lg bg-[#5C110F]/10 dark:bg-[#5C110F]/25 border border-[#5C110F]/15 dark:border-[#5C110F]/30 text-[10px] font-black text-[#5C110F] dark:text-[#F09A97] font-mono">
-                      {s.code}
-                    </span>
-                    <h3 className="text-base font-black text-[#181413] dark:text-[#F5F2EE] mt-1.5">{s.name}</h3>
-                  </div>
-
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                      s.type === "Bahan Baku"
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                        : "bg-stone-500/10 text-stone-700 dark:text-stone-300 border-stone-500/20"
-                    }`}
-                  >
-                    {s.type}
-                  </span>
-                </div>
-
-                <p className="text-xs text-stone-500 dark:text-stone-400 mb-4 line-clamp-2">
-                  {s.notes || "Supplier resmi terdaftar"}
-                </p>
-
-                {/* Detail kontak & kota */}
-                <div className="space-y-1.5 text-xs text-stone-600 dark:text-stone-300 mb-4 bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.05] dark:border-white/[0.06] p-3 rounded-xl">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-stone-400" />
-                    <span>{s.city || "Bandung"}</span>
-                  </div>
-
-                  {s.phone && (
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-3.5 w-3.5 text-stone-400" />
-                        <span className="font-mono tabular-nums">{s.phone}</span>
-                      </div>
-                      <a
-                        href={formatWaUrl(s.phone)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-                      >
-                        Chat WA
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                  )}
-
-                  {s.mapsUrl && (
-                    <div className="flex items-center justify-between pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08]">
-                      <span className="text-[11px] text-stone-400">Google Maps</span>
-                      <a
-                        href={s.mapsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[11px] font-bold text-[#5C110F] dark:text-[#F09A97] hover:underline inline-flex items-center gap-1"
-                      >
-                        Buka Peta
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Footer info item yang disediakan */}
-              <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs">
-                <span className="text-stone-500 dark:text-stone-400">Item Terdaftar:</span>
-                <span className="font-black text-[#181413] dark:text-[#F5F2EE] tabular-nums">
-                  {s.items?.length || 0} item barang
-                </span>
-              </div>
+        <div className="bg-[#1C0505]/65 backdrop-blur-sm rounded-xl border border-white/15 overflow-hidden">
+          {loading ? (
+            <div className="py-12 text-center text-xs text-white/55">
+              Memuat data supplier...
             </div>
-          ))}
-        </div>
-      )}
+          ) : filteredSuppliers.length === 0 ? (
+            <div className="py-12 text-center text-xs text-white/55">
+              Belum ada supplier yang cocok.
+            </div>
+          ) : (
+            <div className="divide-y divide-white/10">
+              {filteredSuppliers.map((s) => {
+                const key = `sup-${s.id}`;
+                const isExpanded = expandedKey === key;
+                const hasPhone =
+                  (s.phone || "").replace(/[^0-9]/g, "").length > 0;
 
-      {/* TAB 2: KATALOG ITEM SUPPLIER */}
-      {activeTab === "items" && (
-        <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-600 dark:text-stone-300 font-bold border-b border-black/[0.07] dark:border-white/[0.08]">
-                <tr>
-                  <th className="py-3.5 px-4">Nama Barang</th>
-                  <th className="py-3.5 px-3">Kategori</th>
-                  <th className="py-3.5 px-3">Supplier</th>
-                  <th className="py-3.5 px-3">Kemasan / Satuan</th>
-                  <th className="py-3.5 px-3 text-right">Harga Beli</th>
-                  <th className="py-3.5 px-3">Catatan Kemasan</th>
-                  <th className="py-3.5 px-4 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                {filteredItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F7F5F2]/70 dark:hover:bg-white/[0.03] transition">
-                    <td className="py-3.5 px-4 font-black text-[#181413] dark:text-[#F5F2EE]">{item.name}</td>
-                    <td className="py-3.5 px-3">
-                      <span className="px-2 py-0.5 rounded-md bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] font-semibold text-stone-700 dark:text-stone-300 text-[11px]">
-                        {item.category}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <div className="font-bold text-[#181413] dark:text-[#F5F2EE]">{item.supplier?.name}</div>
-                      <div className="text-[10px] text-stone-400 font-mono">
-                        {item.supplier?.code}
+                return (
+                  <div key={s.id} className="transition hover:bg-white/[0.04]">
+                    <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[10px] font-mono font-bold text-amber-200 bg-amber-400/15 border border-amber-300/30 px-1.5 py-0.5 rounded-md shrink-0">
+                            {s.code}
+                          </span>
+                          <span className="text-sm font-bold text-[#FBF7F4] truncate">
+                            {s.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] text-white/60 mt-0.5">
+                          <span className="truncate">{s.city || "Bandung"}</span>
+                          <span className="text-white/25">•</span>
+                          <span className="whitespace-nowrap tabular-nums">
+                            {s.items?.length || 0} item
+                          </span>
+                        </div>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-3 text-stone-600 dark:text-stone-300 font-semibold tabular-nums">
-                      {item.qty} {item.unit}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-black text-[#181413] dark:text-[#F5F2EE] text-sm tabular-nums">
-                      {formatRupiah(item.price)}
-                    </td>
-                    <td className="py-3.5 px-3 text-stone-500 dark:text-stone-400 text-[11px]">
-                      {item.notes ? (
-                        <span className="px-2 py-0.5 rounded-md bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/20 text-[#5C110F] dark:text-[#F09A97] font-bold border border-[#5C110F]/15">
-                          {item.notes}
-                        </span>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                        <CheckCircle2 className="h-3 w-3" /> {item.status}
+
+                      <span
+                        className={`hidden sm:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${
+                          s.type === "Bahan Baku"
+                            ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/30"
+                            : "bg-white/10 text-white/80 border-white/20"
+                        }`}
+                      >
+                        {s.type}
                       </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(key)}
+                        className="shrink-0 px-2 py-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-white/85 flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <span>Detail</span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="px-3.5 pb-3 pt-2.5 bg-black/20 border-t border-white/10 space-y-2.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border whitespace-nowrap ${
+                              s.type === "Bahan Baku"
+                                ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/30"
+                                : "bg-white/10 text-white/80 border-white/20"
+                            }`}
+                          >
+                            {s.type}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-white/70">
+                            <MapPin className="h-3 w-3 text-white/45" />
+                            {s.city || "Bandung"}
+                          </span>
+                        </div>
+
+                        {s.notes && (
+                          <div className="p-2 rounded-lg bg-white/[0.05] border border-white/10 text-white/75 text-[11px]">
+                            {s.notes}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          {hasPhone && (
+                            <a
+                              href={formatWaUrl(s.phone)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 border border-emerald-400/30 text-[11px] font-bold transition"
+                            >
+                              <Phone className="h-3 w-3" />
+                              <span className="font-mono">{s.phone}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+
+                          {s.mapsUrl && (
+                            <a
+                              href={s.mapsUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-[#FBF7F4] border border-white/20 text-[11px] font-bold transition"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              Buka Peta
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* TAB 3: HISTORY HARGA */}
+      {/* TAB 2: KATALOG ITEM SUPPLIER (compact per-row list + Detail toggle) */}
+      {activeTab === "items" && (
+        <div className="bg-[#1C0505]/65 backdrop-blur-sm rounded-xl border border-white/15 overflow-hidden">
+          {loading ? (
+            <div className="py-12 text-center text-xs text-white/55">
+              Memuat katalog item...
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="py-12 text-center text-xs text-white/55">
+              Tidak ada item katalog yang cocok.
+            </div>
+          ) : (
+            <div className="divide-y divide-white/10">
+              {filteredItems.map((item) => {
+                const key = `item-${item.id}`;
+                const isExpanded = expandedKey === key;
+
+                return (
+                  <div
+                    key={item.id}
+                    className="transition hover:bg-white/[0.04]"
+                  >
+                    <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-[#FBF7F4] truncate">
+                          {item.name}
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] text-white/60 mt-0.5 min-w-0">
+                          <span className="truncate">
+                            {item.supplier?.name || "-"}
+                          </span>
+                          <span className="text-white/25">•</span>
+                          <span className="whitespace-nowrap tabular-nums">
+                            {item.qty} {item.unit}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-black text-amber-200 tabular-nums whitespace-nowrap">
+                          {formatRupiah(item.price)}
+                        </div>
+                        <div className="hidden sm:block text-[10px] text-white/55 whitespace-nowrap">
+                          {item.category}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(key)}
+                        className="shrink-0 px-2 py-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-white/85 flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <span>Detail</span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="px-3.5 pb-3 pt-2.5 bg-black/20 border-t border-white/10 text-xs grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Kategori
+                          </div>
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/15 text-[11px] font-semibold whitespace-nowrap">
+                            {item.category}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Supplier
+                          </div>
+                          <div className="text-white/90 font-semibold mt-0.5">
+                            {item.supplier?.name || "-"}
+                          </div>
+                          <div className="text-[10px] text-white/45 font-mono">
+                            {item.supplier?.code || ""}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Status
+                          </div>
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-[10px] font-bold whitespace-nowrap">
+                            {item.status}
+                          </span>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Catatan
+                          </div>
+                          <div className="text-white/75 text-[11px] mt-0.5">
+                            {item.notes || "-"}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: HISTORY HARGA (compact per-row list + Detail toggle) */}
       {activeTab === "history" && (
-        <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-600 dark:text-stone-300 font-bold border-b border-black/[0.07] dark:border-white/[0.08]">
-                <tr>
-                  <th className="py-3.5 px-4">Tanggal Catat</th>
-                  <th className="py-3.5 px-3">Nama Supplier</th>
-                  <th className="py-3.5 px-4">Nama Item</th>
-                  <th className="py-3.5 px-3">Satuan</th>
-                  <th className="py-3.5 px-3 text-right">Harga</th>
-                  <th className="py-3.5 px-3 text-center">Perubahan</th>
-                  <th className="py-3.5 px-4">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                {filteredHistories.map((h) => (
-                  <tr key={h.id} className="hover:bg-[#F7F5F2]/70 dark:hover:bg-white/[0.03] transition">
-                    <td className="py-3.5 px-4 text-stone-500 dark:text-stone-400 font-mono tabular-nums">
-                      {formatDate(h.date)}
-                    </td>
-                    <td className="py-3.5 px-3 font-bold text-[#181413] dark:text-[#F5F2EE]">
-                      {h.supplier?.name}
-                    </td>
-                    <td className="py-3.5 px-4 font-black text-[#181413] dark:text-[#F5F2EE]">{h.itemName}</td>
-                    <td className="py-3.5 px-3 text-stone-600 dark:text-stone-300 tabular-nums">
-                      {h.qty} {h.unit}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-black text-[#181413] dark:text-[#F5F2EE] tabular-nums">
-                      {formatRupiah(h.price)}
-                    </td>
-                    <td className="py-3.5 px-3 text-center">
-                      {h.priceDiff && h.priceDiff > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md tabular-nums">
-                          <TrendingUp className="h-3 w-3" /> +{formatRupiah(h.priceDiff)}
-                        </span>
-                      ) : h.priceDiff && h.priceDiff < 0 ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md tabular-nums">
-                          <TrendingDown className="h-3 w-3" /> {formatRupiah(h.priceDiff)}
-                        </span>
-                      ) : (
-                        <span className="text-stone-400 font-mono text-[11px]">-</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-stone-500 dark:text-stone-400 text-[11px]">
-                      {h.notes || "Pembaruan rutin"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="bg-[#1C0505]/65 backdrop-blur-sm rounded-xl border border-white/15 overflow-hidden">
+          {loading ? (
+            <div className="py-12 text-center text-xs text-white/55">
+              Memuat riwayat harga...
+            </div>
+          ) : filteredHistories.length === 0 ? (
+            <div className="py-12 text-center text-xs text-white/55">
+              Belum ada riwayat perubahan harga.
+            </div>
+          ) : (
+            <div className="divide-y divide-white/10">
+              {filteredHistories.map((h) => {
+                const key = `hist-${h.id}`;
+                const isExpanded = expandedKey === key;
+
+                return (
+                  <div key={h.id} className="transition hover:bg-white/[0.04]">
+                    <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-[#FBF7F4] truncate">
+                          {h.itemName}
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] text-white/60 mt-0.5 tabular-nums">
+                          <span className="font-mono whitespace-nowrap">
+                            {formatDate(h.date)}
+                          </span>
+                          <span className="text-white/25">•</span>
+                          <span className="truncate">
+                            {h.supplier?.name || "-"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-black text-[#FBF7F4] tabular-nums whitespace-nowrap">
+                          {formatRupiah(h.price)}
+                        </div>
+                        {h.priceDiff && h.priceDiff > 0 ? (
+                          <div className="inline-flex items-center gap-0.5 text-[10px] font-bold text-rose-200 tabular-nums whitespace-nowrap">
+                            <TrendingUp className="h-3 w-3" />+
+                            {formatRupiah(h.priceDiff)}
+                          </div>
+                        ) : h.priceDiff && h.priceDiff < 0 ? (
+                          <div className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-200 tabular-nums whitespace-nowrap">
+                            <TrendingDown className="h-3 w-3" />
+                            {formatRupiah(h.priceDiff)}
+                          </div>
+                        ) : (
+                          <div className="text-[10px] text-white/45 font-mono">
+                            Awal
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(key)}
+                        className="shrink-0 px-2 py-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-white/85 flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <span>Detail</span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="px-3.5 pb-3 pt-2.5 bg-black/20 border-t border-white/10 text-xs grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Satuan
+                          </div>
+                          <div className="text-white/90 font-semibold tabular-nums mt-0.5">
+                            {h.qty} {h.unit}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Supplier
+                          </div>
+                          <div className="text-white/90 font-semibold mt-0.5">
+                            {h.supplier?.name || "-"}
+                          </div>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                          <div className="text-[10px] text-white/50 uppercase font-semibold">
+                            Keterangan
+                          </div>
+                          <div className="text-white/75 text-[11px] mt-0.5">
+                            {h.notes || "Pembaruan rutin"}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
       {/* MODAL: TAMBAH SUPPLIER */}
       {isSupplierModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1]">
-            <h3 className="text-base font-black text-[#181413] dark:text-[#F5F2EE] mb-4 pb-3 border-b border-black/[0.07] dark:border-white/[0.08]">
-              Tambah Supplier Baru
-            </h3>
-            <form onSubmit={handleCreateSupplier} className="space-y-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-[#3f0e0b] text-[#FBF7F4] rounded-xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl border border-white/15 overflow-hidden">
+            {/* Sticky Header */}
+            <div className="px-5 py-4 flex items-center justify-between border-b border-white/15 bg-black/20 shrink-0">
+              <h3 className="text-base font-black text-[#FBF7F4]">
+                Tambah Supplier Baru
+              </h3>
+              <button
+                type="button"
+                onClick={closeSupplierModal}
+                className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form
+              id="supplier-form"
+              onSubmit={handleCreateSupplier}
+              className="p-5 space-y-3.5 overflow-y-auto flex-1"
+            >
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Kode Supplier *
                   </label>
                   <input
@@ -581,28 +788,34 @@ export default function SuppliersPage() {
                     required
                     value={supCode}
                     onChange={(e) => setSupCode(e.target.value)}
-                    placeholder="Contoh: SPL-008"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    placeholder="SPL-008"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Jenis Supplier *
                   </label>
                   <select
                     value={supType}
                     onChange={(e) => setSupType(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-semibold focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 font-semibold focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   >
-                    <option value="Bahan Baku">Bahan Baku</option>
-                    <option value="Packaging">Packaging</option>
-                    <option value="Lainnya">Lainnya</option>
+                    <option value="Bahan Baku" style={DARK_OPTION_STYLE}>
+                      Bahan Baku
+                    </option>
+                    <option value="Packaging" style={DARK_OPTION_STYLE}>
+                      Packaging
+                    </option>
+                    <option value="Lainnya" style={DARK_OPTION_STYLE}>
+                      Lainnya
+                    </option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                <label className="text-xs font-bold text-white/80 block mb-1.5">
                   Nama Supplier *
                 </label>
                 <input
@@ -611,13 +824,13 @@ export default function SuppliersPage() {
                   value={supName}
                   onChange={(e) => setSupName(e.target.value)}
                   placeholder="Contoh: CV Bintang Kopi"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-bold focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                  className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 font-bold focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     WhatsApp (No HP)
                   </label>
                   <input
@@ -625,11 +838,11 @@ export default function SuppliersPage() {
                     value={supPhone}
                     onChange={(e) => setSupPhone(e.target.value)}
                     placeholder="0812xxxx"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-mono focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 font-mono focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Kota
                   </label>
                   <input
@@ -637,13 +850,13 @@ export default function SuppliersPage() {
                     value={supCity}
                     onChange={(e) => setSupCity(e.target.value)}
                     placeholder="Bandung"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                <label className="text-xs font-bold text-white/80 block mb-1.5">
                   Link Google Maps
                 </label>
                 <input
@@ -651,12 +864,12 @@ export default function SuppliersPage() {
                   value={supMaps}
                   onChange={(e) => setSupMaps(e.target.value)}
                   placeholder="https://maps.google.com/?q=..."
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                  className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                <label className="text-xs font-bold text-white/80 block mb-1.5">
                   Catatan
                 </label>
                 <textarea
@@ -664,51 +877,68 @@ export default function SuppliersPage() {
                   onChange={(e) => setSupNotes(e.target.value)}
                   placeholder="Catatan jenis barang atau ketentuan grosir"
                   rows={2}
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                  className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                 />
               </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsSupplierModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-white/[0.08] transition cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingSup}
-                  className="flex-1 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
-                >
-                  {submittingSup ? "Menyimpan..." : "Simpan Supplier"}
-                </button>
-              </div>
             </form>
+
+            {/* Sticky Footer */}
+            <div className="px-5 py-3.5 flex gap-2.5 border-t border-white/15 bg-black/20 shrink-0">
+              <button
+                type="button"
+                onClick={closeSupplierModal}
+                className="flex-1 py-2.5 rounded-lg border border-white/20 bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-[#FBF7F4] transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="supplier-form"
+                disabled={submittingSup}
+                className="flex-1 py-2.5 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] text-xs font-bold transition cursor-pointer disabled:opacity-50"
+              >
+                {submittingSup ? "Menyimpan..." : "Simpan Supplier"}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODAL: TAMBAH ITEM SUPPLIER */}
       {isItemModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1]">
-            <h3 className="text-base font-black text-[#181413] dark:text-[#F5F2EE] mb-4 pb-3 border-b border-black/[0.07] dark:border-white/[0.08]">
-              Tambah Item Katalog Supplier
-            </h3>
-            <form onSubmit={handleCreateItem} className="space-y-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-[#3f0e0b] text-[#FBF7F4] rounded-xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl border border-white/15 overflow-hidden">
+            {/* Sticky Header */}
+            <div className="px-5 py-4 flex items-center justify-between border-b border-white/15 bg-black/20 shrink-0">
+              <h3 className="text-base font-black text-[#FBF7F4]">
+                Tambah Item Katalog Supplier
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsItemModalOpen(false)}
+                className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form
+              id="supplier-item-form"
+              onSubmit={handleCreateItem}
+              className="p-5 space-y-3.5 overflow-y-auto flex-1"
+            >
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                <label className="text-xs font-bold text-white/80 block mb-1.5">
                   Pilih Supplier *
                 </label>
                 <select
                   required
                   value={itemSupplierId}
                   onChange={(e) => setItemSupplierId(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-bold focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                  className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 font-bold focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                 >
                   {data.suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
+                    <option key={s.id} value={s.id} style={DARK_OPTION_STYLE}>
                       {s.code} - {s.name}
                     </option>
                   ))}
@@ -717,46 +947,77 @@ export default function SuppliersPage() {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Kategori *
                   </label>
                   <select
                     value={itemCategory}
                     onChange={(e) => setItemCategory(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-semibold focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 font-semibold focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   >
-                    <option value="Kopi">Kopi</option>
-                    <option value="Syrup/Flavor">Syrup/Flavor</option>
-                    <option value="Creamer">Creamer</option>
-                    <option value="Dairy/Susu">Dairy/Susu</option>
-                    <option value="Powder">Powder</option>
-                    <option value="Packaging">Packaging</option>
-                    <option value="Operasional">Operasional</option>
+                    <option value="Bahan Baku" style={DARK_OPTION_STYLE}>
+                      Bahan Baku
+                    </option>
+                    <option value="Kopi" style={DARK_OPTION_STYLE}>
+                      Kopi
+                    </option>
+                    <option value="Syrup/Flavor" style={DARK_OPTION_STYLE}>
+                      Syrup/Flavor
+                    </option>
+                    <option value="Creamer" style={DARK_OPTION_STYLE}>
+                      Creamer
+                    </option>
+                    <option value="Dairy/Susu" style={DARK_OPTION_STYLE}>
+                      Dairy/Susu
+                    </option>
+                    <option value="Powder" style={DARK_OPTION_STYLE}>
+                      Powder
+                    </option>
+                    <option value="Packaging" style={DARK_OPTION_STYLE}>
+                      Packaging
+                    </option>
+                    <option value="Operasional" style={DARK_OPTION_STYLE}>
+                      Operasional
+                    </option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Satuan *
                   </label>
                   <select
                     value={itemUnit}
                     onChange={(e) => setItemUnit(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-semibold focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 font-semibold focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   >
-                    <option value="Kg">Kg</option>
-                    <option value="L">Liter (L)</option>
-                    <option value="Pcs">Pcs</option>
-                    <option value="Pack">Pack</option>
-                    <option value="Karton">Karton</option>
-                    <option value="Bal">Bal</option>
-                    <option value="Lembar">Lembar</option>
+                    <option value="Kg" style={DARK_OPTION_STYLE}>
+                      Kg
+                    </option>
+                    <option value="L" style={DARK_OPTION_STYLE}>
+                      Liter (L)
+                    </option>
+                    <option value="Pcs" style={DARK_OPTION_STYLE}>
+                      Pcs
+                    </option>
+                    <option value="Pack" style={DARK_OPTION_STYLE}>
+                      Pack
+                    </option>
+                    <option value="Karton" style={DARK_OPTION_STYLE}>
+                      Karton
+                    </option>
+                    <option value="Bal" style={DARK_OPTION_STYLE}>
+                      Bal
+                    </option>
+                    <option value="Lembar" style={DARK_OPTION_STYLE}>
+                      Lembar
+                    </option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                <label className="text-xs font-bold text-white/80 block mb-1.5">
                   Nama Item / Barang *
                 </label>
                 <input
@@ -765,69 +1026,73 @@ export default function SuppliersPage() {
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
                   placeholder="Contoh: Susu UHT Diamond Plain"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-bold focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                  className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 font-bold focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Isi / Qty *
                   </label>
                   <input
                     type="number"
+                    min="0"
                     step="any"
                     value={itemQty}
                     onChange={(e) => setItemQty(e.target.value)}
                     placeholder="1"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-bold text-white/80 block mb-1.5">
                     Harga Beli (Rp) *
                   </label>
                   <input
                     type="number"
+                    min="0"
                     required
                     value={itemPrice}
                     onChange={(e) => setItemPrice(e.target.value)}
                     placeholder="Contoh: 19500"
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                  Catatan Kemasan / Grosir
+                <label className="text-xs font-bold text-white/80 block mb-1.5">
+                  Catatan Kemasan
                 </label>
                 <input
                   type="text"
                   value={itemNotes}
                   onChange={(e) => setItemNotes(e.target.value)}
-                  placeholder="Contoh: Per 12 Pcs, Per 100 Pcs"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                  placeholder="Contoh: 1 karton isi 12 liter"
+                  className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/40"
                 />
               </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsItemModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-white/[0.08] transition cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingItem}
-                  className="flex-1 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
-                >
-                  {submittingItem ? "Menyimpan..." : "Simpan Item"}
-                </button>
-              </div>
             </form>
+
+            {/* Sticky Footer */}
+            <div className="px-5 py-3.5 flex gap-2.5 border-t border-white/15 bg-black/20 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsItemModalOpen(false)}
+                className="flex-1 py-2.5 rounded-lg border border-white/20 bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-[#FBF7F4] transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="supplier-item-form"
+                disabled={submittingItem}
+                className="flex-1 py-2.5 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] text-xs font-bold transition cursor-pointer disabled:opacity-50"
+              >
+                {submittingItem ? "Menyimpan..." : "Simpan Item"}
+              </button>
+            </div>
           </div>
         </div>
       )}

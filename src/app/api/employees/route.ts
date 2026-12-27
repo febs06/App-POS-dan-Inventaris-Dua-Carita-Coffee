@@ -3,16 +3,36 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashPin, verifySessionToken } from "@/lib/auth";
 
+async function requireOwnerOrManager() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("session_token")?.value;
+  const sessionUser = verifySessionToken(token);
+
+  if (!sessionUser) {
+    return {
+      error: NextResponse.json(
+        { error: "Sesi tidak valid. Silakan login kembali." },
+        { status: 401 }
+      ),
+    };
+  }
+
+  if (sessionUser.role !== "OWNER" && sessionUser.role !== "MANAGER") {
+    return {
+      error: NextResponse.json(
+        { error: "Akses ditolak: Hanya Owner/Manager yang diizinkan." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { sessionUser };
+}
+
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("session_token")?.value;
-    const sessionUser = verifySessionToken(token);
-
-    // Kasir dilarang melihat daftar seluruh staf / akun di sistem
-    if (sessionUser && sessionUser.role === "KASIR") {
-      return NextResponse.json({ error: "Akses ditolak: Staf kasir tidak diizinkan melihat daftar akun" }, { status: 403 });
-    }
+    const auth = await requireOwnerOrManager();
+    if ("error" in auth) return auth.error;
 
     const employees = await prisma.employee.findMany({
       orderBy: { createdAt: "asc" },
@@ -27,7 +47,9 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(employees);
+    return NextResponse.json(employees, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error: any) {
     console.error("GET /api/employees error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -36,6 +58,9 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireOwnerOrManager();
+    if ("error" in auth) return auth.error;
+
     const body = await req.json();
     const { name, email, username, pin, role } = body;
 
@@ -48,12 +73,13 @@ export async function POST(req: Request) {
       );
     }
 
+    const cleanEmail = inputEmail.includes("@") ? inputEmail : `${inputEmail}@duacarita.com`;
     const cleanUsername = username ? username.toLowerCase().trim() : inputEmail.split("@")[0];
 
     const existing = await prisma.employee.findFirst({
       where: {
         OR: [
-          { email: inputEmail },
+          { email: cleanEmail },
           { username: cleanUsername },
         ],
       },
@@ -86,7 +112,7 @@ export async function POST(req: Request) {
     const employee = await prisma.employee.create({
       data: {
         name: name.trim(),
-        email: inputEmail.includes("@") ? inputEmail : `${inputEmail}@duacarita.com`,
+        email: cleanEmail,
         username: cleanUsername,
         pinHash: hashedPin,
         pin: null, // Do not store plaintext
@@ -105,6 +131,12 @@ export async function POST(req: Request) {
 
     return NextResponse.json(employee, { status: 201 });
   } catch (error: any) {
+    if (error?.code === "P2002") {
+      return NextResponse.json(
+        { error: "Email atau username sudah terdaftar untuk staf lain" },
+        { status: 409 }
+      );
+    }
     console.error("POST /api/employees error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -112,6 +144,9 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const auth = await requireOwnerOrManager();
+    if ("error" in auth) return auth.error;
+
     const body = await req.json();
     const { id, name, email, username, pin, role, isActive } = body;
 
@@ -138,7 +173,10 @@ export async function PUT(req: Request) {
     const updateData: any = {};
     if (name !== undefined) updateData.name = name.trim();
     if (email !== undefined) {
-      const cleanEmail = email.toLowerCase().trim();
+      const cleanEmail = String(email).toLowerCase().trim();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return NextResponse.json({ error: "Format email tidak valid" }, { status: 400 });
+      }
       const existingEmail = await prisma.employee.findFirst({
         where: { email: cleanEmail, NOT: { id } },
       });
@@ -192,6 +230,12 @@ export async function PUT(req: Request) {
 
     return NextResponse.json(updated);
   } catch (error: any) {
+    if (error?.code === "P2025") {
+      return NextResponse.json({ error: "Data karyawan tidak ditemukan" }, { status: 404 });
+    }
+    if (error?.code === "P2002") {
+      return NextResponse.json({ error: "Email atau username sudah digunakan oleh staf lain" }, { status: 409 });
+    }
     console.error("PUT /api/employees error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

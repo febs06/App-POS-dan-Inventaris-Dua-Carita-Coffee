@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { formatRupiah } from "@/lib/format";
 import {
-  UtensilsCrossed,
-  Layers,
   PlusCircle,
   Pencil,
   Trash2,
@@ -12,13 +10,12 @@ import {
   CheckCircle2,
   XCircle,
   X,
-  TrendingUp,
-  Image as ImageIcon,
   Upload,
   UploadCloud,
   Loader2,
   AlertTriangle,
   Ruler,
+  ChevronDown,
 } from "lucide-react";
 
 interface VariantIngredientItem {
@@ -37,6 +34,8 @@ interface VariantFormItem {
   ingredients: VariantIngredientItem[];
 }
 
+const DARK_OPTION_STYLE = { backgroundColor: "#2B0707", color: "#FBF7F4" };
+
 const DEFAULT_VARIANTS_TEMPLATE: VariantFormItem[] = [
   { packaging: "Cup", size: "Reguler", price: 13000, cost: 6000, stock: 50, isActive: true, ingredients: [] },
   { packaging: "Cup", size: "Large", price: 16000, cost: 8000, stock: 50, isActive: true, ingredients: [] },
@@ -51,10 +50,10 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCatFilter, setSelectedCatFilter] = useState("all");
+  const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
 
   // Raw Materials for Recipe
   const [rawMaterials, setRawMaterials] = useState<any[]>([]);
-  const [autoCalcCost, setAutoCalcCost] = useState(false);
 
   // Active Variant Tab Switcher in Recipe Editor
   const [selectedVariantIdx, setSelectedVariantIdx] = useState<number>(0);
@@ -75,7 +74,13 @@ export default function ProductsPage() {
   const [submittingProd, setSubmittingProd] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  // Kompresi otomatis gambar di browser kasir/admin sebelum dikirim ke server (maksimal 500px, JPEG 80% ~30KB)
+  // Category Modal State
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<any>(null);
+  const [catName, setCatName] = useState("");
+  const [catDescription, setCatDescription] = useState("");
+  const [submittingCat, setSubmittingCat] = useState(false);
+
   const compressImageFile = (file: File, maxWidth = 500, quality = 0.8): Promise<File> => {
     return new Promise((resolve) => {
       const img = new Image();
@@ -124,7 +129,6 @@ export default function ProductsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validasi ukuran awal < 10MB
     if (file.size > 10 * 1024 * 1024) {
       alert("Ukuran gambar maksimal 10MB");
       return;
@@ -132,7 +136,6 @@ export default function ProductsPage() {
 
     setUploadingImage(true);
     try {
-      // Kompresi otomatis ke ~30KB agar hemat bandwidth dan super cepat
       const fileToUpload = await compressImageFile(file, 500, 0.8);
       const formData = new FormData();
       formData.append("file", fileToUpload);
@@ -156,13 +159,6 @@ export default function ProductsPage() {
     }
   };
 
-  // Category Modal State
-  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<any>(null);
-  const [catName, setCatName] = useState("");
-  const [catDescription, setCatDescription] = useState("");
-  const [submittingCat, setSubmittingCat] = useState(false);
-
   useEffect(() => {
     loadData();
   }, []);
@@ -171,8 +167,8 @@ export default function ProductsPage() {
     setLoading(true);
     try {
       const [prodRes, catRes, rawRes] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/categories"),
+        fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/categories", { cache: "no-store" }),
         fetch("/api/raw-materials"),
       ]);
       const [prods, cats, rawData] = await Promise.all([
@@ -199,10 +195,7 @@ export default function ProductsPage() {
         const currentIngs = v.ingredients || [];
         return {
           ...v,
-          ingredients: [
-            ...currentIngs,
-            { rawMaterialId: rawMaterials[0].id, amount: 1 },
-          ],
+          ingredients: [...currentIngs, { rawMaterialId: rawMaterials[0].id, amount: 1 }],
         };
       })
     );
@@ -283,9 +276,7 @@ export default function ProductsPage() {
     setProdUnit("cup");
     setProdImageUrl("");
     setProdIsActive(true);
-    setProdVariants(
-      DEFAULT_VARIANTS_TEMPLATE.map((v) => ({ ...v, ingredients: [] }))
-    );
+    setProdVariants(DEFAULT_VARIANTS_TEMPLATE.map((v) => ({ ...v, ingredients: [] })));
     setSelectedVariantIdx(0);
     setCopySourceIdx(null);
     setIsProductModalOpen(true);
@@ -295,9 +286,9 @@ export default function ProductsPage() {
     setEditingProduct(p);
     setProdName(p.name);
     setProdCategoryId(p.categoryId);
-    setProdPrice(p.price);
-    setProdCost(p.cost);
-    setProdStock(p.stock);
+    setProdPrice(Number.isFinite(Number(p.price)) ? Number(p.price) : 0);
+    setProdCost(Number.isFinite(Number(p.cost)) ? Number(p.cost) : 0);
+    setProdStock(Number.isFinite(Number(p.stock)) ? Number(p.stock) : 0);
     setProdUnit(p.unit);
     setProdImageUrl(p.imageUrl || "");
     setProdIsActive(p.isActive);
@@ -310,9 +301,9 @@ export default function ProductsPage() {
           id: v.id,
           packaging: v.packaging || "Cup",
           size: v.size,
-          price: v.price,
-          cost: v.cost,
-          stock: v.stock,
+          price: Number.isFinite(Number(v.price)) ? Number(v.price) : 0,
+          cost: Number.isFinite(Number(v.cost)) ? Number(v.cost) : 0,
+          stock: Number.isFinite(Number(v.stock)) ? Number(v.stock) : 0,
           isActive: v.isActive,
           ingredients: Array.isArray(v.ingredients)
             ? v.ingredients.map((ing: any) => ({
@@ -323,9 +314,7 @@ export default function ProductsPage() {
         }))
       );
     } else {
-      setProdVariants(
-        DEFAULT_VARIANTS_TEMPLATE.map((v) => ({ ...v, ingredients: [] }))
-      );
+      setProdVariants(DEFAULT_VARIANTS_TEMPLATE.map((v) => ({ ...v, ingredients: [] })));
     }
 
     setIsProductModalOpen(true);
@@ -334,11 +323,11 @@ export default function ProductsPage() {
   const updateVariant = (index: number, field: keyof VariantFormItem, value: any) => {
     setProdVariants((prev) => {
       const updated = prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item));
-      if (index === 0 && field === "price" && (!prodPrice || prodPrice === prev[0].price)) {
-        setProdPrice(Number(value));
+      if (index === 0 && field === "price" && prodPrice === prev[0].price) {
+        setProdPrice(Number.isFinite(Number(value)) ? Number(value) : 0);
       }
-      if (index === 0 && field === "cost" && (!prodCost || prodCost === prev[0].cost)) {
-        setProdCost(Number(value));
+      if (index === 0 && field === "cost" && prodCost === prev[0].cost) {
+        setProdCost(Number.isFinite(Number(value)) ? Number(value) : 0);
       }
       return updated;
     });
@@ -357,11 +346,15 @@ export default function ProductsPage() {
     try {
       const primaryVariant = prodVariants.find((v) => v.isActive) || prodVariants[0];
       const effectivePrice = editingProduct
-        ? (primaryVariant ? primaryVariant.price : prodPrice)
-        : (prodPrice > 0 ? prodPrice : (primaryVariant?.price || 0));
+        ? primaryVariant
+          ? primaryVariant.price
+          : prodPrice
+        : prodPrice;
       const effectiveCost = editingProduct
-        ? (primaryVariant ? primaryVariant.cost : prodCost)
-        : (prodCost > 0 ? prodCost : (primaryVariant?.cost || 0));
+        ? primaryVariant
+          ? primaryVariant.cost
+          : prodCost
+        : prodCost;
 
       const url = "/api/products";
       const method = editingProduct ? "PUT" : "POST";
@@ -379,9 +372,9 @@ export default function ProductsPage() {
           id: v.id,
           packaging: v.packaging,
           size: v.size,
-          price: v.price,
-          cost: v.cost,
-          stock: v.stock,
+          price: Number.isFinite(Number(v.price)) ? Number(v.price) : 0,
+          cost: Number.isFinite(Number(v.cost)) ? Number(v.cost) : 0,
+          stock: Number.isFinite(Number(v.stock)) ? Number(v.stock) : 0,
           isActive: v.isActive,
           ingredients: (v.ingredients || []).filter(
             (ing) => ing.rawMaterialId && Number(ing.amount) > 0
@@ -413,9 +406,15 @@ export default function ProductsPage() {
     if (!confirm("Hapus produk menu ini?")) return;
     try {
       const res = await fetch(`/api/products?id=${id}`, { method: "DELETE" });
-      if (res.ok) loadData();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Gagal menghapus produk.");
+        return;
+      }
+      loadData();
     } catch (err) {
       console.error(err);
+      alert("Terjadi kesalahan jaringan saat menghapus produk.");
     }
   };
 
@@ -468,12 +467,18 @@ export default function ProductsPage() {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm("Hapus kategori ini? Seluruh produk di dalamnya juga akan terhapus.")) return;
+    if (!confirm("Hapus kategori ini?")) return;
     try {
       const res = await fetch(`/api/categories?id=${id}`, { method: "DELETE" });
-      if (res.ok) loadData();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Gagal menghapus kategori.");
+        return;
+      }
+      loadData();
     } catch (err) {
       console.error(err);
+      alert("Terjadi kesalahan jaringan saat menghapus kategori.");
     }
   };
 
@@ -485,665 +490,772 @@ export default function ProductsPage() {
     return matchCat && matchSearch;
   });
 
-  // Calculate margin
+  // Stats
+  const activeProductsCount = products.filter((p) => p.isActive).length;
+
+  // Helper: live HPP for a variant
+  const getVariantLiveHpp = (v: any) =>
+    v.calculatedHpp && v.calculatedHpp > 0 ? v.calculatedHpp : v.cost || 0;
+
+  // Calculate margin preview for New Product modal
   const marginNominal = prodPrice - prodCost;
   const marginPercent = prodPrice > 0 ? Math.round((marginNominal / prodPrice) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-[#181413] dark:text-[#F5F2EE] tracking-tight">Produk & Kategori</h1>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-            Kelola daftar menu makanan, minuman booth, harga jual, HPP/modal, dan kategori
-          </p>
+    <div
+      className="-mx-4 -mt-6 -mb-20 px-4 pt-5 pb-28 sm:-mx-6 sm:px-6 md:-mx-8 md:-mt-7 md:-mb-8 md:px-7 md:pt-6 md:pb-10 min-h-[calc(100vh-56px)] text-[#FBF7F4] space-y-5"
+      style={{
+        background:
+          "radial-gradient(ellipse 90% 70% at 22% 12%, #5E1210 0%, #340908 48%, #210505 100%)",
+      }}
+    >
+      {/* Slim 1-Row Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/15 pb-3.5">
+        <h1 className="font-bold text-lg sm:text-xl text-[#FBF7F4] tracking-tight">
+          Menu &amp; Produk
+        </h1>
+
+        {activeTab === "products" ? (
+          <button
+            type="button"
+            onClick={handleOpenNewProduct}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] active:scale-95 text-[#4C0908] font-bold text-xs transition cursor-pointer whitespace-nowrap w-full sm:w-auto"
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>Tambah Menu</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleOpenNewCategory}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] active:scale-95 text-[#4C0908] font-bold text-xs transition cursor-pointer whitespace-nowrap w-full sm:w-auto"
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>Tambah Kategori</span>
+          </button>
+        )}
+      </div>
+
+      {/* Unified Hairline Stat Strip */}
+      <div className="grid grid-cols-3 py-3 border-b border-white/15 divide-x divide-white/10">
+        <div className="pr-3 min-w-0">
+          <div className="text-[10px] font-semibold text-white/55 uppercase tracking-wider">
+            Total Menu
+          </div>
+          <div className="text-sm sm:text-base font-bold text-[#FBF7F4] mt-0.5 tabular-nums truncate">
+            {products.length}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {activeTab === "products" ? (
-            <button
-              onClick={handleOpenNewProduct}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Tambah Menu Baru
-            </button>
-          ) : (
-            <button
-              onClick={handleOpenNewCategory}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-bold text-xs shadow-sm transition cursor-pointer"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Tambah Kategori
-            </button>
-          )}
+        <div className="px-3 sm:px-4 min-w-0">
+          <div className="text-[10px] font-semibold text-white/55 uppercase tracking-wider">
+            Aktif
+          </div>
+          <div className="text-sm sm:text-base font-bold text-emerald-300 mt-0.5 tabular-nums truncate">
+            {activeProductsCount}
+          </div>
+        </div>
+
+        <div className="pl-3 sm:pl-4 min-w-0">
+          <div className="text-[10px] font-semibold text-white/55 uppercase tracking-wider">
+            Kategori
+          </div>
+          <div className="text-sm sm:text-base font-bold text-[#F5C6C0] mt-0.5 tabular-nums truncate">
+            {categories.length}
+          </div>
         </div>
       </div>
 
-      {/* Tabs Switcher */}
-      <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#F7F5F2] dark:bg-[#221B1A] p-1.5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
-        <button
-          onClick={() => setActiveTab("products")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            activeTab === "products"
-              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
-          }`}
-        >
-          <UtensilsCrossed className="h-3.5 w-3.5" />
-          Daftar Menu ({products.length})
-        </button>
+      {/* Underline Tabs + Inline Filter/Search */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/15 pb-3 md:pb-0">
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("products")}
+            className={`pb-2.5 text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
+              activeTab === "products"
+                ? "border-white text-white font-bold"
+                : "border-transparent text-white/60 hover:text-white font-medium"
+            }`}
+          >
+            Daftar Menu ({products.length})
+          </button>
 
-        <button
-          onClick={() => setActiveTab("categories")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            activeTab === "categories"
-              ? "bg-[#181413] text-white dark:bg-[#5C110F] shadow-xs"
-              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          Kategori Menu ({categories.length})
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab("categories")}
+            className={`pb-2.5 text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
+              activeTab === "categories"
+                ? "border-white text-white font-bold"
+                : "border-transparent text-white/60 hover:text-white font-medium"
+            }`}
+          >
+            Kategori Menu ({categories.length})
+          </button>
+        </div>
 
-      {/* Tab 1: Products */}
-      {activeTab === "products" && (
-        <div className="space-y-4">
-          {/* Filter Bar */}
-          <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] p-3.5 flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-bold text-stone-700 dark:text-stone-300">Filter Kategori:</span>
-              <select
-                value={selectedCatFilter}
-                onChange={(e) => setSelectedCatFilter(e.target.value)}
-                className="text-xs font-bold bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.08] dark:border-white/[0.1] rounded-full px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-              >
-                <option value="all">Semua Kategori</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {activeTab === "products" && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 md:pb-2">
+            <select
+              value={selectedCatFilter}
+              onChange={(e) => setSelectedCatFilter(e.target.value)}
+              className="text-xs font-semibold bg-white/[0.08] text-[#FBF7F4] border border-white/20 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-white/25 cursor-pointer"
+            >
+              <option value="all" style={DARK_OPTION_STYLE}>
+                Semua Kategori
+              </option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id} style={DARK_OPTION_STYLE}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
+            <div className="relative w-full sm:w-56">
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-white/45" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama menu..."
-                className="w-full text-xs pl-9 pr-4 py-2 rounded-full bg-white dark:bg-[#191414] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                className="w-full text-xs pl-9 pr-3 py-1.5 rounded-lg bg-white/[0.06] text-[#FBF7F4] placeholder:text-white/45 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/35"
               />
             </div>
           </div>
+        )}
+      </div>
 
-          {/* Product Table */}
-          <div className="bg-white dark:bg-[#191414] rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-600 dark:text-stone-300 font-bold border-b border-black/[0.07] dark:border-white/[0.08]">
-                  <tr>
-                    <th className="py-3.5 px-4 font-black">Menu & Foto</th>
-                    <th className="py-3.5 px-3 font-black">Kategori</th>
-                    <th className="py-3.5 px-3 font-black">Harga Jual</th>
-                    <th className="py-3.5 px-3 font-black">Modal (HPP)</th>
-                    <th className="py-3.5 px-3 font-black">Margin Laba</th>
-                    <th className="py-3.5 px-3 font-black">Stok Jadi</th>
-                    <th className="py-3.5 px-3 font-black">Bahan Baku & Kesiapan</th>
-                    <th className="py-3.5 px-3 font-black">Status</th>
-                    <th className="py-3.5 px-4 text-right font-black">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06] bg-white dark:bg-[#191414]">
-                  {filteredProducts.map((p) => {
-                    const profit = p.price - p.cost;
-                    const margin = p.price > 0 ? Math.round((profit / p.price) * 100) : 0;
+      {/* Tab 1: Products Compact Per-Row List */}
+      {activeTab === "products" && (
+        <>
+          {loading ? (
+            <div className="py-12 text-center text-xs text-white/65">
+              Memuat daftar menu produk...
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="py-12 px-4 text-center text-xs text-white/65 bg-[#1C0505]/50 rounded-xl border border-dashed border-white/20">
+              Tidak ada menu produk yang sesuai dengan filter.
+            </div>
+          ) : (
+            <div className="bg-[#1C0505]/65 backdrop-blur-sm border border-white/15 rounded-xl divide-y divide-white/10 overflow-hidden">
+              {filteredProducts.map((p) => {
+                const variants: any[] = Array.isArray(p.variants) ? p.variants : [];
+                const activeVars = variants.filter((v) => v.isActive);
+                const isExpanded = expandedProductId === p.id;
 
-                    return (
-                      <tr key={p.id} className="hover:bg-[#F7F5F2]/70 dark:hover:bg-white/[0.03] transition">
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-3">
-                            {p.imageUrl ? (
-                              <img
-                                src={p.imageUrl}
-                                alt={p.name}
-                                className="h-10 w-10 rounded-xl object-cover bg-stone-100 dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08]"
-                              />
-                            ) : (
-                              <div className="h-10 w-10 rounded-xl bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] font-black flex items-center justify-center text-xs border border-[#5C110F]/15">
-                                {p.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <div className="font-black text-sm text-[#181413] dark:text-[#F5F2EE]">{p.name}</div>
-                              <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">Satuan: {p.unit}</div>
+                // Price range from active variants
+                const prices =
+                  activeVars.length > 0 ? activeVars.map((v) => Number(v.price) || 0) : [Number(p.price) || 0];
+                const minPrice = Math.min(...prices);
+                const maxPrice = Math.max(...prices);
+                const priceRangeLabel =
+                  minPrice === maxPrice
+                    ? formatRupiah(minPrice)
+                    : `${formatRupiah(minPrice)} – ${formatRupiah(maxPrice)}`;
+
+                // Readiness badge
+                const hasVariantRecipes = activeVars.some(
+                  (v) => v.ingredients && v.ingredients.length > 0
+                );
+                let readinessLabel = "Siap";
+                let readinessCls = "bg-emerald-500/20 text-emerald-200 border-emerald-400/30";
+                if (hasVariantRecipes) {
+                  const readyCount = activeVars.filter(
+                    (v) => v.isAvailableByIngredients !== false && (v.maxProducible ?? 0) > 0
+                  ).length;
+                  if (readyCount === 0) {
+                    readinessLabel = "Habis";
+                    readinessCls = "bg-rose-500/20 text-rose-200 border-rose-400/30";
+                  } else if (readyCount < activeVars.length) {
+                    readinessLabel = `Menipis (${readyCount}/${activeVars.length})`;
+                    readinessCls = "bg-amber-500/20 text-amber-200 border-amber-400/30";
+                  }
+                } else if (p.stock <= 0) {
+                  readinessLabel = "Habis";
+                  readinessCls = "bg-rose-500/20 text-rose-200 border-rose-400/30";
+                } else if (p.stock <= 10) {
+                  readinessLabel = "Menipis";
+                  readinessCls = "bg-amber-500/20 text-amber-200 border-amber-400/30";
+                }
+
+                return (
+                  <div key={p.id} className="hover:bg-white/[0.02] transition">
+                    {/* Compact Row: 1-line md+, 2-line mobile */}
+                    <div className="px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
+                      {/* Top/Left: Thumbnail + Name + Category */}
+                      <div className="flex items-center justify-between gap-2.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {p.imageUrl ? (
+                            <img
+                              src={p.imageUrl}
+                              alt={p.name}
+                              className="h-10 w-10 md:h-11 md:w-11 rounded-lg object-cover bg-black/30 border border-white/15 shrink-0"
+                            />
+                          ) : (
+                            <div className="h-10 w-10 md:h-11 md:w-11 rounded-lg bg-white/[0.08] text-[#F5C6C0] font-bold flex items-center justify-center text-xs border border-white/15 shrink-0">
+                              {p.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <div className="font-bold text-xs md:text-sm text-[#FBF7F4] truncate">
+                              {p.name}
+                            </div>
+                            <div className="text-[11px] text-white/55 truncate">
+                              {p.category?.name || "Tanpa Kategori"} &bull;{" "}
+                              <span className="tabular-nums">
+                                {activeVars.length > 0 ? `${activeVars.length} varian` : p.unit}
+                              </span>
                             </div>
                           </div>
-                        </td>
+                        </div>
 
-                        <td className="py-3.5 px-3 text-stone-700 dark:text-stone-300 font-bold">
-                          {p.category?.name}
-                        </td>
-
-                        <td className="py-3.5 px-3">
-                          <div className="font-black text-sm text-[#5C110F] dark:text-[#F09A97] tabular-nums">{formatRupiah(p.price)}</div>
-                          {p.variants && p.variants.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1 max-w-[210px]">
-                              {p.variants
-                                .filter((v: any) => v.isActive)
-                                .map((v: any) => (
-                                  <span
-                                    key={v.id || `${v.packaging}-${v.size}`}
-                                    className="inline-flex items-center text-[11px] font-bold bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/20 text-[#5C110F] dark:text-[#F5D0CE] border border-[#5C110F]/15 px-2 py-0.5 rounded-md tabular-nums"
-                                    title={`${v.packaging} ${v.size}: Jual ${formatRupiah(v.price)} | Modal ${formatRupiah(v.cost)}`}
-                                  >
-                                    <span className="font-black text-[#181413] dark:text-white mr-1">{v.size}</span>
-                                    <span className="text-[#5C110F] dark:text-[#F09A97] font-bold">{formatRupiah(v.price)}</span>
-                                  </span>
-                                ))}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3.5 px-3">
-                          <div className="font-black text-sm text-[#181413] dark:text-[#F5F2EE] tabular-nums">{formatRupiah(p.cost)}</div>
-                          {p.variants && p.variants.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1 max-w-[210px]">
-                              {p.variants
-                                .filter((v: any) => v.isActive)
-                                .map((v: any) => (
-                                  <span
-                                    key={v.id || `${v.packaging}-${v.size}`}
-                                    className="inline-flex items-center text-[11px] font-bold bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-700 dark:text-stone-300 border border-black/[0.07] dark:border-white/[0.08] px-2 py-0.5 rounded-md tabular-nums"
-                                    title={`${v.packaging} ${v.size}: Modal ${formatRupiah(v.cost)} (Hitung: ${formatRupiah(v.calculatedHpp ?? v.cost)})`}
-                                  >
-                                    <span className="font-black text-[#181413] dark:text-[#F5F2EE] mr-1">{v.size}:</span>
-                                    <span className="text-stone-600 dark:text-stone-300 font-bold">{formatRupiah(v.cost)}</span>
-                                  </span>
-                                ))}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3.5 px-3">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-black text-sm text-emerald-700 dark:text-emerald-400 tabular-nums">
-                              {formatRupiah(profit)}
-                            </span>
-                            <span className="text-[11px] text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md font-black tabular-nums">
-                              +{margin}%
-                            </span>
-                          </div>
-                          {p.variants && p.variants.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1 max-w-[260px]">
-                              {p.variants
-                                .filter((v: any) => v.isActive)
-                                .map((v: any) => {
-                                  const varProfit = v.price - v.cost;
-                                  const varMargin = v.price > 0 ? Math.round((varProfit / v.price) * 100) : 0;
-                                  return (
-                                    <span
-                                      key={v.id || `${v.packaging}-${v.size}`}
-                                      className="inline-flex items-center text-[11px] font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-md tabular-nums"
-                                      title={`${v.packaging} ${v.size}: Margin ${formatRupiah(varProfit)} (${varMargin}%)`}
-                                    >
-                                      <span className="font-black mr-1">{v.size}:</span>
-                                      <span className="font-bold">
-                                        {formatRupiah(varProfit)} ({varMargin}%)
-                                      </span>
-                                    </span>
-                                  );
-                                })}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3.5 px-3">
-                          <span
-                            className={`font-black text-xs px-2.5 py-1 rounded-lg border tabular-nums ${
-                              p.stock <= 0
-                                ? "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20"
-                                : p.stock <= 10
-                                ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25"
-                                : "bg-[#F7F5F2] dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border-black/[0.07] dark:border-white/[0.08]"
-                            }`}
-                          >
-                            {p.stock} {p.unit}
-                          </span>
-                        </td>
-
-                        {/* Status Bahan Baku & Kesiapan per Varian */}
-                        <td className="py-3.5 px-3">
-                          {(() => {
-                            const variants = p.variants || [];
-                            const activeVariants = variants.filter((v: any) => v.isActive);
-                            const hasVariantRecipes = activeVariants.some(
-                              (v: any) => v.ingredients && v.ingredients.length > 0
-                            );
-
-                            if (!hasVariantRecipes) {
-                              return (
-                                <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold italic">
-                                  Stok Siap Jual
-                                </span>
-                              );
-                            }
-
-                            const availableVariants = activeVariants.filter(
-                              (v: any) =>
-                                v.isAvailableByIngredients !== false &&
-                                (v.maxProducible === null || v.maxProducible === undefined || v.maxProducible > 0)
-                            );
-                            const isAllReady = activeVariants.length > 0 && availableVariants.length === activeVariants.length;
-                            const isPartial = activeVariants.length > 0 && availableVariants.length > 0 && availableVariants.length < activeVariants.length;
-
-                            return (
-                              <div className="space-y-1 max-w-[210px]">
-                                {isAllReady ? (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                                    <CheckCircle2 className="h-3 w-3" />
-                                    Semua Varian Siap
-                                  </span>
-                                ) : isPartial ? (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2.5 py-0.5 rounded-full tabular-nums">
-                                    <AlertTriangle className="h-3 w-3" />
-                                    Sebagian Habis ({availableVariants.length}/{activeVariants.length})
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/25 px-2.5 py-0.5 rounded-full">
-                                    <AlertTriangle className="h-3 w-3" />
-                                    Bahan Habis
-                                  </span>
-                                )}
-
-                                {/* Per-variant readiness badges */}
-                                <div className="flex flex-wrap gap-1 mt-0.5">
-                                  {activeVariants.map((v: any) => {
-                                    const isVarReady =
-                                      v.isAvailableByIngredients !== false &&
-                                      (v.maxProducible === null || v.maxProducible === undefined || v.maxProducible > 0);
-                                    return (
-                                      <span
-                                        key={v.id || `${v.packaging}-${v.size}`}
-                                        className={`text-[11px] px-2 py-0.5 rounded-md font-bold border tabular-nums ${
-                                          isVarReady
-                                            ? "bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-700 dark:text-stone-300 border-black/[0.07] dark:border-white/[0.08]"
-                                            : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20 font-black"
-                                        }`}
-                                        title={
-                                          isVarReady
-                                            ? `${v.size}: Siap s.d. ${v.maxProducible ?? "∞"} porsi`
-                                            : `${v.size}: Bahan kurang (${(v.missingIngredients || []).join(", ")})`
-                                        }
-                                      >
-                                        {v.size}: {isVarReady ? `${v.maxProducible ?? "∞"}` : "Habis"}
-                                      </span>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })()}
-                        </td>
-
-                        <td className="py-3.5 px-3">
+                        {/* Mobile active status badge */}
+                        <div className="md:hidden shrink-0">
                           {p.isActive ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Aktif
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 whitespace-nowrap">
+                              Aktif
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 dark:text-stone-400 bg-stone-500/10 border border-stone-500/20 px-2.5 py-1 rounded-full">
-                              <XCircle className="h-3.5 w-3.5" /> Nonaktif
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/10 text-white/60 border border-white/15 whitespace-nowrap">
+                              Nonaktif
                             </span>
                           )}
-                        </td>
+                        </div>
+                      </div>
 
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => handleOpenEditProduct(p)}
-                              className="p-1.5 rounded-lg text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
-                              title="Edit Menu"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteProduct(p.id)}
-                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 transition cursor-pointer"
-                              title="Hapus Menu"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                      {/* Desktop Middle */}
+                      <div className="hidden md:flex items-center gap-3 shrink-0 text-xs">
+                        <span className="font-bold text-[#FFFFFF] tabular-nums whitespace-nowrap">
+                          {priceRangeLabel}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border whitespace-nowrap ${readinessCls}`}
+                        >
+                          {readinessLabel}
+                        </span>
+                        {p.isActive ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 whitespace-nowrap">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" /> Aktif
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/10 text-white/60 border border-white/15 whitespace-nowrap">
+                            <XCircle className="h-3 w-3 shrink-0" /> Nonaktif
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Bottom (mobile) / Right (desktop) */}
+                      <div className="flex items-center justify-between md:justify-end gap-2 shrink-0">
+                        <div className="md:hidden flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-bold text-[#FFFFFF] tabular-nums truncate">
+                            {priceRangeLabel}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${readinessCls}`}
+                          >
+                            {readinessLabel}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedProductId(isExpanded ? null : p.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                              isExpanded
+                                ? "bg-white/20 text-white"
+                                : "bg-white/[0.08] hover:bg-white/[0.15] text-white/85"
+                            }`}
+                            aria-expanded={isExpanded}
+                          >
+                            <span>Detail</span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 transition-transform ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditProduct(p)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-white/90 text-xs font-semibold transition cursor-pointer whitespace-nowrap"
+                            title="Edit Menu"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-white/75" />
+                            <span className="hidden sm:inline">Edit</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(p.id)}
+                            className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-rose-500/20 text-white/75 hover:text-rose-200 transition cursor-pointer"
+                            title="Hapus Menu"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Expandable Detail Panel: Variant Breakdown */}
+                    {isExpanded && (
+                      <div className="bg-black/25 border-t border-white/10 px-4 py-3 space-y-2">
+                        {variants.length === 0 ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
+                            <div>
+                              Harga: <strong className="text-white tabular-nums">{formatRupiah(p.price)}</strong>{" "}
+                              &bull; Modal: <strong className="tabular-nums">{formatRupiah(p.cost)}</strong>{" "}
+                              &bull; Margin:{" "}
+                              <strong className="text-emerald-300 tabular-nums">
+                                {formatRupiah(p.price - p.cost)} (
+                                {p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0}%)
+                              </strong>
+                            </div>
+                            <span className="text-[11px] text-white/60 tabular-nums">
+                              Stok: {p.stock} {p.unit}
+                            </span>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        ) : (
+                          <div className="divide-y divide-white/10">
+                            {variants.map((v: any) => {
+                              const liveHpp = getVariantLiveHpp(v);
+                              const hasLiveDiff =
+                                v.calculatedHpp > 0 && Math.abs(v.calculatedHpp - (v.cost || 0)) >= 1;
+                              const varProfit = (v.price || 0) - liveHpp;
+                              const varMargin =
+                                v.price > 0 ? Math.round((varProfit / v.price) * 100) : 0;
+                              const isVarReady =
+                                v.isAvailableByIngredients !== false && (v.maxProducible ?? 0) > 0;
+
+                              return (
+                                <div
+                                  key={v.id || `${v.packaging}-${v.size}`}
+                                  className={`py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 text-xs ${
+                                    v.isActive ? "" : "opacity-50"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className="font-bold text-[#FBF7F4] whitespace-nowrap">
+                                      {v.packaging} {v.size}
+                                    </span>
+                                    <span
+                                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border whitespace-nowrap ${
+                                        !v.isActive
+                                          ? "bg-white/10 text-white/60 border-white/15"
+                                          : isVarReady
+                                          ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/30"
+                                          : "bg-rose-500/20 text-rose-200 border-rose-400/30"
+                                      }`}
+                                    >
+                                      {!v.isActive
+                                        ? "Nonaktif"
+                                        : isVarReady
+                                        ? `${v.maxProducible ?? 0} porsi`
+                                        : "Habis"}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tabular-nums">
+                                    <span className="text-white/80">
+                                      Harga:{" "}
+                                      <strong className="text-[#FFFFFF]">
+                                        {formatRupiah(v.price || 0)}
+                                      </strong>
+                                    </span>
+                                    <span
+                                      className="text-white/70"
+                                      title={
+                                        hasLiveDiff
+                                          ? `HPP Live dari resep: ${formatRupiah(v.calculatedHpp)} (Modal tersimpan: ${formatRupiah(v.cost || 0)})`
+                                          : undefined
+                                      }
+                                    >
+                                      HPP:{" "}
+                                      <strong className="text-[#F5C6C0]">
+                                        {formatRupiah(liveHpp)}
+                                      </strong>
+                                      {hasLiveDiff && (
+                                        <span className="ml-1 text-[10px] text-amber-300">*</span>
+                                      )}
+                                    </span>
+                                    <span
+                                      className={
+                                        varProfit < 0 ? "text-rose-300 font-semibold" : "text-emerald-300 font-semibold"
+                                      }
+                                    >
+                                      Margin: {formatRupiah(varProfit)} ({varMargin}%)
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        </div>
+          )}
+        </>
       )}
 
       {/* Tab 2: Categories */}
       {activeTab === "categories" && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {categories.map((c) => (
-            <div
-              key={c.id}
-              className="p-5 rounded-[20px] bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] flex flex-col justify-between hover:shadow-md transition"
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">{c.name}</h3>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handleOpenEditCategory(c)}
-                      className="p-1.5 text-stone-400 hover:text-[#181413] dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteCategory(c.id)}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+        <>
+          {categories.length === 0 ? (
+            <div className="py-12 px-4 text-center text-xs text-white/65 bg-[#1C0505]/50 rounded-xl border border-dashed border-white/20">
+              Belum ada kategori terdaftar.
+            </div>
+          ) : (
+            <div className="bg-[#1C0505]/65 backdrop-blur-sm border border-white/15 rounded-xl divide-y divide-white/10 overflow-hidden">
+              {categories.map((c) => (
+                <div
+                  key={c.id}
+                  className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#FBF7F4] truncate">{c.name}</div>
+                    <div className="text-xs text-white/55 truncate mt-0.5">
+                      {c.description || "Tidak ada deskripsi"}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-xs font-semibold text-[#F5C6C0] tabular-nums whitespace-nowrap">
+                      {c._count?.products || 0} menu
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditCategory(c)}
+                        className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-white/85 transition cursor-pointer"
+                        title="Edit Kategori"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(c.id)}
+                        className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-rose-500/20 text-white/75 hover:text-rose-200 transition cursor-pointer"
+                        title="Hapus Kategori"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  {c.description || "Tidak ada deskripsi"}
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] text-xs font-semibold text-stone-500 dark:text-stone-400 flex justify-between">
-                <span>Total Menu Terdaftar:</span>
-                <span className="font-black text-[#181413] dark:text-[#F5F2EE] tabular-nums">{c._count?.products || 0} menu</span>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
-      {/* Modal: Tambah / Edit Produk */}
+      {/* Modal: Tambah / Edit Produk (Oxblood #3f0e0b with sticky header & footer) */}
       {isProductModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-lg w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
-              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-[#3f0e0b] text-[#FBF7F4] rounded-xl max-w-xl w-full shadow-[0_30px_80px_rgba(0,0,0,0.6)] border border-white/15 max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Sticky Header */}
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/15 bg-black/20 shrink-0">
+              <h3 className="font-bold text-base text-[#FBF7F4]">
                 {editingProduct ? "Edit Menu Produk" : "Tambah Menu Produk Baru"}
               </h3>
               <button
+                type="button"
                 onClick={() => setIsProductModalOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
+                className="p-1.5 rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitProduct} className="space-y-3.5">
-              <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nama Produk / Menu *</label>
-                <input
-                  type="text"
-                  required
-                  value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
-                  placeholder="Contoh: Matcha Oat Latte"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
+            <form onSubmit={handleSubmitProduct} className="flex flex-col flex-1 min-h-0">
+              {/* Scrollable Body */}
+              <div className="p-5 overflow-y-auto flex-1 space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Kategori *</label>
-                  <select
+                  <label className="text-xs font-semibold text-white/80 block mb-1">
+                    Nama Produk / Menu *
+                  </label>
+                  <input
+                    type="text"
                     required
-                    value={prodCategoryId}
-                    onChange={(e) => setProdCategoryId(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    value={prodName}
+                    onChange={(e) => setProdName(e.target.value)}
+                    placeholder="Contoh: Matcha Oat Latte"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/35"
+                  />
                 </div>
 
-                <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Satuan Takaran *</label>
-                  <select
-                    value={prodUnit}
-                    onChange={(e) => setProdUnit(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                  >
-                    <option value="cup">Cup</option>
-                    <option value="pcs">Pcs</option>
-                    <option value="porsi">Porsi</option>
-                    <option value="box">Box</option>
-                    <option value="botol">Botol</option>
-                  </select>
-                </div>
-              </div>
-
-              {!editingProduct && (
-                <>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Harga Jual (Rp) *</label>
-                      <input
-                        type="number"
-                        required
-                        min="0"
-                        value={prodPrice || ""}
-                        onChange={(e) => setProdPrice(Number(e.target.value))}
-                        className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Modal / HPP (Rp)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        value={prodCost || ""}
-                        onChange={(e) => setProdCost(parseFloat(e.target.value) || 0)}
-                        className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Profit preview card */}
-                  <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 flex items-center justify-between text-xs">
-                    <div className="text-emerald-800 dark:text-emerald-300 tabular-nums">
-                      <span className="font-bold">Estimasi Keuntungan Standar: </span>
-                      {formatRupiah(marginNominal)} / {prodUnit}
-                    </div>
-                    <div className="font-black text-emerald-700 dark:text-emerald-300 bg-white dark:bg-[#191414] px-2 py-0.5 rounded-md border border-emerald-500/25 tabular-nums">
-                      Margin: {marginPercent}%
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Varian Ukuran & Kemasan */}
-              <div className="p-3.5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <div className="text-xs font-bold text-[#181413] dark:text-[#F5F2EE] flex items-center gap-1.5">
-                      <Ruler className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#F09A97]" />
-                      <span>Pilihan Kemasan & Ukuran</span>
-                      <span className="text-[10px] bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] px-2 py-0.5 rounded-full font-bold tabular-nums">
-                        {prodVariants.filter((v) => v.isActive).length} Ukuran Aktif
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                      Pilihan ukuran ini yang akan muncul di modal saat kasir memilih menu di POS.
-                    </p>
+                    <label className="text-xs font-semibold text-white/80 block mb-1">
+                      Kategori *
+                    </label>
+                    <select
+                      required
+                      value={prodCategoryId}
+                      onChange={(e) => setProdCategoryId(e.target.value)}
+                      className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/35"
+                    >
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id} style={DARK_OPTION_STYLE}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/80 block mb-1">
+                      Satuan Takaran *
+                    </label>
+                    <select
+                      value={prodUnit}
+                      onChange={(e) => setProdUnit(e.target.value)}
+                      className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/35"
+                    >
+                      <option value="cup" style={DARK_OPTION_STYLE}>Cup</option>
+                      <option value="pcs" style={DARK_OPTION_STYLE}>Pcs</option>
+                      <option value="porsi" style={DARK_OPTION_STYLE}>Porsi</option>
+                      <option value="box" style={DARK_OPTION_STYLE}>Box</option>
+                      <option value="botol" style={DARK_OPTION_STYLE}>Botol</option>
+                    </select>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  {prodVariants.map((v, idx) => (
-                    <div
-                      key={idx}
-                      className={`p-2.5 rounded-xl border transition ${
-                        v.isActive
-                          ? "bg-white dark:bg-[#191414] border-[#5C110F]/25 shadow-2xs"
-                          : "bg-black/[0.03] dark:bg-white/[0.02] border-black/[0.06] dark:border-white/[0.06] opacity-60"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label className="flex items-center gap-2 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={v.isActive}
-                            onChange={() => toggleVariantActive(idx)}
-                            className="rounded accent-[#5C110F] focus:ring-[#5C110F]/20 h-4 w-4"
-                          />
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-black text-[#181413] dark:text-[#F5F2EE]">
-                              {v.packaging}
-                            </span>
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#5C110F]/10 dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F09A97] border border-[#5C110F]/15">
-                              {v.size}
-                            </span>
-                          </div>
+                {!editingProduct && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-xs font-semibold text-white/80 block mb-1">
+                          Harga Jual (Rp) *
                         </label>
-
-                        {v.isActive && v.price > 0 && (
-                          <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                            Margin: {formatRupiah(v.price - v.cost)} ({Math.round(((v.price - v.cost) / v.price) * 100)}%)
-                          </div>
-                        )}
+                        <input
+                          type="number"
+                          required
+                          min="0"
+                          value={Number.isFinite(prodPrice) ? prodPrice : ""}
+                          onChange={(e) =>
+                            setProdPrice(e.target.value === "" ? 0 : Number(e.target.value))
+                          }
+                          className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/35"
+                        />
                       </div>
 
-                      {v.isActive && (
-                        <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06]">
-                          <div>
-                            <label className="text-[10px] font-bold text-stone-600 dark:text-stone-400 block mb-0.5">
-                              Harga Jual (Rp)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={v.price || ""}
-                              onChange={(e) => updateVariant(idx, "price", Number(e.target.value))}
-                              placeholder="15000"
-                              className="w-full text-xs font-bold p-1.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-stone-600 dark:text-stone-400 block mb-0.5">
-                              Modal / HPP (Rp)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={v.cost || ""}
-                              onChange={(e) => updateVariant(idx, "cost", Number(e.target.value))}
-                              placeholder="7000"
-                              className="w-full text-xs p-1.5 rounded-lg border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                            />
-                          </div>
-                        </div>
-                      )}
+                      <div>
+                        <label className="text-xs font-semibold text-white/80 block mb-1">
+                          Modal / HPP (Rp)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={Number.isFinite(prodCost) ? prodCost : ""}
+                          onChange={(e) =>
+                            setProdCost(e.target.value === "" ? 0 : parseFloat(e.target.value) || 0)
+                          }
+                          className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/35"
+                        />
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
 
-              {/* Komposisi & Resep Bahan Baku per Varian (Strict Variant BOM) */}
-              <div className="p-3.5 rounded-[20px] bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <div className="p-3 bg-emerald-500/15 rounded-lg border border-emerald-400/25 flex items-center justify-between gap-2 text-xs">
+                      <div className="text-emerald-200 tabular-nums">
+                        <span className="font-semibold">Estimasi Margin: </span>
+                        {formatRupiah(marginNominal)} / {prodUnit}
+                      </div>
+                      <div className="font-bold text-emerald-100 bg-black/20 px-2 py-0.5 rounded-md border border-emerald-400/25 tabular-nums whitespace-nowrap">
+                        {marginPercent}%
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Varian Ukuran & Kemasan */}
+                <div className="p-3.5 rounded-xl bg-black/20 border border-white/15 space-y-2.5">
                   <div>
-                    <label className="text-xs font-bold text-[#181413] dark:text-[#F5F2EE] block">
-                      Komposisi & Resep Bahan Baku per Varian (BOM)
-                    </label>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      Setiap varian ukuran & kemasan memiliki resep bahan baku serta wadah kemasan fisiknya masing-masing.
+                    <div className="text-xs font-bold text-[#FBF7F4] flex flex-wrap items-center gap-1.5">
+                      <Ruler className="h-3.5 w-3.5 text-[#F5C6C0]" />
+                      <span>Pilihan Kemasan &amp; Ukuran</span>
+                      <span className="text-[10px] bg-white/15 text-white px-2 py-0.5 rounded-md font-semibold tabular-nums">
+                        {prodVariants.filter((v) => v.isActive).length} Aktif
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-white/55 mt-0.5">
+                      Pilihan ukuran ini yang muncul di modal saat kasir memilih menu di POS.
                     </p>
                   </div>
-                </div>
 
-                {/* Interactive Variant Tab Switcher */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                  {prodVariants.map((v, idx) => {
-                    const isSelected = selectedVariantIdx === idx;
-                    const vHpp = calculateVariantHpp(v);
-                    const ingCount = (v.ingredients || []).length;
-
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          setSelectedVariantIdx(idx);
-                          setCopySourceIdx(null);
-                        }}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition flex items-center gap-1.5 border cursor-pointer ${
-                          isSelected
-                            ? "bg-[#181413] dark:bg-[#5C110F] text-white border-[#181413] dark:border-[#5C110F] shadow-xs"
-                            : v.isActive
-                            ? "bg-white dark:bg-[#191414] text-stone-700 dark:text-stone-300 border-black/[0.08] dark:border-white/[0.1] hover:border-[#5C110F]/40"
-                            : "bg-black/[0.03] dark:bg-white/[0.03] text-stone-400 border-black/[0.06] dark:border-white/[0.06] opacity-60"
+                  <div className="space-y-2">
+                    {prodVariants.map((v, idx) => (
+                      <div
+                        key={v.id || `${v.packaging}-${v.size}-${idx}`}
+                        className={`p-2.5 rounded-lg border transition ${
+                          v.isActive
+                            ? "bg-white/[0.06] border-white/25"
+                            : "bg-black/20 border-white/10 opacity-60"
                         }`}
                       >
-                        <span>{v.packaging} {v.size}</span>
-                        <span
-                          className={`text-[11px] px-2 py-0.5 rounded-full font-bold tabular-nums ${
-                            isSelected
-                              ? "bg-white/20 text-white"
-                              : "bg-[#F7F5F2] dark:bg-[#221B1A] text-stone-600 dark:text-stone-300"
-                          }`}
-                        >
-                          {ingCount} bahan
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Selected Variant Recipe Content */}
-                {(() => {
-                  const currentVariant = prodVariants[selectedVariantIdx] || prodVariants[0];
-                  if (!currentVariant) return null;
-                  const currentHpp = calculateVariantHpp(currentVariant);
-                  const isCostSynced = currentVariant.cost === Math.round(currentHpp * 100) / 100;
-                  const otherVariantsWithRecipes = prodVariants
-                    .map((v, i) => ({ v, i }))
-                    .filter(({ i, v }) => i !== selectedVariantIdx && (v.ingredients || []).length > 0);
-
-                  return (
-                    <div className="p-3.5 bg-white dark:bg-[#191414] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] space-y-3">
-                      {/* Variant Sub-header & Action Buttons */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-[#181413] dark:text-[#F5F2EE]">
-                            Resep: {currentVariant.packaging} {currentVariant.size}
-                          </span>
-                          {currentVariant.isActive ? (
-                            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                              Aktif
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={v.isActive}
+                              onChange={() => toggleVariantActive(idx)}
+                              className="rounded accent-white h-4 w-4"
+                            />
+                            <span className="text-xs font-bold text-[#FBF7F4]">
+                              {v.packaging} {v.size}
                             </span>
-                          ) : (
-                            <span className="text-[11px] font-semibold text-stone-400 bg-stone-500/10 px-2.5 py-0.5 rounded-full">
-                              Nonaktif
-                            </span>
+                          </label>
+
+                          {v.isActive && v.price > 0 && (
+                            <div
+                              className={`text-[11px] font-semibold tabular-nums ${
+                                v.cost > v.price ? "text-rose-300" : "text-emerald-300"
+                              }`}
+                            >
+                              Margin: {formatRupiah(v.price - v.cost)} (
+                              {Math.round(((v.price - v.cost) / v.price) * 100)}%)
+                            </div>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          {/* Salin Resep dari Varian Lain Helper */}
-                          {otherVariantsWithRecipes.length > 0 && (
-                            <div className="flex items-center gap-1">
+                        {v.isActive && (
+                          <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-white/10">
+                            <div>
+                              <label className="text-[10px] font-semibold text-white/60 block mb-0.5">
+                                Harga Jual (Rp)
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={Number.isFinite(v.price) ? v.price : ""}
+                                onChange={(e) =>
+                                  updateVariant(
+                                    idx,
+                                    "price",
+                                    e.target.value === "" ? 0 : Number(e.target.value)
+                                  )
+                                }
+                                placeholder="15000"
+                                className="w-full text-xs font-bold p-1.5 rounded-lg border border-white/15 bg-white/[0.08] text-[#FBF7F4] tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-semibold text-white/60 block mb-0.5">
+                                Modal / HPP (Rp)
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={Number.isFinite(v.cost) ? v.cost : ""}
+                                onChange={(e) =>
+                                  updateVariant(
+                                    idx,
+                                    "cost",
+                                    e.target.value === "" ? 0 : parseFloat(e.target.value) || 0
+                                  )
+                                }
+                                placeholder="7000"
+                                className="w-full text-xs p-1.5 rounded-lg border border-white/15 bg-white/[0.08] text-[#FBF7F4] tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Komposisi & Resep Bahan Baku per Varian (BOM) */}
+                <div className="p-3.5 rounded-xl bg-black/20 border border-white/15 space-y-3">
+                  <div>
+                    <label className="text-xs font-bold text-[#FBF7F4] block">
+                      Komposisi &amp; Resep Bahan Baku per Varian (BOM)
+                    </label>
+                    <p className="text-[11px] text-white/55">
+                      Setiap varian ukuran &amp; kemasan memiliki resep dan wadah fisiknya masing-masing.
+                    </p>
+                  </div>
+
+                  {/* Variant Tab Switcher */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                    {prodVariants.map((v, idx) => {
+                      const isSelected = selectedVariantIdx === idx;
+                      const ingCount = (v.ingredients || []).length;
+
+                      return (
+                        <button
+                          key={v.id || `${v.packaging}-${v.size}-tab-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedVariantIdx(idx);
+                            setCopySourceIdx(null);
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition flex items-center gap-1.5 border cursor-pointer whitespace-nowrap ${
+                            isSelected
+                              ? "bg-white text-[#4C0908] font-bold border-white"
+                              : v.isActive
+                              ? "bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/[0.12]"
+                              : "bg-black/20 text-white/40 border-white/10 opacity-60"
+                          }`}
+                        >
+                          <span>
+                            {v.packaging} {v.size}
+                          </span>
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold tabular-nums ${
+                              isSelected
+                                ? "bg-[#4C0908]/10 text-[#4C0908]"
+                                : "bg-white/10 text-white/75"
+                            }`}
+                          >
+                            {ingCount}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Variant Recipe Content */}
+                  {(() => {
+                    const currentVariant = prodVariants[selectedVariantIdx] || prodVariants[0];
+                    if (!currentVariant) return null;
+                    const currentHpp = calculateVariantHpp(currentVariant);
+                    const isCostSynced =
+                      currentVariant.cost === Math.round(currentHpp * 100) / 100;
+                    const otherVariantsWithRecipes = prodVariants
+                      .map((v, i) => ({ v, i }))
+                      .filter(
+                        ({ i, v }) =>
+                          i !== selectedVariantIdx && (v.ingredients || []).length > 0
+                      );
+
+                    return (
+                      <div className="p-3 bg-white/[0.04] rounded-lg border border-white/10 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-[#FBF7F4]">
+                              Resep: {currentVariant.packaging} {currentVariant.size}
+                            </span>
+                            {currentVariant.isActive ? (
+                              <span className="text-[10px] font-semibold text-emerald-200 bg-emerald-500/20 px-2 py-0.5 rounded-md border border-emerald-400/30">
+                                Aktif
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-white/55 bg-white/10 px-2 py-0.5 rounded-md">
+                                Nonaktif
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {otherVariantsWithRecipes.length > 0 && (
                               <select
                                 value={copySourceIdx ?? ""}
                                 onChange={(e) => {
@@ -1151,228 +1263,267 @@ export default function ProductsPage() {
                                     handleCopyRecipe(selectedVariantIdx, Number(e.target.value));
                                   }
                                 }}
-                                className="text-xs font-bold bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/20 border border-[#5C110F]/20 text-[#5C110F] dark:text-[#F09A97] rounded-xl px-2.5 py-1.5 hover:bg-[#5C110F]/10 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20"
+                                className="text-xs font-semibold bg-white/[0.08] border border-white/20 text-[#FBF7F4] rounded-lg px-2.5 py-1.5 hover:bg-white/[0.15] transition cursor-pointer focus:outline-none whitespace-nowrap"
                               >
-                                <option value="">Salin Resep dari Varian Lain...</option>
+                                <option value="" style={DARK_OPTION_STYLE}>
+                                  Salin Resep...
+                                </option>
                                 {otherVariantsWithRecipes.map(({ v, i }) => (
-                                  <option key={i} value={i}>
-                                    Salin dari {v.packaging} {v.size} ({v.ingredients.length} bahan)
+                                  <option key={i} value={i} style={DARK_OPTION_STYLE}>
+                                    {v.packaging} {v.size} ({v.ingredients.length} bahan)
                                   </option>
                                 ))}
                               </select>
-                            </div>
-                          )}
+                            )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleAddVariantIngredient(selectedVariantIdx)}
-                            className="text-xs font-bold text-white bg-[#5C110F] hover:bg-[#751714] px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer shadow-xs"
-                          >
-                            <PlusCircle className="h-3.5 w-3.5" />
-                            <span>Tambah Bahan</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Ingredient list for this variant */}
-                      {(!currentVariant.ingredients || currentVariant.ingredients.length === 0) ? (
-                        <div className="p-4 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-dashed border-black/[0.12] dark:border-white/[0.12] text-center text-xs text-stone-500 dark:text-stone-400 space-y-1">
-                          <div>Belum ada komposisi bahan baku untuk varian <strong className="text-[#181413] dark:text-[#F5F2EE]">{currentVariant.packaging} {currentVariant.size}</strong>.</div>
-                          <div className="text-xs text-stone-400">
-                            Klik <strong>&quot;Tambah Bahan&quot;</strong> untuk menambahkan bahan (cth: susu, bubuk, cup/botol) atau gunakan fitur <strong>Salin Resep</strong>.
+                            <button
+                              type="button"
+                              onClick={() => handleAddVariantIngredient(selectedVariantIdx)}
+                              className="text-xs font-bold text-[#4C0908] bg-white hover:bg-[#F5EDE8] px-3 py-1.5 rounded-lg transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <PlusCircle className="h-3.5 w-3.5" />
+                              <span>Tambah Bahan</span>
+                            </button>
                           </div>
                         </div>
-                      ) : (
-                        <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-                          {currentVariant.ingredients.map((ing, ingIdx) => {
-                            const selectedMat = rawMaterials.find((r) => r.id === ing.rawMaterialId);
-                            const itemCost = (Number(ing.amount) || 0) * (selectedMat?.costPerUnit || 0);
 
-                            return (
-                              <div
-                                key={ingIdx}
-                                className="flex items-center gap-2 p-2 rounded-xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] transition"
-                              >
-                                <select
-                                  value={ing.rawMaterialId}
-                                  onChange={(e) =>
-                                    handleVariantIngredientChange(selectedVariantIdx, ingIdx, "rawMaterialId", e.target.value)
-                                  }
-                                  className="flex-1 text-xs font-semibold p-2 rounded-lg border border-black/[0.12] dark:border-white/[0.12] text-[#181413] dark:text-[#F5F2EE] bg-white dark:bg-[#191414] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                        {!currentVariant.ingredients ||
+                        currentVariant.ingredients.length === 0 ? (
+                          <div className="p-4 rounded-lg bg-black/20 border border-dashed border-white/15 text-center text-xs text-white/55 space-y-1">
+                            <div>
+                              Belum ada komposisi bahan untuk{" "}
+                              <strong className="text-[#FBF7F4]">
+                                {currentVariant.packaging} {currentVariant.size}
+                              </strong>
+                              .
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                            {currentVariant.ingredients.map((ing, ingIdx) => {
+                              const selectedMat = rawMaterials.find(
+                                (r) => r.id === ing.rawMaterialId
+                              );
+                              const itemCost =
+                                (Number(ing.amount) || 0) * (selectedMat?.costPerUnit || 0);
+
+                              return (
+                                <div
+                                  key={ingIdx}
+                                  className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-lg bg-black/20 border border-white/10"
                                 >
-                                  {rawMaterials.map((r) => (
-                                    <option key={r.id} value={r.id}>
-                                      {r.name} (Sisa: {r.stock} {r.unit} | Rp {formatRupiah(r.costPerUnit || 0)}/{r.unit})
-                                    </option>
-                                  ))}
-                                </select>
-
-                                <div className="flex items-center gap-1">
-                                  <input
-                                    type="number"
-                                    step="any"
-                                    min="0.01"
-                                    value={ing.amount}
+                                  <select
+                                    value={ing.rawMaterialId}
                                     onChange={(e) =>
                                       handleVariantIngredientChange(
                                         selectedVariantIdx,
                                         ingIdx,
-                                        "amount",
-                                        parseFloat(e.target.value) || 0
+                                        "rawMaterialId",
+                                        e.target.value
                                       )
                                     }
-                                    className="w-18 text-xs font-bold p-2 rounded-lg border border-black/[0.12] dark:border-white/[0.12] text-center text-[#181413] dark:text-[#F5F2EE] bg-white dark:bg-[#191414] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                                  />
-                                  <span className="text-xs text-stone-600 dark:text-stone-400 font-semibold w-12 truncate" title={selectedMat?.unit || "unit"}>
-                                    {selectedMat?.unit || "unit"}
-                                  </span>
+                                    className="w-full sm:flex-1 text-xs font-semibold p-2 rounded-lg border border-white/15 text-[#FBF7F4] bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/25"
+                                  >
+                                    {rawMaterials.map((r) => (
+                                      <option key={r.id} value={r.id} style={DARK_OPTION_STYLE}>
+                                        {r.name} (Sisa: {r.stock} {r.unit} |{" "}
+                                        {formatRupiah(r.costPerUnit || 0)}/{r.unit})
+                                      </option>
+                                    ))}
+                                  </select>
+
+                                  <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                                    <div className="flex items-center gap-1.5">
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min="0.01"
+                                        value={ing.amount}
+                                        onChange={(e) =>
+                                          handleVariantIngredientChange(
+                                            selectedVariantIdx,
+                                            ingIdx,
+                                            "amount",
+                                            parseFloat(e.target.value) || 0
+                                          )
+                                        }
+                                        className="w-20 sm:w-16 text-xs font-bold p-2 rounded-lg border border-white/15 text-center text-[#FBF7F4] bg-white/[0.08] tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25"
+                                      />
+                                      <span className="text-xs text-white/70 font-semibold whitespace-nowrap">
+                                        {selectedMat?.unit || "unit"}
+                                      </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs text-[#F5C6C0] font-mono font-bold tabular-nums whitespace-nowrap">
+                                        {formatRupiah(itemCost)}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleRemoveVariantIngredient(selectedVariantIdx, ingIdx)
+                                        }
+                                        className="p-1.5 text-white/60 hover:text-rose-300 hover:bg-white/10 rounded-lg transition cursor-pointer shrink-0"
+                                        title="Hapus baris bahan"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
+                                    </div>
+                                  </div>
                                 </div>
+                              );
+                            })}
+                          </div>
+                        )}
 
-                                <div className="text-xs text-[#181413] dark:text-[#F5F2EE] font-mono font-bold w-20 text-right truncate tabular-nums" title={`Biaya bahan: ${formatRupiah(itemCost)}`}>
-                                  {formatRupiah(itemCost)}
-                                </div>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveVariantIngredient(selectedVariantIdx, ingIdx)}
-                                  className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
-                                  title="Hapus baris bahan"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* Variant HPP Summary & Apply Button */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 text-xs border-t border-black/[0.06] dark:border-white/[0.08]">
-                        <div className="flex items-center gap-2">
-                          <span className="text-stone-600 dark:text-stone-400">
-                            HPP Terhitung:{" "}
-                            <strong className="text-[#181413] dark:text-[#F5F2EE] font-black tabular-nums">{formatRupiah(currentHpp)}</strong>
-                          </span>
-                          <span className="text-xs text-stone-500 dark:text-stone-400">
-                            (Modal: <strong className="tabular-nums">{formatRupiah(currentVariant.cost)}</strong>)
-                          </span>
-                          {isCostSynced && currentHpp > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                              <CheckCircle2 className="h-3 w-3" />
-                              Sinkron
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs border-t border-white/10">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-white/70">
+                              HPP Terhitung:{" "}
+                              <strong className="text-[#FFFFFF] font-bold tabular-nums">
+                                {formatRupiah(currentHpp)}
+                              </strong>
                             </span>
+                            <span className="text-white/55">
+                              (Modal:{" "}
+                              <strong className="tabular-nums">
+                                {formatRupiah(currentVariant.cost)}
+                              </strong>
+                              )
+                            </span>
+                            {isCostSynced && currentHpp > 0 && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-200 bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 rounded-md">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Sinkron
+                              </span>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleApplyHppToVariant(selectedVariantIdx)}
+                            className="text-xs font-bold text-emerald-200 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
+                          >
+                            Terapkan ke Modal Varian
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-xs font-semibold text-white/80 block mb-1">
+                      Stok Awal
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={Number.isFinite(prodStock) ? prodStock : ""}
+                      onChange={(e) =>
+                        setProdStock(e.target.value === "" ? 0 : Number(e.target.value))
+                      }
+                      className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 tabular-nums focus:outline-none focus:ring-2 focus:ring-white/25"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/80 block mb-1">
+                      Status Penjualan
+                    </label>
+                    <select
+                      value={prodIsActive ? "active" : "inactive"}
+                      onChange={(e) => setProdIsActive(e.target.value === "active")}
+                      className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25"
+                    >
+                      <option value="active" style={DARK_OPTION_STYLE}>
+                        Aktif (Tampil di Kasir)
+                      </option>
+                      <option value="inactive" style={DARK_OPTION_STYLE}>
+                        Nonaktif
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Foto Menu Produk */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-white/80 block">
+                    Foto Menu Produk
+                  </label>
+
+                  {prodImageUrl ? (
+                    <div className="flex items-center gap-3 p-3 bg-black/20 rounded-xl border border-white/15">
+                      <img
+                        src={prodImageUrl}
+                        alt="Preview Foto"
+                        className="w-16 h-16 object-cover rounded-lg border border-white/15 shrink-0"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = "none";
+                        }}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-[#FBF7F4] truncate">
+                          Foto Produk Terpilih
+                        </p>
+                        <p className="text-[11px] text-white/55 truncate">{prodImageUrl}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                          <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold text-[#FBF7F4] bg-white/[0.1] hover:bg-white/[0.18] border border-white/20 px-2.5 py-1 rounded-lg transition whitespace-nowrap">
+                            <Upload className="h-3 w-3" />
+                            Ganti Foto
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleImageFileChange}
+                              className="hidden"
+                              disabled={uploadingImage}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setProdImageUrl("")}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-200 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Hapus Foto
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-xl border-2 border-dashed border-white/20 hover:border-white/35 bg-black/20 text-center transition">
+                      <label className="cursor-pointer flex flex-col items-center justify-center gap-2">
+                        <div className="p-2.5 rounded-lg bg-white/[0.1] border border-white/15 text-[#F5C6C0]">
+                          {uploadingImage ? (
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                          ) : (
+                            <UploadCloud className="h-5 w-5" />
                           )}
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleApplyHppToVariant(selectedVariantIdx)}
-                          className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1"
-                        >
-                          <span>Terapkan ke Modal Varian</span>
-                        </button>
-                      </div>
+                        <div>
+                          <span className="text-xs font-bold text-[#FBF7F4] hover:underline">
+                            {uploadingImage
+                              ? "Mengunggah foto..."
+                              : "Klik untuk pilih foto dari perangkat"}
+                          </span>
+                          <p className="text-[10px] text-white/55 mt-0.5">
+                            Mendukung format JPG, PNG, WebP (maks. 10MB)
+                          </p>
+                        </div>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageFileChange}
+                          className="hidden"
+                          disabled={uploadingImage}
+                        />
+                      </label>
                     </div>
-                  );
-                })()}
-              </div>
+                  )}
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Stok Awal</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={prodStock || ""}
-                    onChange={(e) => setProdStock(Number(e.target.value))}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Status Penjualan</label>
-                  <select
-                    value={prodIsActive ? "active" : "inactive"}
-                    onChange={(e) => setProdIsActive(e.target.value === "active")}
-                    className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                  >
-                    <option value="active">Aktif (Tampil di Kasir)</option>
-                    <option value="inactive">Nonaktif</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Tambah Gambar Produk (Upload & URL) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block">Foto Menu Produk</label>
-                
-                {prodImageUrl ? (
-                  <div className="flex items-center gap-3 p-3 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
-                    <img
-                      src={prodImageUrl}
-                      alt="Preview Foto"
-                      className="w-16 h-16 object-cover rounded-xl border border-black/[0.08] dark:border-white/[0.1]"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = "none";
-                      }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-[#181413] dark:text-[#F5F2EE] truncate">Foto Produk Terpilih</p>
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{prodImageUrl}</p>
-                      <div className="flex items-center gap-2 mt-2">
-                        <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-bold text-[#5C110F] dark:text-[#F09A97] bg-[#5C110F]/10 hover:bg-[#5C110F]/15 border border-[#5C110F]/20 px-2.5 py-1 rounded-lg transition">
-                          <Upload className="h-3 w-3" />
-                          Ganti Foto
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleImageFileChange}
-                            className="hidden"
-                            disabled={uploadingImage}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setProdImageUrl("")}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 px-2.5 py-1 rounded-lg transition cursor-pointer"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Hapus Foto
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-xl border-2 border-dashed border-black/[0.12] dark:border-white/[0.12] hover:border-[#5C110F]/40 bg-[#F7F5F2]/60 dark:bg-[#221B1A]/60 text-center transition">
-                    <label className="cursor-pointer flex flex-col items-center justify-center gap-2">
-                      <div className="p-2.5 rounded-full bg-white dark:bg-[#191414] shadow-xs border border-black/[0.07] dark:border-white/[0.08] text-[#5C110F] dark:text-[#F09A97]">
-                        {uploadingImage ? (
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                        ) : (
-                          <UploadCloud className="h-5 w-5" />
-                        )}
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-[#5C110F] dark:text-[#F09A97] hover:underline">
-                          {uploadingImage ? "Mengunggah foto..." : "Klik untuk pilih foto dari perangkat"}
-                        </span>
-                        <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Mendukung format JPG, PNG, WebP (maks. 5MB)</p>
-                      </div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageFileChange}
-                        className="hidden"
-                        disabled={uploadingImage}
-                      />
-                    </label>
-                  </div>
-                )}
-
-                {/* Input manual URL alternatif */}
-                <div className="pt-1">
-                  <details className="group text-[11px] text-stone-500 dark:text-stone-400">
-                    <summary className="cursor-pointer font-medium hover:text-[#181413] dark:hover:text-white select-none">
+                  <details className="group text-[11px] text-white/60 pt-1">
+                    <summary className="cursor-pointer font-medium hover:text-white select-none">
                       Opsi: Masukkan tautan URL gambar eksternal
                     </summary>
                     <div className="mt-1.5">
@@ -1381,25 +1532,26 @@ export default function ProductsPage() {
                         value={prodImageUrl}
                         onChange={(e) => setProdImageUrl(e.target.value)}
                         placeholder="https://images.unsplash.com/..."
-                        className="w-full text-xs p-2 rounded-lg bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
+                        className="w-full text-xs p-2 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25"
                       />
                     </div>
                   </details>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              {/* Sticky Footer */}
+              <div className="px-5 py-3.5 border-t border-white/15 bg-black/20 shrink-0 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-[#FBF7F4] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submittingProd}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] transition cursor-pointer disabled:opacity-50"
                 >
                   {submittingProd ? "Menyimpan..." : "Simpan Menu"}
                 </button>
@@ -1409,58 +1561,65 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* Modal: Tambah / Edit Kategori */}
+      {/* Modal: Tambah / Edit Kategori (Oxblood #3f0e0b) */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#191414] rounded-[24px] max-w-sm w-full p-6 shadow-2xl border border-black/[0.08] dark:border-white/[0.1] space-y-4">
-            <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] pb-3">
-              <h3 className="font-bold text-base text-[#181413] dark:text-[#F5F2EE]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-[#3f0e0b] text-[#FBF7F4] rounded-xl max-w-sm w-full shadow-[0_30px_80px_rgba(0,0,0,0.6)] border border-white/15 overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/15 bg-black/20">
+              <h3 className="font-bold text-base text-[#FBF7F4]">
                 {editingCategory ? "Edit Kategori" : "Tambah Kategori Baru"}
               </h3>
               <button
+                type="button"
                 onClick={() => setIsCategoryModalOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-[#F7F5F2] dark:hover:bg-white/[0.06] transition cursor-pointer"
+                className="p-1.5 rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitCategory} className="space-y-3">
-              <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Nama Kategori *</label>
-                <input
-                  type="text"
-                  required
-                  value={catName}
-                  onChange={(e) => setCatName(e.target.value)}
-                  placeholder="Contoh: Artisan Tea"
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                />
+            <form onSubmit={handleSubmitCategory}>
+              <div className="p-5 space-y-3">
+                <div>
+                  <label className="text-xs font-semibold text-white/80 block mb-1">
+                    Nama Kategori *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={catName}
+                    onChange={(e) => setCatName(e.target.value)}
+                    placeholder="Contoh: Artisan Tea"
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-white/80 block mb-1">
+                    Deskripsi Singkat
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={catDescription}
+                    onChange={(e) => setCatDescription(e.target.value)}
+                    placeholder="Deskripsi kategori..."
+                    className="w-full text-xs p-2.5 rounded-lg bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/25"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">Deskripsi Singkat</label>
-                <textarea
-                  rows={2}
-                  value={catDescription}
-                  onChange={(e) => setCatDescription(e.target.value)}
-                  placeholder="Deskripsi kategori..."
-                  className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-[#221B1A] text-[#181413] dark:text-[#F5F2EE] placeholder:text-stone-400 border border-black/[0.12] dark:border-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/20 focus:border-[#5C110F]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="px-5 py-3.5 border-t border-white/15 bg-black/20 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsCategoryModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#F7F5F2] dark:bg-[#221B1A] hover:bg-stone-200 dark:hover:bg-white/[0.08] text-stone-700 dark:text-stone-200 transition cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-[#FBF7F4] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCat}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-bold rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] transition cursor-pointer disabled:opacity-50"
                 >
                   {submittingCat ? "Menyimpan..." : "Simpan Kategori"}
                 </button>

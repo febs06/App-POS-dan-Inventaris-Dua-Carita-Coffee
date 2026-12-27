@@ -1,20 +1,16 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   X,
   Send,
   Copy,
   Check,
-  AlertTriangle,
   Building2,
-  Package,
   MessageSquare,
   Sparkles,
-  Layers,
-  ChevronRight,
 } from "lucide-react";
-import { formatRupiah, formatDateTime } from "@/lib/format";
+import { formatRupiah } from "@/lib/format";
 
 interface RawMaterialItem {
   id: string;
@@ -58,6 +54,7 @@ export default function LowStockWhatsAppModal({
   });
   const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [additionalNotes, setAdditionalNotes] = useState<string>("");
+  const prevIsOpenRef = useRef(false);
 
   // Load store settings & suppliers on open
   useEffect(() => {
@@ -77,9 +74,12 @@ export default function LowStockWhatsAppModal({
       fetch("/api/suppliers")
         .then((res) => res.json())
         .then((data) => {
-          if (Array.isArray(data)) {
-            setSuppliers(data);
-          }
+          const list = Array.isArray(data?.suppliers)
+            ? data.suppliers
+            : Array.isArray(data)
+            ? data
+            : [];
+          setSuppliers(list);
         })
         .catch(() => {});
     }
@@ -90,14 +90,15 @@ export default function LowStockWhatsAppModal({
     return rawMaterials.filter((m) => m.stock <= m.minStock);
   }, [rawMaterials]);
 
-  // Reset selected item IDs when modal opens or critical list changes
+  // Only initialize selection when modal flips false -> true (don't reset mid-session)
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !prevIsOpenRef.current) {
       setSelectedItemIds(criticalMaterials.map((m) => m.id));
       setSelectedSupplier("all");
       setAdditionalNotes("");
       setCustomPhone("");
     }
+    prevIsOpenRef.current = isOpen;
   }, [isOpen, criticalMaterials]);
 
   // Filtered by supplier tab if selected
@@ -128,7 +129,6 @@ export default function LowStockWhatsAppModal({
         return;
       }
     }
-    // If "all" or no match, default to store phone if available or empty
     if (selectedSupplier === "all" && storeInfo.phoneNumber) {
       setCustomPhone(storeInfo.phoneNumber);
     } else {
@@ -136,7 +136,6 @@ export default function LowStockWhatsAppModal({
     }
   }, [selectedSupplier, suppliers, storeInfo]);
 
-  // Toggle item selection
   const toggleItem = (id: string) => {
     setSelectedItemIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
@@ -166,7 +165,8 @@ export default function LowStockWhatsAppModal({
       minute: "2-digit",
     }).format(now);
 
-    const isSupplierSpecific = selectedSupplier !== "all" && selectedSupplier !== "Tanpa Supplier";
+    const isSupplierSpecific =
+      selectedSupplier !== "all" && selectedSupplier !== "Tanpa Supplier";
 
     let text = `🚨 *PERINGATAN BAHAN BAKU MENIPIS* 🚨\n`;
     text += `*${storeInfo.storeName || "Dua Carita Coffee"}*\n`;
@@ -214,14 +214,19 @@ export default function LowStockWhatsAppModal({
     return text;
   }, [displayedMaterials, selectedItemIds, selectedSupplier, storeInfo, additionalNotes]);
 
-  // Clean phone and build link
+  // Clean phone and build WhatsApp link (handle 0xxx and 8xxx)
   const cleanPhone = customPhone.replace(/\D/g, "");
-  const formattedPhone = cleanPhone.startsWith("0") ? "62" + cleanPhone.slice(1) : cleanPhone;
+  const formattedPhone = cleanPhone.startsWith("0")
+    ? "62" + cleanPhone.slice(1)
+    : cleanPhone.startsWith("8")
+    ? "62" + cleanPhone
+    : cleanPhone;
   const whatsappUrl = formattedPhone
-    ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(generatedMessage)}`
+    ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(
+        generatedMessage
+      )}`
     : `https://api.whatsapp.com/send?text=${encodeURIComponent(generatedMessage)}`;
 
-  // Copy handler
   const handleCopy = () => {
     navigator.clipboard.writeText(generatedMessage);
     setCopied(true);
@@ -231,44 +236,45 @@ export default function LowStockWhatsAppModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
-        {/* Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-700 via-teal-700 to-slate-900 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-emerald-300">
-              <MessageSquare className="h-5 w-5" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs">
+      <div className="relative w-full max-w-2xl bg-[#3f0e0b] text-[#FBF7F4] rounded-xl shadow-[0_30px_80px_rgba(0,0,0,0.6)] border border-white/15 overflow-hidden max-h-[90vh] flex flex-col">
+        {/* Sticky Header */}
+        <div className="px-5 py-3.5 bg-black/20 border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-9 w-9 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+              <MessageSquare className="h-4 w-4" />
             </div>
-            <div>
-              <h2 className="text-base font-black tracking-tight flex items-center gap-2">
-                <span>Format WA Bahan Baku Menipis</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-[#FBF7F4] flex items-center gap-2">
+                <span className="truncate">Format WA Bahan Menipis</span>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30 shrink-0 tabular-nums">
                   {criticalMaterials.length} Kritis
                 </span>
               </h2>
-              <p className="text-xs text-white/80">
-                Kirim rekap restock otomatis via WhatsApp ke Owner, Tim, atau Vendor
+              <p className="text-[11px] text-white/60 truncate">
+                Kirim rekap restock via WhatsApp ke Owner, Tim, atau Vendor
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Content Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-slate-700 flex-1">
+        {/* Scrollable Body */}
+        <div className="p-5 overflow-y-auto space-y-4 text-xs flex-1">
           {criticalMaterials.length === 0 ? (
-            <div className="p-8 text-center bg-emerald-50/60 rounded-2xl border border-emerald-200 text-emerald-900">
-              <div className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 font-bold text-xl">
-                ✓
+            <div className="p-8 text-center bg-emerald-500/15 rounded-xl border border-emerald-400/25 text-emerald-100">
+              <div className="h-11 w-11 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center mx-auto mb-2">
+                <Check className="h-5 w-5" />
               </div>
               <h3 className="font-bold text-sm">Semua Stok Bahan Baku Aman!</h3>
-              <p className="text-xs text-emerald-700 mt-1">
-                Tidak ada bahan baku yang berada di bawah batas minimum stok saat ini.
+              <p className="text-xs text-emerald-200/80 mt-1">
+                Tidak ada bahan baku yang berada di bawah batas minimum saat ini.
               </p>
             </div>
           ) : (
@@ -276,20 +282,20 @@ export default function LowStockWhatsAppModal({
               {/* Supplier Filter Tabs */}
               {distinctSuppliers.length > 1 && (
                 <div>
-                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                    Filter Pengiriman Berdasarkan:
+                  <label className="text-[10px] font-semibold text-white/55 uppercase tracking-wider block mb-1.5">
+                    Filter Berdasarkan Vendor:
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => setSelectedSupplier("all")}
-                      className={`px-3 py-1.5 rounded-xl font-bold transition text-xs cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg font-semibold transition text-xs cursor-pointer whitespace-nowrap border ${
                         selectedSupplier === "all"
-                          ? "bg-slate-900 text-white shadow-xs"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          ? "bg-white text-[#4C0908] font-bold border-white"
+                          : "bg-white/[0.06] text-white/75 hover:text-white border-white/15"
                       }`}
                     >
-                      Semua Bahan ({criticalMaterials.length})
+                      Semua ({criticalMaterials.length})
                     </button>
                     {distinctSuppliers.map((sup) => {
                       const count = criticalMaterials.filter(
@@ -300,15 +306,15 @@ export default function LowStockWhatsAppModal({
                           key={sup}
                           type="button"
                           onClick={() => setSelectedSupplier(sup)}
-                          className={`px-3 py-1.5 rounded-xl font-bold transition text-xs cursor-pointer flex items-center gap-1.5 ${
+                          className={`px-3 py-1.5 rounded-lg font-semibold transition text-xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap border ${
                             selectedSupplier === sup
-                              ? "bg-emerald-600 text-white shadow-xs"
-                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                              ? "bg-emerald-600 text-white font-bold border-emerald-500"
+                              : "bg-white/[0.06] text-white/75 hover:text-white border-white/15"
                           }`}
                         >
                           <Building2 className="h-3 w-3" />
                           <span>{sup}</span>
-                          <span className="text-[10px] opacity-80">({count})</span>
+                          <span className="text-[10px] opacity-80 tabular-nums">({count})</span>
                         </button>
                       );
                     })}
@@ -317,18 +323,18 @@ export default function LowStockWhatsAppModal({
               )}
 
               {/* Items Selection Checklist */}
-              <div className="bg-slate-50 rounded-2xl border border-slate-200 p-3 space-y-2">
+              <div className="bg-black/20 rounded-xl border border-white/15 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">
-                    Pilih Bahan Baku ({displayedMaterials.filter((m) => selectedItemIds.includes(m.id)).length} dari {displayedMaterials.length} item)
+                  <span className="font-semibold text-white/75 text-[10px] uppercase tracking-wider tabular-nums">
+                    Pilih Bahan ({displayedMaterials.filter((m) => selectedItemIds.includes(m.id)).length} / {displayedMaterials.length})
                   </span>
                   <button
                     type="button"
                     onClick={toggleSelectAll}
-                    className="text-emerald-700 hover:text-emerald-800 font-bold text-[11px] cursor-pointer"
+                    className="text-emerald-300 hover:text-emerald-200 font-semibold text-[11px] cursor-pointer whitespace-nowrap"
                   >
                     {displayedMaterials.every((m) => selectedItemIds.includes(m.id))
-                      ? "Batal Pilih Semua"
+                      ? "Batal Semua"
                       : "Pilih Semua"}
                   </button>
                 </div>
@@ -340,23 +346,29 @@ export default function LowStockWhatsAppModal({
                     return (
                       <label
                         key={m.id}
-                        className={`flex items-start gap-2.5 p-2 rounded-xl border text-xs cursor-pointer transition select-none ${
+                        className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition select-none ${
                           isChecked
-                            ? "bg-white border-emerald-400 shadow-2xs"
-                            : "bg-slate-100/70 border-slate-200 text-slate-400"
+                            ? "bg-white/[0.08] border-emerald-400/40 text-[#FBF7F4]"
+                            : "bg-black/20 border-white/10 text-white/50"
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => toggleItem(m.id)}
-                          className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500"
+                          className="mt-0.5 rounded accent-emerald-500 h-3.5 w-3.5 shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="font-bold truncate text-slate-900">{m.name}</div>
-                          <div className="text-[10px] text-slate-500">
-                            Sisa: <strong className="text-rose-600">{m.stock} {m.unit}</strong> / Min: {m.minStock} {m.unit}
-                            {deficit > 0 && <span className="ml-1 text-amber-700 font-semibold">(Kurang {deficit})</span>}
+                          <div className="font-bold truncate">{m.name}</div>
+                          <div className="text-[10px] text-white/60 tabular-nums">
+                            Sisa:{" "}
+                            <strong className="text-rose-300">
+                              {m.stock} {m.unit}
+                            </strong>{" "}
+                            / Min: {m.minStock} {m.unit}
+                            {deficit > 0 && (
+                              <span className="ml-1 text-amber-300">(-{deficit})</span>
+                            )}
                           </div>
                         </div>
                       </label>
@@ -368,51 +380,51 @@ export default function LowStockWhatsAppModal({
               {/* Destination Phone & Extra Note */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  <label className="text-[11px] font-semibold text-white/75 block mb-1">
                     Nomor WhatsApp Tujuan (Opsional)
                   </label>
                   <input
                     type="text"
                     value={customPhone}
                     onChange={(e) => setCustomPhone(e.target.value)}
-                    placeholder="Contoh: 0821xxx (Kosongkan jika pilih kontak di WA)"
-                    className="w-full text-xs p-2.5 rounded-xl border border-slate-300 font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Contoh: 0821xxx"
+                    className="w-full text-xs p-2.5 rounded-lg border border-white/15 bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/25"
                   />
-                  <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500">
-                    <span>💡 Kosongkan untuk bebas memilih kontak/grup langsung di aplikasi WA</span>
+                  <div className="mt-1 text-[10px] text-white/50">
+                    Kosongkan untuk pilih kontak/grup langsung di WA
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  <label className="text-[11px] font-semibold text-white/75 block mb-1">
                     Catatan Tambahan (Opsional)
                   </label>
                   <input
                     type="text"
                     value={additionalNotes}
                     onChange={(e) => setAdditionalNotes(e.target.value)}
-                    placeholder="Cth: Tolong kirim sebelum jam 3 sore untuk persiapan bazaar"
-                    className="w-full text-xs p-2.5 rounded-xl border border-slate-300 font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Cth: Kirim sebelum jam 3 sore"
+                    className="w-full text-xs p-2.5 rounded-lg border border-white/15 bg-white/[0.08] text-[#FBF7F4] placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/25"
                   />
                 </div>
               </div>
 
-              {/* Message Live Preview (WhatsApp Bubble) */}
+              {/* Message Live Preview */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                  <label className="text-[11px] font-semibold text-white/75 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
                     <span>Pratinjau Pesan WhatsApp:</span>
                   </label>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-emerald-700 transition cursor-pointer"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-white/70 hover:text-white transition cursor-pointer"
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                        <span className="text-emerald-600">Tersalin!</span>
+                        <Check className="h-3.5 w-3.5 text-emerald-300" />
+                        <span className="text-emerald-300">Tersalin!</span>
                       </>
                     ) : (
                       <>
@@ -423,7 +435,7 @@ export default function LowStockWhatsAppModal({
                   </button>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#EFEAE2] dark:bg-slate-900 border border-slate-300/80 font-mono text-[11px] text-slate-800 dark:text-slate-100 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed shadow-inner">
+                <div className="p-3.5 rounded-lg bg-black/25 border border-white/10 font-mono text-[11px] text-[#FBF7F4] max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
                   {generatedMessage}
                 </div>
               </div>
@@ -431,10 +443,10 @@ export default function LowStockWhatsAppModal({
           )}
         </div>
 
-        {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <div className="text-[11px] text-slate-500 text-center sm:text-left">
-            Format pesan kompatibel dengan WhatsApp Web, Android, dan iOS
+        {/* Sticky Footer */}
+        <div className="px-5 py-3.5 border-t border-white/15 bg-black/20 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
+          <div className="text-[11px] text-white/55 text-center sm:text-left">
+            Kompatibel dengan WA Web, Android, dan iOS
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -442,17 +454,17 @@ export default function LowStockWhatsAppModal({
               type="button"
               onClick={handleCopy}
               disabled={criticalMaterials.length === 0}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-white/15 bg-white/[0.08] hover:bg-white/[0.15] text-[#FBF7F4] font-semibold text-xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {copied ? (
                 <>
-                  <Check className="h-4 w-4 text-emerald-600" />
-                  <span className="text-emerald-600">Tersalin</span>
+                  <Check className="h-3.5 w-3.5 text-emerald-300" />
+                  <span className="text-emerald-300">Tersalin</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" />
-                  <span>Salin Format</span>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Salin</span>
                 </>
               )}
             </button>
@@ -461,14 +473,14 @@ export default function LowStockWhatsAppModal({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs text-white shadow-md transition cursor-pointer ${
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg font-bold text-xs text-white transition whitespace-nowrap ${
                 criticalMaterials.length === 0
-                  ? "bg-slate-300 pointer-events-none"
-                  : "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20"
+                  ? "bg-white/15 text-white/40 pointer-events-none"
+                  : "bg-emerald-600 hover:bg-emerald-500"
               }`}
             >
-              <Send className="h-4 w-4" />
-              <span>Buka &amp; Kirim WhatsApp</span>
+              <Send className="h-3.5 w-3.5" />
+              <span>Kirim WhatsApp</span>
             </a>
           </div>
         </div>

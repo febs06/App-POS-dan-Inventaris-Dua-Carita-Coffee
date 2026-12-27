@@ -7,7 +7,6 @@ import TopNav from "./TopNav";
 import { Coffee } from "lucide-react";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const pathname = usePathname();
@@ -96,7 +95,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (pathname === "/login") {
     return (
-      <div className="min-h-screen bg-[#EFECE8] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] flex flex-col">
+      <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] flex flex-col">
         {children}
       </div>
     );
@@ -105,10 +104,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Show loading splash while verifying session or redirecting unauthorized cashier
   if (authChecking || !isAuthenticated || isRestrictedForCashier) {
     return (
-      <div className="min-h-screen bg-[#EFECE8] dark:bg-[#110D0D] flex flex-col items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-4 text-center bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] rounded-[28px] px-8 py-9 shadow-[0_12px_40px_rgba(27,20,18,0.06)] max-w-xs w-full">
-          <div className="h-14 w-14 rounded-2xl bg-[#340807] flex items-center justify-center text-white shadow-lg shadow-[#340807]/20 animate-pulse">
-            <Coffee className="h-7 w-7" />
+      <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#110D0D] flex flex-col items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-4 text-center bg-white dark:bg-[#161111] border border-black/[0.08] dark:border-white/[0.08] rounded-xl px-8 py-9 max-w-xs w-full">
+          <div className="h-12 w-12 rounded-lg bg-[#340807] flex items-center justify-center text-white animate-pulse">
+            <Coffee className="h-6 w-6" />
           </div>
           <div>
             <h3 className="font-display font-semibold text-[#1B1412] dark:text-[#F5EFE6] text-base tracking-tight">
@@ -118,7 +117,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               Memeriksa otorisasi kasir...
             </p>
           </div>
-          <div className="h-1.5 w-28 bg-[#EFECE8] dark:bg-[#221B1A] rounded-full overflow-hidden mt-1">
+          <div className="h-1 w-24 bg-[#EFECE8] dark:bg-[#221B1A] rounded-full overflow-hidden mt-1">
             <div className="h-full bg-[#5C110F] rounded-full w-1/2 animate-pulse" />
           </div>
         </div>
@@ -127,13 +126,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#EFECE8] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] font-sans">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#110D0D] text-[#1B1412] dark:text-[#F5EFE6] font-sans md:flex">
+      <Sidebar />
 
-      <div className="flex flex-col min-h-screen min-w-0 lg:pl-[88px] px-2.5 sm:px-4 lg:pr-5 pt-2.5 sm:pt-3.5 pb-24">
-        <TopNav onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+      <div
+        className="hidden md:block w-[220px] shrink-0"
+        aria-hidden="true"
+      />
 
-        <main className="mt-3 sm:mt-4 flex-1 w-full max-w-[1400px] mx-auto rounded-[28px] bg-white dark:bg-[#191414] border border-black/[0.06] dark:border-white/[0.08] shadow-[0_8px_30px_rgba(27,20,18,0.04)] p-4 sm:p-6 md:p-7 pb-10">
+      <div className="flex-1 flex flex-col min-h-screen min-w-0">
+        <TopNav />
+
+        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 md:px-8 pt-6 md:pt-7 pb-20 md:pb-8">
           {children}
         </main>
       </div>

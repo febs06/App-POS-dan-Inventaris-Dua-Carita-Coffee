@@ -45,6 +45,8 @@ prisma/*.db-journal
 
 # agents & scratch
 .agents/
+.system_generated/
 scripts/verify_*
+backups/*.json
 
 

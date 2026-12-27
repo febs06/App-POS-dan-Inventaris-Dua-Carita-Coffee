@@ -130,7 +130,7 @@ ${storeSetting.phoneNumber ? `*Hubungi Kami (WhatsApp): ${storeSetting.phoneNumb
     : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs print:static print:p-0 print:bg-transparent print:block">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs print:static print:p-0 print:bg-transparent print:block">
       {/* Dynamic 80mm Print CSS Rule */}
       <style
         dangerouslySetInnerHTML={{
@@ -165,26 +165,31 @@ ${storeSetting.phoneNumber ? `*Hubungi Kami (WhatsApp): ${storeSetting.phoneNumb
         }}
       />
 
-      <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh] print:max-h-none print:shadow-none print:border-none print:w-auto print:max-w-none print:block print:bg-white">
+      <div
+        className="bg-[#3f0e0b] w-full max-w-md rounded-xl shadow-[0_30px_80px_rgba(0,0,0,0.6)] border border-white/15 text-[#FBF7F4] overflow-hidden flex flex-col max-h-[90vh] print:max-h-none print:shadow-none print:border-none print:w-auto print:max-w-none print:block print:bg-white print:text-black"
+        style={{ backgroundColor: "#3f0e0b", color: "#FBF7F4" }}
+      >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 no-print">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/15 bg-black/20 no-print">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-            <h3 className="font-bold text-slate-800 dark:text-slate-100">
+            <CheckCircle2 className="h-5 w-5 text-emerald-300" />
+            <h3 className="font-bold text-[#FBF7F4]">
               {isPO ? "Invoice Pre-Order (PO)" : "Struk Kasir Booth (Direct)"}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700 cursor-pointer"
+            className="p-1 rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {/* Scrollable wrapper around white 58mm thermal receipt */}
+        <div className="p-4 overflow-y-auto flex-1 bg-black/15 print:p-0 print:bg-transparent print:overflow-visible">
         {/* Receipt Content to Print (Styled for 58mm Thermal) */}
         <div
-          className="p-5 overflow-y-auto font-mono text-xs text-slate-900 bg-white max-w-[340px] mx-auto shadow-xs border border-slate-200/60 rounded-xl"
+          className="p-5 font-mono text-xs text-slate-900 bg-white max-w-[340px] mx-auto shadow-xs border border-slate-200/60 rounded-lg print:border-none print:shadow-none print:rounded-none"
           id="printable-receipt"
           ref={receiptRef}
         >
@@ -351,23 +356,24 @@ ${storeSetting.phoneNumber ? `*Hubungi Kami (WhatsApp): ${storeSetting.phoneNumb
             )}
           </div>
         </div>
+        </div>
 
         {/* Modal Actions */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex gap-2 no-print">
+        <div className="p-4 border-t border-white/15 bg-black/20 flex gap-2 no-print">
           <button
             type="button"
             onClick={handlePrint}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold text-xs hover:opacity-90 transition shadow-xs cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-bold text-xs transition shadow-xs cursor-pointer whitespace-nowrap"
           >
             <Printer className="h-4 w-4" />
-            Cetak Struk (58mm Thermal)
+            Cetak Struk
           </button>
 
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-700 transition shadow-xs cursor-pointer text-center"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-xs cursor-pointer text-center whitespace-nowrap"
           >
             <MessageCircle className="h-4 w-4" />
             Kirim WhatsApp

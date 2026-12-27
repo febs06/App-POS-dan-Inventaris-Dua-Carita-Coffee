@@ -3,37 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AlertTriangle, Calendar, LogOut, Coffee } from "lucide-react";
 import {
-  Menu,
-  AlertTriangle,
-  Calendar,
-  UserCheck,
-  LogOut,
-  Coffee,
-} from "lucide-react";
+  getActiveNavGroup,
+  getPageTitle,
+  isRouteActive,
+} from "./Sidebar";
 
-interface TopNavProps {
-  onToggleSidebar: () => void;
-}
-
-const PAGE_TITLES: Record<string, string> = {
-  "/pos": "Kasir",
-  "/bazaar-orders": "Pesanan",
-  "/po": "Pre-Order",
-  "/dashboard": "Dashboard",
-  "/stock": "Stok & Resep",
-  "/products": "Produk",
-  "/finance": "Keuangan",
-  "/reports": "Laporan",
-  "/analytics": "Analitik",
-  "/events": "Event",
-  "/customers": "Pelanggan",
-  "/suppliers": "Supplier",
-  "/vouchers": "Voucher",
-  "/settings": "Pengaturan",
-};
-
-export default function TopNav({ onToggleSidebar }: TopNavProps) {
+export default function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [activeEvent, setActiveEvent] = useState<{
@@ -53,14 +30,19 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
     logoUrl: string | null;
   }>({
     storeName: "Dua Carita Coffee",
-    tagline: "Bazaar & Pre-Order System",
+    tagline: "Bazaar & Pre-Order",
     logoUrl: null,
   });
 
   const role = activeCashier?.role?.trim().toUpperCase();
   const isOwner = role === "OWNER" || role === "MANAGER";
 
-  const pageTitle = PAGE_TITLES[pathname] || "Dua Carita";
+  const activeGroup = getActiveNavGroup(pathname);
+  const pageTitle = getPageTitle(pathname);
+  const showMobileSubNav =
+    activeGroup !== undefined &&
+    activeGroup.subLinks.length > 0 &&
+    (!activeGroup.ownerOnly || isOwner);
 
   const handleLogout = async () => {
     try {
@@ -76,33 +58,47 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
     }
   };
 
-  const fetchActiveEvent = () => {
-    fetch("/api/events")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          const ongoing = data.find(
-            (e: { status?: string }) => e.status === "ongoing"
-          );
-          setActiveEvent(ongoing || null);
-        } else {
-          setActiveEvent(null);
+  const loadCachedSettings = () => {
+    try {
+      const cached = localStorage.getItem("store_settings");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.storeName) {
+          setStoreSetting({
+            storeName: parsed.storeName,
+            tagline: parsed.tagline ?? "Bazaar & Pre-Order",
+            logoUrl: parsed.logoUrl || null,
+          });
         }
-      })
-      .catch(() => {
-        setActiveEvent(null);
-      });
+      }
+    } catch {
+      // Keep default brand
+    }
   };
 
-  const fetchLowStock = () => {
-    fetch("/api/stock")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.lowStockCount !== undefined) {
-          setLowStockCount(data.lowStockCount);
-        }
-      })
-      .catch(() => {});
+  const fetchShell = async () => {
+    try {
+      const res = await fetch("/api/shell");
+      if (!res.ok) return;
+      const data = await res.json();
+
+      setActiveEvent(data.activeEvent ?? null);
+      if (typeof data.lowStockCount === "number") {
+        setLowStockCount(data.lowStockCount);
+      }
+      if (data.storeSetting && data.storeSetting.storeName) {
+        const nextSetting = {
+          storeName: data.storeSetting.storeName,
+          tagline: data.storeSetting.tagline ?? "Bazaar & Pre-Order",
+          logoUrl: data.storeSetting.logoUrl || null,
+        };
+        setStoreSetting(nextSetting);
+        localStorage.setItem("store_settings", JSON.stringify(nextSetting));
+        window.dispatchEvent(new Event("store-settings-updated"));
+      }
+    } catch {
+      // Keep existing state on transient network failure
+    }
   };
 
   const loadCashier = () => {
@@ -110,173 +106,153 @@ export default function TopNav({ onToggleSidebar }: TopNavProps) {
       const saved =
         sessionStorage.getItem("active_cashier") ||
         localStorage.getItem("active_cashier");
-      if (saved) {
-        setActiveCashier(JSON.parse(saved));
-      } else {
-        setActiveCashier(null);
-      }
+      setActiveCashier(saved ? JSON.parse(saved) : null);
     } catch {
       setActiveCashier(null);
     }
   };
 
-  const loadSettings = async () => {
-    try {
-      const cached = localStorage.getItem("store_settings");
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        setStoreSetting({
-          storeName: parsed.storeName || "Dua Carita Coffee",
-          tagline: parsed.tagline ?? "Bazaar & Pre-Order System",
-          logoUrl: parsed.logoUrl || null,
-        });
-      }
-      const res = await fetch("/api/settings");
-      const data = await res.json();
-      if (data && data.storeName) {
-        setStoreSetting({
-          storeName: data.storeName,
-          tagline: data.tagline ?? "Bazaar & Pre-Order System",
-          logoUrl: data.logoUrl || null,
-        });
-        localStorage.setItem("store_settings", JSON.stringify(data));
-      }
-    } catch {
-      // Fallback to default brand
-    }
-  };
-
   useEffect(() => {
-    fetchActiveEvent();
-    fetchLowStock();
+    loadCachedSettings();
     loadCashier();
+    fetchShell();
 
-    const handleEventUpdated = () => fetchActiveEvent();
+    const handleEventUpdated = () => fetchShell();
+    const handleSettingsUpdated = () => fetchShell();
     const handleCashierUpdated = () => loadCashier();
 
     window.addEventListener("event-updated", handleEventUpdated);
+    window.addEventListener("settings-updated", handleSettingsUpdated);
     window.addEventListener("cashier-updated", handleCashierUpdated);
 
     return () => {
       window.removeEventListener("event-updated", handleEventUpdated);
+      window.removeEventListener("settings-updated", handleSettingsUpdated);
       window.removeEventListener("cashier-updated", handleCashierUpdated);
     };
-  }, [pathname]);
-
-  useEffect(() => {
-    loadSettings();
-    const handleSettingsUpdated = () => loadSettings();
-    window.addEventListener("settings-updated", handleSettingsUpdated);
-    return () =>
-      window.removeEventListener("settings-updated", handleSettingsUpdated);
   }, []);
 
   return (
-    <header className="sticky top-2.5 sm:top-3.5 z-30 w-full max-w-[1400px] mx-auto rounded-[24px] sm:rounded-full bg-white/90 dark:bg-[#191414]/90 backdrop-blur-xl border border-black/[0.07] dark:border-white/[0.08] shadow-[0_4px_24px_rgba(27,20,18,0.05)] px-3 sm:px-5 h-14 sm:h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-2 no-print">
-      {/* Left: Mobile Menu Trigger + Compact Brand Mark */}
-      <div className="flex items-center gap-2.5 min-w-0">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="h-9 w-9 rounded-full bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08] text-[#1B1412] dark:text-[#F5EFE6] hover:bg-[#EFECE8] dark:hover:bg-[#2C2322] flex items-center justify-center lg:hidden shrink-0 transition cursor-pointer"
-          aria-label="Buka Menu Navigasi"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
+    <>
+      <header className="sticky top-0 z-20 h-14 bg-white/95 dark:bg-[#161111]/95 backdrop-blur-sm border-b border-black/[0.08] dark:border-white/[0.08] px-4 md:px-6 flex items-center justify-between gap-3 no-print">
+        {/* Left: Brand mark on mobile + Active Page Title */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href={isOwner ? "/dashboard" : "/pos"}
+            className="md:hidden shrink-0"
+            aria-label={storeSetting.storeName}
+          >
+            {storeSetting.logoUrl ? (
+              <img
+                src={storeSetting.logoUrl}
+                alt={storeSetting.storeName}
+                className="h-7 w-7 rounded-md object-cover border border-black/[0.08] dark:border-white/[0.1] bg-white"
+              />
+            ) : (
+              <div className="h-7 w-7 rounded-md bg-[#340807] text-white flex items-center justify-center">
+                <Coffee className="h-3.5 w-3.5" />
+              </div>
+            )}
+          </Link>
 
-        <Link
-          href={isOwner ? "/dashboard" : "/pos"}
-          className="flex items-center gap-2.5 min-w-0 group"
-        >
-          {storeSetting.logoUrl ? (
-            <img
-              src={storeSetting.logoUrl}
-              alt={storeSetting.storeName}
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.1] bg-white shrink-0"
-            />
+          <h1 className="font-display font-semibold text-[15px] md:text-base tracking-tight text-[#1B1412] dark:text-[#F5EFE6] truncate">
+            {pageTitle}
+          </h1>
+        </div>
+
+        {/* Right: Event badge, Low-stock warning, Cashier & Logout */}
+        <div className="flex items-center gap-2 shrink-0">
+          {activeEvent ? (
+            <div
+              className="hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-emerald-200/90 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/35 text-[11px] font-medium text-emerald-800 dark:text-emerald-300"
+              title={`${activeEvent.name} (${activeEvent.location})`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="truncate max-w-[140px] lg:max-w-[200px]">
+                {activeEvent.name}
+              </span>
+            </div>
           ) : (
-            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#340807] flex items-center justify-center text-white shrink-0 shadow-xs">
-              <Coffee className="h-4 w-4" />
+            <div className="hidden lg:flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-black/[0.08] dark:border-white/[0.1] text-[11px] font-medium text-[#786D68] dark:text-[#9E9088]">
+              <Calendar className="h-3 w-3 shrink-0" />
+              <span>Booth Mandiri</span>
             </div>
           )}
-          <div className="hidden sm:flex flex-col min-w-0">
-            <span className="font-display font-semibold text-sm tracking-tight text-[#1B1412] dark:text-[#F5EFE6] truncate leading-tight">
-              {storeSetting.storeName}
-            </span>
-            <span className="text-[10px] font-medium text-[#786D68] dark:text-[#A89A90] tracking-wide truncate max-w-[160px] md:max-w-[220px] leading-tight">
-              {storeSetting.tagline || "Bazaar & Pre-Order System"}
-            </span>
-          </div>
-        </Link>
-      </div>
 
-      {/* Center: Editorial Poppins Page Title */}
-      <div className="flex items-center justify-center min-w-0 px-2">
-        <h1 className="font-display font-semibold text-base sm:text-xl tracking-tight text-[#1B1412] dark:text-[#F5EFE6] truncate">
-          {pageTitle}
-        </h1>
-      </div>
+          {isOwner && lowStockCount > 0 && (
+            <Link
+              href="/stock?openWa=true"
+              title={`${lowStockCount} bahan baku/produk stok menipis! Klik untuk tinjau stok`}
+              className="flex items-center gap-1 h-7 px-2 rounded-md border border-[#5C110F]/25 dark:border-[#F0B4B1]/30 bg-[#5C110F]/[0.06] dark:bg-[#5C110F]/25 text-[#5C110F] dark:text-[#F0B4B1] text-[11px] font-semibold hover:bg-[#5C110F]/[0.12] transition-colors"
+            >
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span className="tabular-nums">{lowStockCount}</span>
+            </Link>
+          )}
 
-      {/* Right: Event Status Pill, Low-Stock Alert, Cashier Profile & Logout */}
-      <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0">
-        {/* Ongoing Event Status Dot Pill */}
-        {activeEvent ? (
-          <div
-            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-300 shrink-0"
-            title={`${activeEvent.name} (${activeEvent.location})`}
-          >
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="font-semibold truncate max-w-[130px] xl:max-w-[180px]">
-              {activeEvent.name}
-            </span>
-          </div>
-        ) : (
-          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] text-xs text-[#786D68] dark:text-[#A89A90] shrink-0">
-            <Calendar className="h-3.5 w-3.5" />
-            <span className="font-medium">Booth Mandiri</span>
-          </div>
-        )}
-
-        {/* Low Stock Warning Link (Owner / Manager only) */}
-        {isOwner && lowStockCount > 0 && (
-          <Link
-            href="/stock?openWa=true"
-            title={`${lowStockCount} bahan baku/produk stok menipis! Klik untuk tinjau stok`}
-            className="flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-full bg-[#5C110F]/10 dark:bg-[#5C110F]/30 border border-[#5C110F]/20 dark:border-[#751714]/40 text-[#5C110F] dark:text-[#F5EFE6] text-xs font-semibold hover:bg-[#5C110F]/15 transition shrink-0"
-          >
-            <AlertTriangle className="h-3.5 w-3.5 text-[#5C110F] dark:text-amber-300 shrink-0" />
-            <span className="tabular-nums font-bold">{lowStockCount}</span>
-          </Link>
-        )}
-
-        {/* Cashier Profile & Logout */}
-        <div className="flex items-center gap-1 pl-1">
-          <div
-            className="flex items-center gap-2 h-9 p-1.5 sm:pl-1.5 sm:pr-3 rounded-full bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] text-xs text-[#1B1412] dark:text-[#F5EFE6] shrink-0"
-            title={`${activeCashier?.name || "Kasir"} (${activeCashier?.role || "Shift"})`}
-          >
-            <span className="h-6 w-6 rounded-full bg-[#5C110F] text-white flex items-center justify-center shrink-0">
-              <UserCheck className="h-3.5 w-3.5" />
-            </span>
-            <span className="hidden sm:inline font-semibold truncate max-w-[110px]">
+          {/* Quiet Cashier Chip + Logout on Desktop */}
+          <div className="hidden md:flex items-center gap-1.5 pl-2 ml-1 border-l border-black/[0.08] dark:border-white/[0.08]">
+            <span
+              className="text-xs font-medium text-[#574C47] dark:text-[#B5A8A0] truncate max-w-[120px]"
+              title={`${activeCashier?.name || "Kasir"} (${activeCashier?.role || "Shift"})`}
+            >
               {activeCashier?.name || "Kasir"}
             </span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Keluar / Ganti Akun"
+              aria-label="Keluar dari akun"
+              className="h-7 w-7 rounded-md text-[#786D68] dark:text-[#9E9088] hover:text-[#5C110F] dark:hover:text-[#F0B4B1] hover:bg-[#5C110F]/[0.08] dark:hover:bg-[#5C110F]/25 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
 
+          {/* Mobile Logout Trigger */}
           <button
             type="button"
             onClick={handleLogout}
-            className="h-9 w-9 rounded-full bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] text-[#786D68] dark:text-[#A89A90] hover:bg-[#5C110F] hover:text-white hover:border-[#5C110F] flex items-center justify-center transition shrink-0 cursor-pointer"
             title="Keluar / Ganti Akun"
             aria-label="Keluar dari akun"
+            className="md:hidden h-8 w-8 rounded-md text-[#786D68] dark:text-[#9E9088] hover:text-[#5C110F] dark:hover:text-[#F0B4B1] hover:bg-[#5C110F]/[0.08] dark:hover:bg-[#5C110F]/25 flex items-center justify-center transition-colors cursor-pointer"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Mobile Slim Horizontal Sub-Nav Strip (< md, only when active group has sub-links) */}
+      {showMobileSubNav && activeGroup && (
+        <nav
+          aria-label={`Sub-menu ${activeGroup.label}`}
+          className="md:hidden bg-white dark:bg-[#161111] border-b border-black/[0.08] dark:border-white/[0.08] overflow-x-auto no-scrollbar px-4 flex items-center gap-5 no-print"
+        >
+          {activeGroup.subLinks.map((sub) => {
+            const subActive = isRouteActive(pathname, sub.href);
+            return (
+              <Link
+                key={sub.href}
+                href={sub.href}
+                aria-current={subActive ? "page" : undefined}
+                className={`relative py-2.5 text-xs whitespace-nowrap transition-colors shrink-0 ${
+                  subActive
+                    ? "text-[#5C110F] dark:text-[#F0B4B1] font-semibold"
+                    : "text-[#786D68] dark:text-[#9E9088] hover:text-[#1B1412] dark:hover:text-[#F5EFE6] font-medium"
+                }`}
+              >
+                {sub.label}
+                {subActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 inset-x-0 h-[2px] bg-[#5C110F] dark:bg-[#F0B4B1]"
+                  />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+    </>
   );
 }

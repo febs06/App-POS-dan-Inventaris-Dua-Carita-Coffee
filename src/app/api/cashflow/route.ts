@@ -56,18 +56,18 @@ export async function GET(req: NextRequest) {
 
     const records = await prisma.cashRecord.findMany({
       where,
-      orderBy: [{ date: "asc" }, { seqNo: "asc" }],
+      orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
     });
 
     // Compute overall stats across all records for CASH and QRIS
     const allCashRecords = await prisma.cashRecord.findMany({
       where: { account: "CASH" },
-      orderBy: [{ date: "asc" }, { seqNo: "asc" }],
+      orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
     });
 
     const allQrisRecords = await prisma.cashRecord.findMany({
       where: { account: "QRIS" },
-      orderBy: [{ date: "asc" }, { seqNo: "asc" }],
+      orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
     });
 
     const latestCash = allCashRecords[allCashRecords.length - 1];
@@ -104,18 +104,17 @@ export async function GET(req: NextRequest) {
 
     const monthsMap = new Map<string, { label: string; value: string; year: number; month: number }>();
 
-    // Baseline: April to December 2026
-    for (let m = 4; m <= 12; m++) {
-      const key = `2026-${m}`;
-      monthsMap.set(key, {
-        label: `${monthNames[m - 1]} 2026`,
-        value: String(m),
-        year: 2026,
-        month: m,
-      });
-    }
+    // Dynamic months from actual records (plus current month)
+    const now = new Date();
+    const curY = now.getUTCFullYear();
+    const curM = now.getUTCMonth() + 1;
+    monthsMap.set(`${curY}-${curM}`, {
+      label: `${monthNames[curM - 1]} ${curY}`,
+      value: `${curY}-${curM}`,
+      year: curY,
+      month: curM,
+    });
 
-    // Include any other months found from records (e.g. 2027 or earlier months)
     for (const r of allRecordsDates) {
       const d = new Date(r.date);
       const m = d.getUTCMonth() + 1;
@@ -124,7 +123,7 @@ export async function GET(req: NextRequest) {
       if (!monthsMap.has(key)) {
         monthsMap.set(key, {
           label: `${monthNames[m - 1]} ${y}`,
-          value: y === 2026 ? String(m) : key,
+          value: key,
           year: y,
           month: m,
         });
@@ -136,24 +135,27 @@ export async function GET(req: NextRequest) {
       ...Array.from(monthsMap.values()).sort((a, b) => a.year - b.year || a.month - b.month)
     ];
 
-    return NextResponse.json({
-      records,
-      summary: {
-        currentBalance,
-        cashBalance,
-        qrisBalance,
-        totalLiquidity,
-        latestCashDate: latestCash ? latestCash.date : null,
-        latestQrisDate: latestQris ? latestQris.date : null,
-        totalCashCount: allCashRecords.length,
-        totalQrisCount: allQrisRecords.length,
-        totalMasuk: filteredMasuk,
-        totalKeluar: filteredKeluar,
-        netCashFlow: filteredMasuk - filteredKeluar,
-        totalTransactions: records.length,
-        availableMonths,
+    return NextResponse.json(
+      {
+        records,
+        summary: {
+          currentBalance,
+          cashBalance,
+          qrisBalance,
+          totalLiquidity,
+          latestCashDate: latestCash ? latestCash.date : null,
+          latestQrisDate: latestQris ? latestQris.date : null,
+          totalCashCount: allCashRecords.length,
+          totalQrisCount: allQrisRecords.length,
+          totalMasuk: filteredMasuk,
+          totalKeluar: filteredKeluar,
+          netCashFlow: filteredMasuk - filteredKeluar,
+          totalTransactions: records.length,
+          availableMonths,
+        },
       },
-    });
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error: any) {
     console.error("GET /api/cashflow error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -211,16 +213,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const parsedAmount = Math.abs(parseFloat(amount));
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (type !== "MASUK" && type !== "KELUAR") {
       return NextResponse.json(
-        { error: "Nominal harus berupa angka lebih dari 0" },
+        { error: "Tipe transaksi harus MASUK atau KELUAR" },
+        { status: 400 }
+      );
+    }
+
+    const parsedAmount = Math.abs(parseFloat(amount));
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return NextResponse.json(
+        { error: "Nominal harus berupa angka valid lebih dari 0" },
         { status: 400 }
       );
     }
 
     const accountType = account === "QRIS" ? "QRIS" : "CASH";
     const recordDate = date ? new Date(date) : new Date();
+    if (Number.isNaN(recordDate.getTime())) {
+      return NextResponse.json(
+        { error: "Format tanggal tidak valid" },
+        { status: 400 }
+      );
+    }
 
     const newRecord = await prisma.$transaction(async (tx) => {
       const firstRecord = await tx.cashRecord.findFirst({
@@ -277,9 +292,9 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "ID wajib disertakan" }, { status: 400 });
     }
 
-    await prisma.$transaction(async (tx) => {
+    const deleted = await prisma.$transaction(async (tx) => {
       const target = await tx.cashRecord.findUnique({ where: { id } });
-      if (!target) return;
+      if (!target) return false;
 
       const accountType = target.account === "QRIS" ? "QRIS" : "CASH";
       const firstRecord = await tx.cashRecord.findFirst({
@@ -292,7 +307,12 @@ export async function DELETE(req: NextRequest) {
 
       await tx.cashRecord.delete({ where: { id } });
       await recalculateAccountRunningBalances(tx, accountType, openingBalance);
+      return true;
     }, { timeout: 15000 });
+
+    if (!deleted) {
+      return NextResponse.json({ error: "Catatan kas tidak ditemukan" }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

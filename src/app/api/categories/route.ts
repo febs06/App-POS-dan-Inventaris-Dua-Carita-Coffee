@@ -15,7 +15,7 @@ export async function GET() {
 
     return NextResponse.json(categories, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "no-store",
       },
     });
   } catch (error) {
@@ -89,13 +89,35 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "ID kategori wajib disertakan" }, { status: 400 });
     }
 
+    const linkedProducts = await prisma.product.count({
+      where: { categoryId: id },
+    });
+
+    if (linkedProducts > 0) {
+      return NextResponse.json(
+        {
+          error: `Kategori tidak dapat dihapus karena masih memiliki ${linkedProducts} menu produk terdaftar. Pindahkan atau hapus menu tersebut terlebih dahulu.`,
+        },
+        { status: 409 }
+      );
+    }
+
     await prisma.category.delete({
       where: { id },
     });
 
     return NextResponse.json({ message: "Kategori berhasil dihapus" });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Failed to delete category:", error);
+    if (error?.code === "P2003") {
+      return NextResponse.json(
+        {
+          error:
+            "Kategori tidak dapat dihapus karena masih terkait data produk atau riwayat pesanan.",
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ error: "Gagal menghapus kategori" }, { status: 500 });
   }
 }

@@ -129,6 +129,8 @@ export default function PosPage() {
   const [manualDiscountValue, setManualDiscountValue] = useState<number>(0);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [voucherError, setVoucherError] = useState("");
+  const [showDiscount, setShowDiscount] = useState(false);
+  const isDiscountExpanded = showDiscount || Boolean(appliedVoucher) || discountAmount > 0;
 
   // Payment Modal state
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -143,7 +145,13 @@ export default function PosPage() {
 
   useEffect(() => {
     // 1. Render data seketika dari session cache jika ada (0ms instant loading)
+    let hasFreshCache = false;
     try {
+      const cachedTsRaw = sessionStorage.getItem("pos_cache_ts");
+      const cachedTs = cachedTsRaw ? Number(cachedTsRaw) : 0;
+      const isFresh = Number.isFinite(cachedTs) && cachedTs > 0 && Date.now() - cachedTs < 30_000;
+
+      let evsLoaded = false;
       const cachedEvs = sessionStorage.getItem("pos_cache_evs");
       if (cachedEvs) {
         const parsedEvs = JSON.parse(cachedEvs);
@@ -151,34 +159,54 @@ export default function PosPage() {
           setEvents(parsedEvs);
           const chosenId = resolveInitialEvent(parsedEvs);
           if (chosenId) setSelectedEventId(chosenId);
+          evsLoaded = true;
         }
       }
+
+      let catsLoaded = false;
       const cachedCats = sessionStorage.getItem("pos_cache_cats");
       if (cachedCats) {
         const parsedCats = JSON.parse(cachedCats);
-        if (Array.isArray(parsedCats)) setCategories(parsedCats);
+        if (Array.isArray(parsedCats)) {
+          setCategories(parsedCats);
+          catsLoaded = true;
+        }
       }
+
+      let prodsLoaded = false;
       const cachedProds = sessionStorage.getItem("pos_cache_prods");
       if (cachedProds) {
         const parsedProds = JSON.parse(cachedProds);
         if (Array.isArray(parsedProds)) {
           setProducts(parsedProds);
           setLoading(false);
+          prodsLoaded = true;
         }
       }
+
+      hasFreshCache = isFresh && evsLoaded && catsLoaded && prodsLoaded;
     } catch (e) {}
 
-    // 2. Ambil data terbaru secara independen agar jika satu API lambat/kuota penyimpanan penuh, event tetap dimuat sempurna
-    loadEvents();
-    loadCategories();
-    loadProducts();
+    // 2. Refresh di background hanya jika cache kosong atau lebih tua dari 30 detik
+    if (!hasFreshCache) {
+      Promise.allSettled([loadEvents(), loadCategories(), loadProducts()]).then((results) => {
+        const allOk = results.every((r) => r.status === "fulfilled" && r.value === true);
+        if (allOk) {
+          try {
+            sessionStorage.setItem("pos_cache_ts", String(Date.now()));
+          } catch (e) {}
+        }
+      });
+    }
 
-    const onEventUpdated = () => loadEvents();
+    const onEventUpdated = () => {
+      loadEvents();
+    };
     window.addEventListener("event-updated", onEventUpdated);
     return () => window.removeEventListener("event-updated", onEventUpdated);
   }, []);
 
-  const loadEvents = async () => {
+  const loadEvents = async (): Promise<boolean> => {
     try {
       const res = await fetch("/api/events");
       const evs = await res.json();
@@ -189,13 +217,16 @@ export default function PosPage() {
         } catch (e) {}
         const chosenId = resolveInitialEvent(evs);
         if (chosenId) setSelectedEventId(chosenId);
+        return true;
       }
+      return false;
     } catch (err) {
       console.error("Failed to load events:", err);
+      return false;
     }
   };
 
-  const loadCategories = async () => {
+  const loadCategories = async (): Promise<boolean> => {
     try {
       const res = await fetch("/api/categories");
       const cats = await res.json();
@@ -204,13 +235,16 @@ export default function PosPage() {
         try {
           sessionStorage.setItem("pos_cache_cats", JSON.stringify(cats));
         } catch (e) {}
+        return true;
       }
+      return false;
     } catch (err) {
       console.error("Failed to load categories:", err);
+      return false;
     }
   };
 
-  const loadProducts = async () => {
+  const loadProducts = async (): Promise<boolean> => {
     try {
       const res = await fetch("/api/products?activeOnly=true");
       const prods = await res.json();
@@ -224,9 +258,12 @@ export default function PosPage() {
           }));
           sessionStorage.setItem("pos_cache_prods", JSON.stringify(leanProds));
         } catch (e) {}
+        return true;
       }
+      return false;
     } catch (err) {
       console.error("Failed to load products:", err);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -628,236 +665,277 @@ export default function PosPage() {
   // Shared Cart Content (rendered inside desktop right panel AND mobile bottom sheet)
   const renderCartBody = () => (
     <>
-      {/* Cart Items List */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+      {/* Cart Items List (Oxblood Frosted) */}
+      <div className="flex-1 overflow-y-auto px-4">
         {cart.length === 0 ? (
-          <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-[#786D68] dark:text-[#A89A90] text-xs text-center space-y-2.5 px-4">
-            <div className="h-12 w-12 rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-center">
-              <ShoppingCart className="h-5 w-5 text-[#786D68]/70" />
+          <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-white/55 text-xs text-center space-y-2.5 px-4 py-8">
+            <div className="h-11 w-11 rounded-lg bg-white/[0.06] border border-dashed border-white/20 flex items-center justify-center">
+              <ShoppingCart className="h-5 w-5 text-white/55" />
             </div>
             <p className="leading-relaxed">
-              Belum ada produk dipilih.
+              Belum ada pesanan tercatat.
               <br />
-              Pilih menu untuk kustomisasi &amp; tambah ke keranjang.
+              Pilih menu di sebelah kiri untuk menambahkan.
             </p>
           </div>
         ) : (
-          cart.map((item, index) => {
-            const maxStock = item.variant?.maxProducible ?? item.product.maxProducible;
-            const isAtMaxStock =
-              maxStock !== null &&
-              maxStock !== undefined &&
-              maxStock > 0 &&
-              item.qty >= maxStock;
+          <div className="divide-y divide-dashed divide-white/15">
+            {cart.map((item, index) => {
+              const maxStock = item.variant?.maxProducible ?? item.product.maxProducible;
+              const isAtMaxStock =
+                maxStock !== null &&
+                maxStock !== undefined &&
+                maxStock > 0 &&
+                item.qty >= maxStock;
+              const unitPrice = item.price || item.product.price;
+              const metaParts: string[] = [];
+              if (item.sizeLabel) metaParts.push(item.sizeLabel);
+              if (item.notes) metaParts.push(item.notes);
+              if (item.qty > 1) metaParts.push(`${item.qty}× ${formatRupiah(unitPrice)}`);
 
-            return (
-              <div
-                key={`${item.product.id}-${item.variant?.id || "base"}-${index}`}
-                className="p-3 rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08] space-y-2 text-xs"
-              >
+              return (
                 <div
-                  onClick={() => handleEditCartItem(item, index)}
-                  className="flex items-start justify-between gap-2 cursor-pointer group/item hover:bg-black/[0.04] dark:hover:bg-white/[0.05] p-1.5 -m-1 rounded-xl transition"
-                  title="Klik untuk ubah ukuran, kemasan, atau catatan"
+                  key={`${item.product.id}-${item.variant?.id || "base"}-${index}`}
+                  className="py-3 space-y-1 text-xs"
                 >
-                  <div className="min-w-0">
-                    <div className="font-display font-semibold text-[#1B1412] dark:text-[#F5EFE6] group-hover/item:text-[#5C110F] dark:group-hover/item:text-[#E89B98] transition flex items-center gap-1.5">
-                      <span className="text-sm truncate">{item.product.name}</span>
-                      <Pencil className="h-3 w-3 text-[#786D68] shrink-0" />
+                  {/* Line 1: Product name + compact inline qty stepper + line subtotal */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleEditCartItem(item, index)}
+                      className="flex-1 min-w-0 text-left font-display font-semibold text-sm text-white truncate hover:text-[#F5EDE8] transition cursor-pointer"
+                      title="Klik untuk ubah ukuran, kemasan, atau catatan"
+                    >
+                      {item.product.name}
+                    </button>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => updateQty(index, -1)}
+                        className="h-6 w-6 rounded-md bg-white/[0.08] border border-white/15 flex items-center justify-center text-white hover:bg-white/[0.16] cursor-pointer"
+                        aria-label="Kurangi jumlah"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="font-display font-bold text-xs w-5 text-center tabular-nums text-white">
+                        {item.qty}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isAtMaxStock}
+                        onClick={() => updateQty(index, 1)}
+                        className="h-6 w-6 rounded-md bg-white/[0.08] border border-white/15 flex items-center justify-center text-white hover:bg-white/[0.16] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                        title={isAtMaxStock ? `Maksimal stok (${maxStock})` : "Tambah jumlah"}
+                        aria-label="Tambah jumlah"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
                     </div>
-                    <div className="flex items-center flex-wrap gap-1.5 mt-1">
-                      {item.sizeLabel && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-[#191414] text-[#5C110F] dark:text-[#E89B98] border border-black/[0.07] dark:border-white/[0.08]">
-                          {item.sizeLabel}
+
+                    <div className="font-display font-bold text-sm text-white tabular-nums shrink-0 text-right min-w-[74px]">
+                      {formatRupiah(unitPrice * item.qty)}
+                    </div>
+                  </div>
+
+                  {/* Line 2: Quiet meta line + compact Edit / Delete icons */}
+                  <div className="text-[11px] text-white/60 flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex items-center gap-1.5 truncate">
+                      {metaParts.length > 0 && (
+                        <span className="truncate">{metaParts.join(" · ")}</span>
+                      )}
+                      {isAtMaxStock && (
+                        <span className="text-[10px] font-semibold text-amber-300 shrink-0">
+                          {metaParts.length > 0 ? "· " : ""}Maks {maxStock}
                         </span>
                       )}
-                      <span className="text-xs text-[#786D68] dark:text-[#A89A90] font-medium tabular-nums">
-                        {formatRupiah(item.price || item.product.price)}
-                      </span>
                     </div>
-                    {item.notes && (
-                      <div className="inline-flex items-center gap-1 text-[11px] text-[#5C110F] dark:text-[#E89B98] bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] rounded-lg px-2 py-0.5 mt-1.5 max-w-full">
-                        <FileText className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{item.notes}</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="font-display font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6] tabular-nums shrink-0">
-                    {formatRupiah((item.price || item.product.price) * item.qty)}
-                  </div>
-                </div>
 
-                {/* Inline notes input */}
-                <input
-                  type="text"
-                  value={item.notes}
-                  onChange={(e) => updateItemNotes(index, e.target.value)}
-                  placeholder="Catatan (less sugar, tanpa es)..."
-                  className="w-full text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#5C110F]"
-                />
-
-                {/* Qty Switcher */}
-                <div className="flex items-center justify-between pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => removeFromCart(index)}
-                    className="text-[#786D68] hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
-                    title="Hapus item"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    {isAtMaxStock && (
-                      <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                        Maks {maxStock}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => updateQty(index, -1)}
-                      className="h-7 w-7 rounded-lg bg-white dark:bg-[#191414] border border-black/[0.08] dark:border-white/[0.1] flex items-center justify-center font-bold text-[#1B1412] dark:text-[#F5EFE6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <span className="font-display font-bold text-sm w-6 text-center tabular-nums text-[#1B1412] dark:text-[#F5EFE6]">
-                      {item.qty}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={isAtMaxStock}
-                      onClick={() => updateQty(index, 1)}
-                      className="h-7 w-7 rounded-lg bg-white dark:bg-[#191414] border border-black/[0.08] dark:border-white/[0.1] flex items-center justify-center font-bold text-[#1B1412] dark:text-[#F5EFE6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                      title={isAtMaxStock ? `Maksimal stok (${maxStock})` : "Tambah jumlah"}
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleEditCartItem(item, index)}
+                        className="text-white/45 hover:text-white p-1 rounded hover:bg-white/10 transition cursor-pointer"
+                        title="Edit item / catatan"
+                        aria-label="Edit item"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(index)}
+                        className="text-white/45 hover:text-rose-300 p-1 rounded hover:bg-rose-500/20 transition cursor-pointer"
+                        title="Hapus item"
+                        aria-label="Hapus item"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Cart Summary & Discount Section */}
-      <div className="p-4 border-t border-black/[0.07] dark:border-white/[0.08] bg-[#F7F5F2]/80 dark:bg-[#221B1A]/70 space-y-3 shrink-0">
-        {/* Voucher / Discount Tabs */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#1B1412] dark:text-[#F5EFE6] flex items-center gap-1.5">
-              <TicketPercent className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98]" />
-              Diskon &amp; Promo
+      {/* Cart Summary & Collapsible Discount Section */}
+      <div className="p-4 border-t border-dashed border-white/15 bg-black/20 space-y-3 shrink-0">
+        {/* Collapsible Voucher / Discount Toggle */}
+        {!isDiscountExpanded ? (
+          <button
+            type="button"
+            onClick={() => setShowDiscount(true)}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-dashed border-white/25 text-xs font-medium text-white/80 hover:text-white hover:border-white/45 transition cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              <TicketPercent className="h-3.5 w-3.5" />
+              Diskon / Voucher
             </span>
-            <div className="inline-flex rounded-full bg-white dark:bg-[#191414] p-0.5 border border-black/[0.07] dark:border-white/[0.08]">
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <div className="space-y-2 pb-1">
+            <div className="flex items-center justify-between text-xs">
               <button
                 type="button"
-                onClick={() => setDiscountType("voucher")}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                  discountType === "voucher"
-                    ? "bg-[#181413] text-white"
-                    : "text-[#786D68] hover:text-[#1B1412] dark:hover:text-white"
-                }`}
+                onClick={() => {
+                  if (!appliedVoucher && discountAmount === 0) setShowDiscount(false);
+                }}
+                className="font-semibold text-[#FBF7F4] flex items-center gap-1.5 cursor-pointer"
               >
-                Voucher
+                <TicketPercent className="h-3.5 w-3.5 text-white/85" />
+                Diskon &amp; Promo
+                {!appliedVoucher && discountAmount === 0 && (
+                  <X className="h-3 w-3 text-white/55 ml-0.5" />
+                )}
               </button>
-              <button
-                type="button"
-                onClick={() => setDiscountType("manual")}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                  discountType === "manual"
-                    ? "bg-[#181413] text-white"
-                    : "text-[#786D68] hover:text-[#1B1412] dark:hover:text-white"
-                }`}
-              >
-                Manual
-              </button>
-            </div>
-          </div>
-
-          {discountType === "voucher" ? (
-            <div className="space-y-1.5">
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={voucherCodeInput}
-                  onChange={(e) => setVoucherCodeInput(e.target.value.toUpperCase())}
-                  placeholder="Masukkan kode voucher..."
-                  className="flex-1 text-xs uppercase px-3 py-2 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-1 focus:ring-[#5C110F] font-mono font-bold"
-                />
+              <div className="inline-flex rounded-md bg-white/[0.08] p-0.5 border border-white/15">
                 <button
                   type="button"
-                  onClick={handleApplyVoucher}
-                  className="px-3.5 py-2 rounded-xl bg-[#181413] hover:bg-[#5C110F] text-white font-display text-xs font-semibold transition cursor-pointer"
+                  onClick={() => setDiscountType("voucher")}
+                  className={`px-2 py-0.5 rounded text-[11px] font-semibold transition cursor-pointer ${
+                    discountType === "voucher"
+                      ? "bg-white text-[#4C0908]"
+                      : "text-white/70 hover:text-white"
+                  }`}
                 >
-                  Pakai
+                  Voucher
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDiscountType("manual")}
+                  className={`px-2 py-0.5 rounded text-[11px] font-semibold transition cursor-pointer ${
+                    discountType === "manual"
+                      ? "bg-white text-[#4C0908]"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  Manual
                 </button>
               </div>
-              {voucherError && (
-                <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
-                  {voucherError}
-                </p>
-              )}
-              {appliedVoucher && (
-                <div className="flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
-                  <span className="inline-flex items-center gap-1.5 font-semibold">
-                    <Check className="h-3.5 w-3.5" />
-                    {appliedVoucher.code} diterapkan
-                  </span>
+            </div>
+
+            {discountType === "voucher" ? (
+              <div className="space-y-1.5">
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={voucherCodeInput}
+                    onChange={(e) => setVoucherCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Kode voucher..."
+                    style={{ backgroundColor: "rgba(255,255,255,0.09)", color: "#FFFFFF" }}
+                    className="flex-1 text-xs uppercase px-3 py-1.5 rounded-lg placeholder:text-white/45 border border-white/15 focus:outline-none focus:ring-1 focus:ring-white/40 font-mono font-bold"
+                  />
                   <button
                     type="button"
-                    onClick={() => {
-                      setAppliedVoucher(null);
-                      setVoucherCodeInput("");
-                    }}
-                    className="text-emerald-700/70 hover:text-emerald-900 dark:hover:text-white cursor-pointer"
+                    onClick={handleApplyVoucher}
+                    className="px-3 py-1.5 rounded-lg bg-white text-[#4C0908] hover:bg-[#F5EDE8] font-display text-xs font-bold transition cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    Pakai
                   </button>
                 </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex gap-1.5">
-              <select
-                value={manualDiscountType}
-                onChange={(e) => setManualDiscountType(e.target.value as any)}
-                className="text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-2.5 py-2"
-              >
-                <option value="nominal">Nominal (Rp)</option>
-                <option value="percentage">Persen (%)</option>
-              </select>
-              <input
-                type="number"
-                min="0"
-                value={manualDiscountValue || ""}
-                onChange={(e) => setManualDiscountValue(Number(e.target.value))}
-                placeholder={manualDiscountType === "percentage" ? "10%" : "5000"}
-                className="flex-1 text-xs px-3 py-2 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-1 focus:ring-[#5C110F] tabular-nums"
-              />
-            </div>
-          )}
-        </div>
+                {voucherError && (
+                  <p className="text-xs text-rose-300 font-semibold">
+                    {voucherError}
+                  </p>
+                )}
+                {appliedVoucher && (
+                  <div className="flex items-center justify-between text-xs text-emerald-200 bg-emerald-500/20 px-2.5 py-1.5 rounded-lg border border-emerald-400/30">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <Check className="h-3.5 w-3.5" />
+                      {appliedVoucher.code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedVoucher(null);
+                        setVoucherCodeInput("");
+                      }}
+                      className="text-emerald-200/80 hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex gap-1.5">
+                <select
+                  value={manualDiscountType}
+                  onChange={(e) => setManualDiscountType(e.target.value as any)}
+                  style={{ backgroundColor: "rgba(255,255,255,0.09)", color: "#FFFFFF" }}
+                  className="text-xs font-semibold border border-white/15 rounded-lg px-2 py-1.5"
+                >
+                  <option value="nominal" style={{ backgroundColor: "#240707", color: "#FFFFFF" }}>
+                    Rp
+                  </option>
+                  <option
+                    value="percentage"
+                    style={{ backgroundColor: "#240707", color: "#FFFFFF" }}
+                  >
+                    %
+                  </option>
+                </select>
+                <input
+                  type="number"
+                  min="0"
+                  value={manualDiscountValue || ""}
+                  onChange={(e) => setManualDiscountValue(Number(e.target.value))}
+                  placeholder={manualDiscountType === "percentage" ? "10" : "5000"}
+                  style={{ backgroundColor: "rgba(255,255,255,0.09)", color: "#FFFFFF" }}
+                  className="flex-1 text-xs px-3 py-1.5 rounded-lg placeholder:text-white/45 border border-white/15 focus:outline-none focus:ring-1 focus:ring-white/40 tabular-nums"
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Calculations */}
-        <div className="space-y-1.5 text-xs pt-2.5 border-t border-black/[0.07] dark:border-white/[0.08]">
-          <div className="flex justify-between text-[#786D68] dark:text-[#A89A90]">
-            <span>Subtotal</span>
-            <span className="tabular-nums font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
-              {formatRupiah(subtotal)}
-            </span>
-          </div>
+        <div className="space-y-1.5 text-xs pt-2 border-t border-dashed border-white/15">
           {discountAmount > 0 && (
-            <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
-              <span>Potongan Diskon</span>
-              <span className="tabular-nums">-{formatRupiah(discountAmount)}</span>
-            </div>
+            <>
+              <div className="flex justify-between text-white/65">
+                <span>Subtotal</span>
+                <span className="tabular-nums font-semibold text-white">
+                  {formatRupiah(subtotal)}
+                </span>
+              </div>
+              <div className="flex justify-between text-emerald-300 font-semibold">
+                <span>Diskon</span>
+                <span className="tabular-nums">-{formatRupiah(discountAmount)}</span>
+              </div>
+            </>
           )}
-          <div className="flex justify-between items-baseline pt-2 border-t border-black/[0.07] dark:border-white/[0.08]">
-            <span className="font-display font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6]">
+          <div
+            className={`flex justify-between items-baseline ${
+              discountAmount > 0 ? "pt-2 border-t border-dashed border-white/20" : ""
+            }`}
+          >
+            <span className="font-display font-bold text-xs tracking-wide uppercase text-white/85">
               Total Bayar
             </span>
-            <span className="font-display font-bold text-lg text-[#5C110F] dark:text-[#E89B98] tabular-nums">
+            <span className="font-display font-bold text-2xl text-white tabular-nums">
               {formatRupiah(totalAmount)}
             </span>
           </div>
@@ -868,100 +946,259 @@ export default function PosPage() {
           type="button"
           disabled={cart.length === 0}
           onClick={handleOpenCheckout}
-          className="w-full py-3.5 rounded-2xl bg-[#5C110F] hover:bg-[#751714] disabled:opacity-45 disabled:cursor-not-allowed text-white font-display font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3 rounded-lg bg-white hover:bg-[#F5EDE8] disabled:opacity-40 disabled:cursor-not-allowed text-[#4C0908] font-display font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
         >
           <CheckCircle2 className="h-4 w-4" />
-          <span>Proses Bayar ({formatRupiah(totalAmount)})</span>
+          <span>Proses Bayar</span>
         </button>
       </div>
     </>
   );
 
-  return (
-    <div className="space-y-4 pb-20 lg:pb-0">
-      {/* Top Bar: Event Selector & Search */}
-      <div className="bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-xl bg-white dark:bg-[#191414] border border-black/[0.07] dark:border-white/[0.08] flex items-center justify-center shrink-0">
-            <Calendar className="h-4 w-4 text-[#5C110F] dark:text-[#E89B98]" />
+  const renderMenuRow = (p: any) => {
+    const baseName = normalizeProductName(p.name);
+    const totalInCart = cart
+      .filter((item) => normalizeProductName(item.product.name) === baseName)
+      .reduce((sum, item) => sum + item.qty, 0);
+
+    const variantsList: any[] =
+      p.variants && p.variants.length > 0
+        ? p.variants
+        : p.allVariants && p.allVariants.length > 0
+        ? p.allVariants.flatMap((prod: any) => prod.variants || [])
+        : [];
+
+    const activeVariants = variantsList.filter((v: any) => v.isActive);
+    const hasVariantData = activeVariants.length > 0;
+
+    let isAllVariantsOutOfStock = false;
+    let isPartialVariantsOutOfStock = false;
+    let availableCount = 0;
+
+    if (hasVariantData) {
+      const readyVariants = activeVariants.filter(
+        (v: any) =>
+          v.isAvailableByIngredients !== false &&
+          (v.maxProducible === null ||
+            v.maxProducible === undefined ||
+            v.maxProducible > 0)
+      );
+      availableCount = readyVariants.length;
+      isPartialVariantsOutOfStock =
+        availableCount > 0 && availableCount < activeVariants.length;
+      isAllVariantsOutOfStock = availableCount === 0;
+    } else {
+      const isRawMissing = p.isAvailableByIngredients === false;
+      isAllVariantsOutOfStock = p.stock <= 0 || isRawMissing;
+    }
+
+    const isLowStockSingle =
+      !hasVariantData &&
+      !isAllVariantsOutOfStock &&
+      p.maxProducible !== null &&
+      p.maxProducible !== undefined &&
+      p.maxProducible <= 5;
+
+    const priceDisplay =
+      p.isGrouped && p.minPrice !== p.maxPrice
+        ? `Mulai ${formatRupiah(p.minPrice)}`
+        : formatRupiah(p.price);
+
+    return (
+      <button
+        key={p.id}
+        type="button"
+        disabled={isAllVariantsOutOfStock}
+        onClick={() => handleOpenProductModal(p, isAllVariantsOutOfStock)}
+        className={`w-full flex items-center gap-3.5 py-3 px-2.5 -mx-2.5 rounded-lg text-left transition group ${
+          isAllVariantsOutOfStock
+            ? "opacity-45 cursor-not-allowed"
+            : totalInCart > 0
+            ? "bg-white/[0.11] cursor-pointer"
+            : "hover:bg-white/[0.08] cursor-pointer"
+        }`}
+      >
+        {/* Sharp Square Thumbnail */}
+        {p.imageUrl ? (
+          <img
+            src={p.imageUrl}
+            alt={p.displayName || p.name}
+            className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg object-cover shrink-0 border border-white/15 bg-black/20"
+          />
+        ) : (
+          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg shrink-0 border border-white/15 bg-white/[0.08] flex items-center justify-center text-[#FBF7F4]/55">
+            <Coffee className="h-5 w-5" />
           </div>
-          <span className="text-xs font-semibold text-[#786D68] dark:text-[#A89A90] shrink-0 hidden sm:inline">
-            Event Kasir:
+        )}
+
+        {/* Name + Optional Attention / Cart Pill */}
+        <div className="flex flex-wrap items-center gap-2 min-w-0 sm:shrink-0">
+          <span className="font-display font-semibold text-sm sm:text-base text-[#FBF7F4] leading-snug">
+            {p.displayName || p.name}
           </span>
+          {isAllVariantsOutOfStock && (
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-300/30 shrink-0">
+              Habis
+            </span>
+          )}
+          {!isAllVariantsOutOfStock && isPartialVariantsOutOfStock && (
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30 tabular-nums shrink-0">
+              {availableCount}/{activeVariants.length}
+            </span>
+          )}
+          {!isAllVariantsOutOfStock && isLowStockSingle && (
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30 tabular-nums shrink-0">
+              Sisa {p.maxProducible}
+            </span>
+          )}
+          {totalInCart > 0 && (
+            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#FBF8F4] text-[#5C110F] tabular-nums shrink-0">
+              {totalInCart}x
+            </span>
+          )}
+        </div>
+
+        {/* Signature Dotted Leader Line */}
+        <span className="hidden sm:block flex-1 border-b border-dotted border-white/30 mx-2 translate-y-[-2px]" />
+
+        {/* Price */}
+        <span className="font-display font-bold text-sm sm:text-base text-white tabular-nums shrink-0 ml-auto sm:ml-0">
+          {priceDisplay}
+        </span>
+      </button>
+    );
+  };
+
+  const groupedSections: { key: string; title: string; items: any[] }[] = (() => {
+    if (selectedCategory !== "all") {
+      const activeCat = categories.find((c) => c.id === selectedCategory);
+      return [
+        {
+          key: selectedCategory,
+          title: activeCat?.name || "Menu",
+          items: displayProducts,
+        },
+      ];
+    }
+
+    const orderedCategories = [...categories].sort((a, b) => {
+      const aAdd = /add\s*on/i.test(a.name) ? 1 : 0;
+      const bAdd = /add\s*on/i.test(b.name) ? 1 : 0;
+      return aAdd - bAdd;
+    });
+
+    const usedIds = new Set<string>();
+    const sections: { key: string; title: string; items: any[] }[] = [];
+
+    for (const cat of orderedCategories) {
+      const items = displayProducts.filter(
+        (p) => (p.categoryId === cat.id || p.category?.id === cat.id) && !usedIds.has(p.id)
+      );
+      if (items.length > 0) {
+        items.forEach((p) => usedIds.add(p.id));
+        sections.push({ key: cat.id, title: cat.name, items });
+      }
+    }
+
+    const leftover = displayProducts.filter((p) => !usedIds.has(p.id));
+    if (leftover.length > 0) {
+      sections.push({ key: "other", title: "Lainnya", items: leftover });
+    }
+
+    return sections;
+  })();
+
+  return (
+    <div
+      className="-mx-4 -mt-6 -mb-20 px-4 pt-5 pb-36 sm:-mx-6 sm:px-6 md:-mx-8 md:-mt-7 md:-mb-8 md:px-7 md:pt-6 lg:pb-8 min-h-[calc(100vh-56px)] text-[#FBF7F4] space-y-5"
+      style={{
+        background:
+          "radial-gradient(ellipse 90% 70% at 22% 12%, #5E1210 0%, #340908 48%, #210505 100%)",
+      }}
+    >
+      {/* Slim Top Toolbar (Dark Oxblood) */}
+      <div className="border-b border-white/15 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <Calendar className="h-4 w-4 text-[#FBF7F4]/75 shrink-0" />
           <select
             value={selectedEventId}
             onChange={(e) => handleSelectEvent(e.target.value)}
-            className="text-xs font-semibold bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#5C110F]/30 cursor-pointer min-w-0 flex-1 md:flex-none md:max-w-xs"
+            style={{ backgroundColor: "rgba(255,255,255,0.08)", color: "#FBF7F4" }}
+            className="text-xs font-semibold border border-white/20 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-white/30 cursor-pointer min-w-0 flex-1 sm:flex-none sm:max-w-xs"
           >
-            <option value="">-- Tanpa Event (Booth Mandiri) --</option>
+            <option value="" style={{ backgroundColor: "#2B0707", color: "#FBF7F4" }}>
+              Tanpa Event (Booth Mandiri)
+            </option>
             {events.map((ev) => (
-              <option key={ev.id} value={ev.id}>
+              <option
+                key={ev.id}
+                value={ev.id}
+                style={{ backgroundColor: "#2B0707", color: "#FBF7F4" }}
+              >
                 {ev.name} {ev.location ? `• ${ev.location}` : ""}{" "}
                 {ev.status === "ongoing" ? "(Ongoing)" : ""}
               </option>
             ))}
           </select>
           {selectedEvent?.status === "ongoing" && (
-            <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 shrink-0">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Aktif
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full md:w-auto">
-          {/* Quick link to live bazaar orders */}
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Link
             href="/bazaar-orders"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#191414] border border-black/[0.08] dark:border-white/[0.1] text-[#1B1412] dark:text-[#F5EFE6] hover:border-[#5C110F]/40 hover:text-[#5C110F] dark:hover:text-[#E89B98] text-xs font-display font-semibold transition shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/20 bg-white/[0.06] text-[#FBF7F4] hover:bg-white/[0.14] text-xs font-medium transition shrink-0"
             title="Lihat antrean dan status pesanan bazaar hari ini"
           >
-            <ShoppingBag className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98]" />
+            <ShoppingBag className="h-3.5 w-3.5 text-[#FBF7F4]/85" />
             <span className="hidden sm:inline">Pesanan Bazaar</span>
             <span className="sm:hidden">Pesanan</span>
-            <span className="h-2 w-2 rounded-full bg-emerald-500 ml-0.5" />
           </Link>
 
-          {/* Search */}
-          <div className="relative flex-1 md:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#786D68]" />
+          <div className="relative flex-1 sm:w-56">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/55" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari menu / minuman..."
-              className="w-full text-xs pl-9 pr-4 py-2 rounded-xl bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] placeholder:text-[#786D68] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-[#5C110F]/30"
+              placeholder="Cari menu..."
+              style={{ backgroundColor: "rgba(255,255,255,0.08)", color: "#FFFFFF" }}
+              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg placeholder:text-white/50 border border-white/20 focus:outline-none focus:ring-2 focus:ring-white/30"
             />
           </div>
         </div>
       </div>
 
-      {/* Main Layout: Products Grid (Left) + Desktop Cart Panel (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-        {/* Left 2 Cols: Categories & Product Cards */}
-        <div className="lg:col-span-2 space-y-4">
-          {/* Category Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      {/* Main Layout: Canva Editorial Menu List (Left) + Cream Receipt Paper (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+        {/* Left 2 Cols: Underline Category Tabs & Editorial Menu List */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Underline Category Tabs */}
+          <div className="flex items-center gap-5 overflow-x-auto border-b border-white/15 scrollbar-none">
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`px-4 py-1.5 rounded-full font-display text-xs font-semibold shrink-0 transition cursor-pointer ${
+              className={`pb-2.5 font-display text-xs shrink-0 transition cursor-pointer -mb-px border-b-2 ${
                 selectedCategory === "all"
-                  ? "bg-[#181413] dark:bg-[#5C110F] text-white shadow-xs"
-                  : "bg-[#F7F5F2] dark:bg-[#221B1A] text-[#786D68] dark:text-[#A89A90] border border-black/[0.07] dark:border-white/[0.08] hover:text-[#1B1412] dark:hover:text-white"
+                  ? "border-[#FBF7F4] text-white font-semibold"
+                  : "border-transparent text-white/55 hover:text-white/90 font-medium"
               }`}
             >
-              Semua Menu ({products.length})
+              Semua ({products.length})
             </button>
             {categories.map((c) => (
               <button
                 type="button"
                 key={c.id}
                 onClick={() => setSelectedCategory(c.id)}
-                className={`px-4 py-1.5 rounded-full font-display text-xs font-semibold shrink-0 transition cursor-pointer ${
+                className={`pb-2.5 font-display text-xs shrink-0 transition cursor-pointer -mb-px border-b-2 ${
                   selectedCategory === c.id
-                    ? "bg-[#181413] dark:bg-[#5C110F] text-white shadow-xs"
-                    : "bg-[#F7F5F2] dark:bg-[#221B1A] text-[#786D68] dark:text-[#A89A90] border border-black/[0.07] dark:border-white/[0.08] hover:text-[#1B1412] dark:hover:text-white"
+                    ? "border-[#FBF7F4] text-white font-semibold"
+                    : "border-transparent text-white/55 hover:text-white/90 font-medium"
                 }`}
               >
                 {c.name}
@@ -969,159 +1206,46 @@ export default function PosPage() {
             ))}
           </div>
 
-          {/* Product Grid */}
+          {/* Editorial OUR MENU List */}
           {loading ? (
-            <div className="p-12 text-center text-xs text-[#786D68]">
+            <div className="p-12 text-center text-xs text-white/60">
               Memuat katalog menu...
             </div>
           ) : displayProducts.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#786D68] bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.12]">
+            <div className="p-12 text-center text-xs text-white/65 rounded-xl border border-dashed border-white/20">
               Tidak ada produk yang cocok dengan pencarian.
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-              {displayProducts.map((p) => {
-                const baseName = normalizeProductName(p.name);
-                const totalInCart = cart
-                  .filter((item) => normalizeProductName(item.product.name) === baseName)
-                  .reduce((sum, item) => sum + item.qty, 0);
-
-                // Calculate Variant-Aware Stock Readiness for catalog card
-                const variantsList: any[] =
-                  p.variants && p.variants.length > 0
-                    ? p.variants
-                    : p.allVariants && p.allVariants.length > 0
-                    ? p.allVariants.flatMap((prod: any) => prod.variants || [])
-                    : [];
-
-                const activeVariants = variantsList.filter((v: any) => v.isActive);
-                const hasVariantData = activeVariants.length > 0;
-
-                let isAllVariantsOutOfStock = false;
-                let isPartialVariantsOutOfStock = false;
-                let availableCount = 0;
-
-                if (hasVariantData) {
-                  const readyVariants = activeVariants.filter(
-                    (v: any) =>
-                      v.isAvailableByIngredients !== false &&
-                      (v.maxProducible === null ||
-                        v.maxProducible === undefined ||
-                        v.maxProducible > 0)
-                  );
-                  availableCount = readyVariants.length;
-                  isPartialVariantsOutOfStock =
-                    availableCount > 0 && availableCount < activeVariants.length;
-                  isAllVariantsOutOfStock = availableCount === 0;
-                } else {
-                  const isRawMissing = p.isAvailableByIngredients === false;
-                  isAllVariantsOutOfStock = p.stock <= 0 || isRawMissing;
-                }
-
-                const priceDisplay =
-                  p.isGrouped && p.minPrice !== p.maxPrice
-                    ? `Mulai ${formatRupiah(p.minPrice)}`
-                    : formatRupiah(p.price);
-
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    disabled={isAllVariantsOutOfStock}
-                    onClick={() => handleOpenProductModal(p, isAllVariantsOutOfStock)}
-                    className={`relative p-3.5 rounded-2xl border text-left flex flex-col justify-between transition group ${
-                      isAllVariantsOutOfStock
-                        ? "opacity-60 grayscale-[35%] border-rose-200 dark:border-rose-900/40 bg-rose-50/30 dark:bg-rose-950/15 cursor-not-allowed"
-                        : isPartialVariantsOutOfStock
-                        ? "bg-white dark:bg-[#191414] border-amber-400/80 hover:border-amber-500 hover:shadow-md cursor-pointer"
-                        : totalInCart > 0
-                        ? "bg-white dark:bg-[#191414] border-[#5C110F] ring-2 ring-[#5C110F]/15 shadow-sm cursor-pointer"
-                        : "bg-white dark:bg-[#191414] border-black/[0.07] dark:border-white/[0.08] hover:border-[#5C110F]/50 hover:shadow-md cursor-pointer"
-                    }`}
-                  >
-                    {/* Badge Stock & Category */}
-                    <div className="flex items-center justify-between gap-1 mb-2">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-[#786D68] dark:text-[#A89A90] truncate">
-                        {p.category?.name}
-                      </span>
-
-                      {/* Variant Readiness Badge */}
-                      {isAllVariantsOutOfStock ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
-                          <AlertCircle className="h-3 w-3" />
-                          Habis
-                        </span>
-                      ) : isPartialVariantsOutOfStock ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shrink-0 tabular-nums">
-                          <AlertTriangle className="h-3 w-3" />
-                          {availableCount}/{activeVariants.length}
-                        </span>
-                      ) : p.isGrouped ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 shrink-0 tabular-nums">
-                          <Check className="h-2.5 w-2.5" />
-                          {activeVariants.length} Varian
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 shrink-0 tabular-nums">
-                          <Check className="h-2.5 w-2.5" />
-                          {p.maxProducible !== null && p.maxProducible !== undefined
-                            ? `${p.maxProducible} ${p.unit}`
-                            : "Siap"}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Image Placeholder or Actual Image */}
-                    {p.imageUrl ? (
-                      <div className="relative w-full h-24 mb-2.5 rounded-xl overflow-hidden bg-[#F7F5F2] dark:bg-[#221B1A]">
-                        <img
-                          src={p.imageUrl}
-                          alt={p.displayName || p.name}
-                          className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
-                        />
-                      </div>
-                    ) : (
-                      <div className="w-full h-24 mb-2.5 rounded-xl flex items-center justify-center bg-[#F7F5F2] dark:bg-[#221B1A] text-[#5C110F] dark:text-[#E89B98]">
-                        <Coffee className="h-7 w-7 opacity-45" />
-                      </div>
-                    )}
-
-                    <div>
-                      <h4 className="font-display font-semibold text-sm text-[#1B1412] dark:text-[#F5EFE6] line-clamp-1">
-                        {p.displayName || p.name}
-                      </h4>
-                      {p.isGrouped && (
-                        <p className="text-[11px] font-medium text-[#786D68] dark:text-[#A89A90] line-clamp-1 mt-0.5">
-                          Pilih Cup / Botol &amp; Ukuran
-                        </p>
-                      )}
-                      <div className="font-display font-bold text-sm text-[#5C110F] dark:text-[#E89B98] mt-1 tabular-nums">
-                        {priceDisplay}
-                      </div>
-                    </div>
-
-                    {totalInCart > 0 && (
-                      <div className="mt-2.5 text-center py-1.5 bg-[#5C110F] text-white font-display font-semibold text-xs rounded-xl tabular-nums">
-                        {totalInCart} di keranjang
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+            <div className="space-y-7">
+              {groupedSections.map((section) => (
+                <section key={section.key}>
+                  <div className="flex items-baseline justify-between border-b border-white/25 pb-1.5 mb-1">
+                    <h2 className="font-display font-bold text-lg text-[#FBF7F4] tracking-tight">
+                      {section.title}
+                    </h2>
+                    <span className="text-[11px] italic text-white/55 tabular-nums">
+                      {section.items.length} menu
+                    </span>
+                  </div>
+                  <div className="divide-y divide-white/[0.12]">
+                    {section.items.map((p) => renderMenuRow(p))}
+                  </div>
+                </section>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Right 1 Col: Desktop Cart Panel (>= lg only) */}
-        <div className="hidden lg:flex bg-white dark:bg-[#191414] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] flex-col h-[calc(100vh-148px)] sticky top-20 overflow-hidden">
-          {/* Cart Header */}
-          <div className="p-4 border-b border-black/[0.07] dark:border-white/[0.08] flex items-center justify-between shrink-0">
+        {/* Right 1 Col: Oxblood Frosted Receipt Panel (>= lg only) */}
+        <div className="hidden lg:flex bg-[#1C0505]/75 backdrop-blur-md border border-white/15 text-[#FBF7F4] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.45)] flex-col h-[calc(100vh-148px)] sticky top-20 overflow-hidden">
+          {/* Receipt Header */}
+          <div className="px-4 py-3.5 border-b border-dashed border-white/15 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
-              <ShoppingCart className="h-4 w-4 text-[#5C110F] dark:text-[#E89B98]" />
-              <h3 className="font-display font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6]">
-                Keranjang Kasir
+              <ShoppingCart className="h-4 w-4 text-[#FBF7F4]" />
+              <h3 className="font-display font-bold text-sm tracking-wide uppercase text-[#FBF7F4]">
+                Struk
               </h3>
-              <span className="text-xs bg-[#F7F5F2] dark:bg-[#221B1A] text-[#5C110F] dark:text-[#E89B98] border border-black/[0.06] dark:border-white/[0.08] px-2.5 py-0.5 rounded-full font-bold tabular-nums">
+              <span className="text-xs bg-white/15 text-white px-2 py-0.5 rounded-md font-bold tabular-nums">
                 {totalCartItems}
               </span>
             </div>
@@ -1129,7 +1253,7 @@ export default function PosPage() {
               <button
                 type="button"
                 onClick={clearCart}
-                className="text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 font-semibold cursor-pointer"
+                className="text-xs text-white/60 hover:text-white font-semibold cursor-pointer transition"
               >
                 Kosongkan
               </button>
@@ -1140,7 +1264,7 @@ export default function PosPage() {
         </div>
       </div>
 
-      {/* Mobile Floating Cart Summary Bar (< lg) */}
+      {/* Mobile Floating Cart Summary Bar (< lg) — Oxblood Frosted Strip */}
       <div className="fixed bottom-20 left-3 right-3 z-30 lg:hidden">
         <div
           onClick={() => setIsMobileCartOpen(true)}
@@ -1149,20 +1273,20 @@ export default function PosPage() {
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") setIsMobileCartOpen(true);
           }}
-          className="bg-[#181413] text-white rounded-2xl shadow-2xl border border-white/10 px-4 py-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition"
+          className="bg-[#1C0505]/85 backdrop-blur-md border border-white/15 text-[#FBF7F4] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.45)] px-4 py-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+            <div className="relative h-10 w-10 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
               <ShoppingCart className="h-5 w-5 text-white" />
               {totalCartItems > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#5C110F] text-white text-[11px] font-bold flex items-center justify-center tabular-nums border border-[#181413]">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-md bg-white text-[#4C0908] text-[11px] font-bold flex items-center justify-center tabular-nums">
                   {totalCartItems}
                 </span>
               )}
             </div>
             <div className="min-w-0">
               <div className="text-[11px] text-white/65 font-medium flex items-center gap-1">
-                <span>{totalCartItems} item di keranjang</span>
+                <span>{totalCartItems} item di struk</span>
                 <ChevronUp className="h-3 w-3" />
               </div>
               <div className="font-display font-bold text-base text-white tabular-nums truncate">
@@ -1177,36 +1301,36 @@ export default function PosPage() {
               e.stopPropagation();
               setIsMobileCartOpen(true);
             }}
-            className="px-4 py-2.5 rounded-xl bg-[#5C110F] hover:bg-[#751714] text-white font-display font-semibold text-xs shrink-0 transition cursor-pointer"
+            className="px-4 py-2.5 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-display font-bold text-xs shrink-0 transition cursor-pointer"
           >
             Bayar / Lihat
           </button>
         </div>
       </div>
 
-      {/* Mobile Bottom Sheet Cart Drawer (< lg) */}
+      {/* Mobile Bottom Sheet Cart Drawer (< lg) — Oxblood Frosted */}
       {isMobileCartOpen && (
         <div
-          className="fixed inset-0 z-40 lg:hidden bg-[#181413]/65 backdrop-blur-xs flex items-end animate-in fade-in duration-200"
+          className="fixed inset-0 z-40 lg:hidden bg-black/65 backdrop-blur-xs flex items-end animate-in fade-in duration-200"
           onClick={() => setIsMobileCartOpen(false)}
         >
           <div
-            className="bg-white dark:bg-[#191414] w-full max-h-[86vh] rounded-t-3xl border-t border-black/[0.08] dark:border-white/[0.1] flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom-6 duration-200"
+            className="bg-[#1C0505]/95 backdrop-blur-md border-t border-white/15 text-[#FBF7F4] w-full max-h-[86vh] rounded-t-xl flex flex-col overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom-6 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drag Handle */}
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-              <div className="h-1 w-10 rounded-full bg-black/15 dark:bg-white/20" />
+              <div className="h-1 w-10 rounded-full bg-white/25" />
             </div>
 
             {/* Drawer Header */}
-            <div className="px-4 pb-3 pt-1 border-b border-black/[0.07] dark:border-white/[0.08] flex items-center justify-between shrink-0">
+            <div className="px-4 pb-3 pt-1 border-b border-dashed border-white/15 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <ShoppingCart className="h-4 w-4 text-[#5C110F] dark:text-[#E89B98]" />
-                <h3 className="font-display font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6]">
-                  Keranjang Kasir
+                <ShoppingCart className="h-4 w-4 text-[#FBF7F4]" />
+                <h3 className="font-display font-bold text-sm tracking-wide uppercase text-[#FBF7F4]">
+                  Struk Pesanan
                 </h3>
-                <span className="text-xs bg-[#F7F5F2] dark:bg-[#221B1A] text-[#5C110F] dark:text-[#E89B98] px-2.5 py-0.5 rounded-full font-bold tabular-nums">
+                <span className="text-xs bg-white/15 text-white px-2 py-0.5 rounded-md font-bold tabular-nums">
                   {totalCartItems}
                 </span>
               </div>
@@ -1215,7 +1339,7 @@ export default function PosPage() {
                   <button
                     type="button"
                     onClick={clearCart}
-                    className="text-xs text-rose-600 dark:text-rose-400 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                    className="text-xs text-white/60 hover:text-white font-semibold px-2 py-1 rounded-lg hover:bg-white/10 cursor-pointer transition"
                   >
                     Kosongkan
                   </button>
@@ -1223,8 +1347,8 @@ export default function PosPage() {
                 <button
                   type="button"
                   onClick={() => setIsMobileCartOpen(false)}
-                  className="p-1.5 rounded-full text-[#786D68] hover:text-[#1B1412] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
-                  aria-label="Tutup Keranjang"
+                  className="p-1.5 rounded-full text-white/65 hover:text-white hover:bg-white/10 cursor-pointer"
+                  aria-label="Tutup Struk"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -1239,11 +1363,11 @@ export default function PosPage() {
       {/* Compact 2-Column Desktop Checkout Modal + Real QRIS */}
       {isCheckoutOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#181413]/70 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#181413]/70 backdrop-blur-xs text-[#1B1412] dark:text-[#F5EFE6] animate-in fade-in duration-200"
           onClick={() => setIsCheckoutOpen(false)}
         >
           <div
-            className="bg-white dark:bg-[#191414] rounded-3xl max-w-md md:max-w-2xl w-full shadow-2xl border border-black/[0.08] dark:border-white/[0.1] flex flex-col max-h-[92vh] overflow-hidden my-auto animate-in zoom-in-95 duration-200"
+            className="bg-white dark:bg-[#191414] rounded-xl max-w-md md:max-w-2xl w-full shadow-2xl border border-black/[0.08] dark:border-white/[0.1] flex flex-col max-h-[92vh] overflow-hidden my-auto animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -1271,7 +1395,7 @@ export default function PosPage() {
                 {/* LEFT COLUMN: Total Hero + Event + Customer + Status + Payment Method */}
                 <div className="space-y-3.5">
                   {/* Deep Burgundy Total Hero Card */}
-                  <div className="p-4 bg-[#340807] text-white rounded-2xl shadow-sm">
+                  <div className="p-4 bg-[#340807] text-white rounded-lg shadow-sm">
                     <div className="flex items-center justify-between text-[11px] text-white/70 font-medium">
                       <span>Total yang harus dibayar</span>
                       <span className="tabular-nums">{totalCartItems} item</span>
@@ -1287,14 +1411,14 @@ export default function PosPage() {
                   </div>
 
                   {/* Lokasi Event / Bazaar Selector */}
-                  <div className="space-y-1.5 p-3 rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08]">
+                  <div className="space-y-1.5 p-3 rounded-lg bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08]">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6] flex items-center gap-1.5">
                         <Store className="h-3.5 w-3.5 text-[#5C110F] dark:text-[#E89B98] shrink-0" />
                         <span>Lokasi Penjualan Bazaar</span>
                       </label>
                       {selectedEvent?.status === "ongoing" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           Ongoing
                         </span>
@@ -1433,7 +1557,7 @@ export default function PosPage() {
                 <div className="space-y-3">
                   {/* Cash Calculator */}
                   {paymentMethod === "cash" && (
-                    <div className="p-3.5 rounded-2xl bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08] space-y-3">
+                    <div className="p-3.5 rounded-lg bg-[#F7F5F2] dark:bg-[#221B1A] border border-black/[0.07] dark:border-white/[0.08] space-y-3">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
                           Uang Diterima (Cash)
@@ -1574,7 +1698,7 @@ export default function PosPage() {
 
                   {/* Dynamic / Static QRIS Panel */}
                   {paymentMethod === "qris" && (
-                    <div className="p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] flex flex-col items-center text-center space-y-3">
+                    <div className="p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-lg border border-black/[0.07] dark:border-white/[0.08] flex flex-col items-center text-center space-y-3">
                       <div className="flex items-center justify-between w-full gap-2">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
@@ -1593,7 +1717,7 @@ export default function PosPage() {
                         </button>
                       </div>
 
-                      <div className="w-full max-w-[240px] bg-white p-3 rounded-2xl border border-black/[0.08] shadow-xs flex flex-col items-center">
+                      <div className="w-full max-w-[240px] bg-white p-3 rounded-lg border border-black/[0.08] shadow-xs flex flex-col items-center">
                         {!useStaticQris && totalAmount > 0 && dynamicQrisDataUrl ? (
                           <>
                             <div className="text-[11px] font-bold tracking-wide text-[#1B1412] uppercase">
@@ -1607,7 +1731,7 @@ export default function PosPage() {
                               alt={`QRIS Dinamis ${formatRupiah(totalAmount)}`}
                               className="w-full h-auto max-h-[210px] object-contain rounded-lg mx-auto"
                             />
-                            <div className="mt-1.5 px-2.5 py-1 rounded-full bg-[#5C110F]/10 text-[#5C110F] text-xs font-bold tabular-nums">
+                            <div className="mt-1.5 px-2.5 py-1 rounded-md bg-[#5C110F]/10 text-[#5C110F] text-xs font-bold tabular-nums">
                               {formatRupiah(totalAmount)}
                             </div>
                           </>
@@ -1615,7 +1739,7 @@ export default function PosPage() {
                           <img
                             src="/qris-duacarita.png"
                             alt="QRIS Statis Dua Carita Coffee"
-                            className="w-full h-auto max-h-[270px] object-contain rounded-xl mx-auto"
+                            className="w-full h-auto max-h-[270px] object-contain rounded-lg mx-auto"
                           />
                         )}
                       </div>
@@ -1630,7 +1754,7 @@ export default function PosPage() {
 
                   {/* Transfer Panel */}
                   {paymentMethod === "transfer" && (
-                    <div className="p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-2xl border border-black/[0.07] dark:border-white/[0.08] space-y-3 text-xs">
+                    <div className="p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-lg border border-black/[0.07] dark:border-white/[0.08] space-y-3 text-xs">
                       <div className="flex items-center gap-2">
                         <CreditCard className="h-4 w-4 text-[#5C110F] dark:text-[#E89B98]" />
                         <span className="font-display font-bold text-sm text-[#1B1412] dark:text-[#F5EFE6]">

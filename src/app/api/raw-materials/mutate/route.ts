@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { formatRupiah } from "@/lib/format";
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const rawMaterialId = searchParams.get("rawMaterialId");
     const type = searchParams.get("type");
-    const limit = parseInt(searchParams.get("limit") || "100");
+    const rawLimit = parseInt(searchParams.get("limit") || "100", 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 100;
 
     const where: any = {};
     if (rawMaterialId && rawMaterialId !== "all") {
@@ -38,7 +40,7 @@ export async function GET(req: Request) {
       },
     });
 
-    return NextResponse.json(logs);
+    return NextResponse.json(logs, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     console.error("GET /api/raw-materials/mutate error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -93,25 +95,46 @@ export async function POST(req: Request) {
     }
 
     let qty = 0;
-    if (packQty !== undefined && packQty !== null && parseFloat(packQty) > 0) {
+    if (packQty !== undefined && packQty !== null && packQty !== "") {
+      const pQtyVal = parseFloat(packQty);
+      if (!Number.isFinite(pQtyVal) || pQtyVal <= 0) {
+        return NextResponse.json(
+          { error: "Jumlah pack/kemasan harus berupa angka positif lebih dari 0" },
+          { status: 400 }
+        );
+      }
       isPackMode = true;
-      parsedPackQty = parseFloat(packQty);
+      parsedPackQty = pQtyVal;
       qty = parsedPackQty * parsedPackSize;
-      if (packPrice !== undefined && packPrice !== null && parseFloat(packPrice) >= 0) {
-        parsedPackPrice = parseFloat(packPrice);
+      if (packPrice !== undefined && packPrice !== null && packPrice !== "") {
+        const pPriceVal = parseFloat(packPrice);
+        if (!Number.isFinite(pPriceVal) || pPriceVal < 0) {
+          return NextResponse.json(
+            { error: "Harga per pack/kemasan tidak boleh negatif atau tidak valid" },
+            { status: 400 }
+          );
+        }
+        parsedPackPrice = pPriceVal;
       }
     } else if (changeQty !== undefined && changeQty !== null) {
       qty = parseFloat(changeQty);
     }
 
-    if (isNaN(qty) || qty <= 0) {
+    if (!Number.isFinite(qty) || qty === 0) {
+      return NextResponse.json(
+        { error: "Jumlah mutasi harus berupa angka valid dan tidak boleh 0" },
+        { status: 400 }
+      );
+    }
+
+    if (type !== "koreksi" && qty < 0) {
       return NextResponse.json(
         { error: "Jumlah mutasi harus berupa angka positif lebih dari 0" },
         { status: 400 }
       );
     }
 
-    // Determine sign: restock is positive, pemakaian / rusak is negative, koreksi depends
+    // Determine sign: restock is positive, pemakaian / rusak is negative, koreksi keeps explicit sign
     let signedQty = qty;
     if (type === "pemakaian" || type === "rusak") {
       signedQty = -Math.abs(qty);
@@ -123,6 +146,9 @@ export async function POST(req: Request) {
 
     const newStock = Math.max(0, material.stock + signedQty);
     const logDate = date ? new Date(date) : new Date();
+    if (Number.isNaN(logDate.getTime())) {
+      return NextResponse.json({ error: "Format tanggal tidak valid" }, { status: 400 });
+    }
 
     // Parse purchase price & calculate price fluctuation and new HPP (Cost Per Unit)
     let parsedPurchasePrice: number | null = null;
@@ -130,6 +156,7 @@ export async function POST(req: Request) {
     let prevCost: number | null = material.lastPurchasePrice || (material.costPerUnit > 0 ? material.costPerUnit : null);
     let priceDiff: number | null = null;
     let priceDiffPercent: number | null = null;
+    let unitPriceDiff: number | null = null;
     let newCostPerUnit = material.costPerUnit;
 
     if (type === "restock") {
@@ -138,11 +165,15 @@ export async function POST(req: Request) {
         parsedPurchasePrice = Math.round((parsedPackPrice / parsedPackSize) * 10000) / 10000;
         totalCost = Math.round((parsedPackQty || 1) * parsedPackPrice);
 
-        // Fluctuation tracking based on pack price if available
+        // Fluctuation tracking on pack basis for RawMaterialLog
         const prevPackPrice = material.lastPackPrice || (prevCost ? prevCost * parsedPackSize : null);
         if (prevPackPrice && prevPackPrice > 0) {
           priceDiff = Math.round((parsedPackPrice - prevPackPrice) * 100) / 100;
           priceDiffPercent = Math.round(((parsedPackPrice - prevPackPrice) / prevPackPrice) * 1000) / 10;
+        }
+        // Unit-basis diff for SupplierPriceHistory (consistent with unit price stored there)
+        if (prevCost && prevCost > 0) {
+          unitPriceDiff = Math.round((parsedPurchasePrice - prevCost) * 100) / 100;
         }
       } else if (purchasePrice !== undefined && purchasePrice !== null && purchasePrice !== "") {
         const priceVal = parseFloat(purchasePrice);
@@ -152,6 +183,7 @@ export async function POST(req: Request) {
 
           if (prevCost && prevCost > 0) {
             priceDiff = Math.round((priceVal - prevCost) * 100) / 100;
+            unitPriceDiff = priceDiff;
             priceDiffPercent = Math.round(((priceVal - prevCost) / prevCost) * 1000) / 10;
           }
         }
@@ -230,13 +262,13 @@ export async function POST(req: Request) {
               qty: signedQty,
               unit: material.unit,
               price: parsedPurchasePrice,
-              priceDiff,
+              priceDiff: unitPriceDiff,
               date: logDate,
-              notes: priceDiff !== null
-                ? priceDiff > 0
-                  ? `Kenaikan harga (+${formatRupiah(priceDiff)})`
-                  : priceDiff < 0
-                  ? `Penurunan harga (${formatRupiah(priceDiff)})`
+              notes: unitPriceDiff !== null
+                ? unitPriceDiff > 0
+                  ? `Kenaikan harga (+${formatRupiah(unitPriceDiff)}/${material.unit})`
+                  : unitPriceDiff < 0
+                  ? `Penurunan harga (${formatRupiah(unitPriceDiff)}/${material.unit})`
                   : "Harga stabil"
                 : "Restok bahan",
             },
@@ -244,10 +276,11 @@ export async function POST(req: Request) {
         }
       }
 
-      // If user enabled automatic cash expense recording
+      // If user enabled automatic cash expense recording (filter strictly to CASH account)
       if (recordCashExpense && totalCost && totalCost > 0) {
         const lastRecord = await tx.cashRecord.findFirst({
-          orderBy: { date: "desc" },
+          where: { account: "CASH" },
+          orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
         });
         const prevBalance = lastRecord?.balance || 0;
         const newBalance = prevBalance - totalCost;
@@ -280,12 +313,4 @@ export async function POST(req: Request) {
     console.error("POST /api/raw-materials/mutate error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-}
-
-function formatRupiah(amount: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
 }

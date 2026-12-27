@@ -2,20 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { normalizeProductName } from "@/lib/format";
 
+function getWibDateKey(dateInput: Date | string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(dateInput));
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const range = searchParams.get("range") || "all"; // all, 2026, this_month, last_month, 90, 30, 14, 7
+    const range = searchParams.get("range") || "all"; // all, this_year, YYYY, this_month, last_month, 90, 30, 14, 7
 
     const where: any = { isVoided: false };
     const now = new Date();
 
     if (range === "all") {
       // Tampilkan seluruh riwayat transaksi tanpa batas tanggal
-    } else if (range === "2026") {
+    } else if (range === "this_year") {
+      const y = now.getFullYear();
       where.createdAt = {
-        gte: new Date(2026, 0, 1),
-        lte: new Date(2026, 11, 31, 23, 59, 59, 999),
+        gte: new Date(y, 0, 1),
+        lte: new Date(y, 11, 31, 23, 59, 59, 999),
+      };
+    } else if (/^\d{4}$/.test(range)) {
+      const y = parseInt(range, 10);
+      where.createdAt = {
+        gte: new Date(y, 0, 1),
+        lte: new Date(y, 11, 31, 23, 59, 59, 999),
       };
     } else if (range === "this_month") {
       where.createdAt = {
@@ -34,20 +50,48 @@ export async function GET(req: NextRequest) {
       where.createdAt = { gte: sinceDate };
     }
 
-    // Ambil semua order aktif (tidak void)
-    const orders = await prisma.order.findMany({
-      where,
-      include: {
-        event: true,
-        customer: true,
-        voucher: true,
-        payments: true,
-        items: {
-          include: { product: true, variant: true },
+    // Ambil semua order aktif (tidak void) dan seluruh varian beserta resep (HPP aktual)
+    const [orders, allVariants] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        include: {
+          event: true,
+          customer: true,
+          voucher: true,
+          payments: true,
+          items: {
+            include: { product: true, variant: true },
+          },
         },
-      },
-      orderBy: { createdAt: "asc" },
-    });
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.productVariant.findMany({
+        include: {
+          ingredients: {
+            include: { rawMaterial: true },
+          },
+        },
+      }),
+    ]);
+
+    const variantById = new Map<string, (typeof allVariants)[number]>();
+    const variantsByProductId = new Map<string, (typeof allVariants)[number][]>();
+    const unitCostByVariantId = new Map<string, number>();
+
+    for (const v of allVariants) {
+      variantById.set(v.id, v);
+      const list = variantsByProductId.get(v.productId);
+      if (list) {
+        list.push(v);
+      } else {
+        variantsByProductId.set(v.productId, [v]);
+      }
+      const recipeHpp = v.ingredients.reduce(
+        (sum, ing) => sum + ing.amount * (ing.rawMaterial?.costPerUnit ?? 0),
+        0
+      );
+      unitCostByVariantId.set(v.id, recipeHpp > 0 ? recipeHpp : v.cost);
+    }
 
     // 1. Stat Cards
     const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
@@ -55,22 +99,123 @@ export async function GET(req: NextRequest) {
     const avgOrderValue = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
     const totalDiscount = orders.reduce((sum, o) => sum + o.discountAmount, 0);
 
-    // Hitung total modal (cost) & estimasi laba kotor
-    let totalCost = 0;
+    // Hitung HPP berbasis resep varian (Priority 1-4) & akumulasi per event
+    let matchedCost = 0;
+    let matchedRevenue = 0;
+    let estimatedRevenue = 0;
+
+    const eventMap: Record<
+      string,
+      { name: string; revenue: number; orders: number; matchedCost: number; estimatedRevenue: number }
+    > = {};
+
     orders.forEach((o) => {
-      o.items.forEach((item) => {
-        if (!item.isVoided) {
-          const itemUnitCost = item.variant?.cost ?? item.product?.cost ?? 0;
-          totalCost += item.qty * itemUnitCost;
+      const evName = o.event ? o.event.name : "Non-Event / PO Lepas";
+      if (!eventMap[evName]) {
+        eventMap[evName] = {
+          name: evName,
+          revenue: 0,
+          orders: 0,
+          matchedCost: 0,
+          estimatedRevenue: 0,
+        };
+      }
+      eventMap[evName].revenue += o.totalAmount;
+      eventMap[evName].orders += 1;
+
+      const activeItems = o.items.filter((item) => !item.isVoided);
+
+      // Priority 4: Order tanpa rincian item (data lama Apr-Agu) -> estimasi HPP
+      if (activeItems.length === 0) {
+        estimatedRevenue += o.totalAmount;
+        eventMap[evName].estimatedRevenue += o.totalAmount;
+        return;
+      }
+
+      activeItems.forEach((item) => {
+        const lineRevenue = item.qty * item.price;
+        let matchedVariant: (typeof allVariants)[number] | null = null;
+
+        // Priority 1: variantId tersedia dan cocok
+        if (item.variantId && variantById.has(item.variantId)) {
+          matchedVariant = variantById.get(item.variantId) ?? null;
+        } else {
+          // Priority 2: cocokkan productId + price; jika ganda prioritaskan kemasan "Cup"
+          const candidates = (variantsByProductId.get(item.productId) || []).filter(
+            (v) => v.price === item.price
+          );
+          if (candidates.length > 0) {
+            matchedVariant = candidates.find((v) => v.packaging === "Cup") ?? candidates[0];
+          }
+        }
+
+        if (matchedVariant) {
+          const unitCost = unitCostByVariantId.get(matchedVariant.id) ?? 0;
+          const lineCost = item.qty * unitCost;
+          matchedCost += lineCost;
+          matchedRevenue += lineRevenue;
+          eventMap[evName].matchedCost += lineCost;
+        } else {
+          // Priority 3: item lump-sum tanpa padanan varian -> jangan pakai Product.cost
+          estimatedRevenue += lineRevenue;
+          eventMap[evName].estimatedRevenue += lineRevenue;
         }
       });
     });
-    const grossProfit = totalRevenue - totalCost;
 
-    // 2. Trend Omzet per Tanggal (Line Chart)
+    let avgHppRatio = matchedRevenue > 0 ? matchedCost / matchedRevenue : 0;
+
+    // Fallback: jika rentang terpilih hanya berisi order tanpa rincian item, hitung rasio HPP global agar tidak muncul margin palsu 100%
+    if (matchedRevenue === 0 && estimatedRevenue > 0) {
+      const allActiveOrders = await prisma.order.findMany({
+        where: { isVoided: false },
+        select: {
+          items: {
+            where: { isVoided: false },
+            select: { productId: true, variantId: true, qty: true, price: true },
+          },
+        },
+      });
+      let gMatchedCost = 0;
+      let gMatchedRev = 0;
+      for (const ao of allActiveOrders) {
+        for (const it of ao.items) {
+          let mv: (typeof allVariants)[number] | null = null;
+          if (it.variantId && variantById.has(it.variantId)) {
+            mv = variantById.get(it.variantId) ?? null;
+          } else {
+            const cands = (variantsByProductId.get(it.productId) || []).filter(
+              (v) => v.price === it.price
+            );
+            if (cands.length > 0) {
+              mv = cands.find((v) => v.packaging === "Cup") ?? cands[0];
+            }
+          }
+          if (mv) {
+            gMatchedCost += it.qty * (unitCostByVariantId.get(mv.id) ?? 0);
+            gMatchedRev += it.qty * it.price;
+          }
+        }
+      }
+      if (gMatchedRev > 0) {
+        avgHppRatio = gMatchedCost / gMatchedRev;
+      }
+    }
+
+    const estimatedCost = estimatedRevenue * avgHppRatio;
+    const totalCost = Math.round(matchedCost + estimatedCost);
+    const grossProfit = Math.round(totalRevenue - totalCost);
+    const profitMarginPct =
+      totalRevenue > 0 ? Math.round((grossProfit / totalRevenue) * 1000) / 10 : 0;
+    const hasEstimatedCost = estimatedRevenue > 0;
+    const avgHppRatioPct = Math.round(avgHppRatio * 1000) / 10;
+    const roundedEstimatedRevenue = Math.round(estimatedRevenue);
+    const roundedMatchedRevenue = Math.round(matchedRevenue);
+
+    // 2. Trend Omzet per Tanggal WIB (Line Chart)
     const revenueMap: Record<string, { date: string; direct: number; po: number; total: number }> = {};
     orders.forEach((o) => {
-      const d = new Date(o.createdAt).toISOString().split("T")[0];
+      const d = getWibDateKey(o.createdAt);
       if (!revenueMap[d]) {
         revenueMap[d] = { date: d, direct: 0, po: 0, total: 0 };
       }
@@ -100,21 +245,27 @@ export async function GET(req: NextRequest) {
     });
 
     const sourceComparison = [
-      { name: "Pre-Order (PO)", revenue: poRevenue, count: poCount, color: "#8b5cf6" },
-      { name: "Direct Booth (Kasir)", revenue: directRevenue, count: directCount, color: "#f59e0b" },
+      { name: "Pre-Order (PO)", revenue: poRevenue, count: poCount, color: "#F5C6C0" },
+      { name: "Direct Booth (Kasir)", revenue: directRevenue, count: directCount, color: "#34D399" },
     ];
 
-    // 4. Perbandingan Event (Bar Chart)
-    const eventMap: Record<string, { name: string; revenue: number; orders: number }> = {};
-    orders.forEach((o) => {
-      const evName = o.event ? o.event.name : "Non-Event / PO Lepas";
-      if (!eventMap[evName]) {
-        eventMap[evName] = { name: evName, revenue: 0, orders: 0 };
-      }
-      eventMap[evName].revenue += o.totalAmount;
-      eventMap[evName].orders += 1;
-    });
-    const eventComparison = Object.values(eventMap).sort((a, b) => b.revenue - a.revenue);
+    // 4. Perbandingan Event (Bar Chart + Laba/Margin)
+    const eventComparison = Object.values(eventMap)
+      .map((ev) => {
+        const cost = Math.round(ev.matchedCost + ev.estimatedRevenue * avgHppRatio);
+        const profit = Math.round(ev.revenue - cost);
+        const marginPct = ev.revenue > 0 ? Math.round((profit / ev.revenue) * 1000) / 10 : 0;
+        return {
+          name: ev.name,
+          revenue: ev.revenue,
+          orders: ev.orders,
+          cost,
+          profit,
+          marginPct,
+          hasEstimatedCost: ev.estimatedRevenue > 0,
+        };
+      })
+      .sort((a, b) => b.revenue - a.revenue);
 
     // 5. Produk Terlaris (Top 8 - Agregasi nama dasar tanpa varian ukuran)
     const productMap: Record<string, { name: string; qty: number; revenue: number }> = {};
@@ -135,19 +286,37 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.qty - a.qty)
       .slice(0, 8);
 
-    // 6. Distribusi Metode Pembayaran
-    const paymentMap: Record<string, number> = { cash: 0, qris: 0, transfer: 0 };
+    // 6. Distribusi Metode Pembayaran (Oxblood-friendly palette + keep unknown methods)
+    const paymentMap: Record<string, number> = {};
     orders.forEach((o) => {
       o.payments.forEach((p) => {
-        const method = (p.method || "cash").toLowerCase();
+        const method = (p.method || "cash").toLowerCase().trim();
         paymentMap[method] = (paymentMap[method] || 0) + p.amount;
       });
     });
-    const paymentDistribution = [
-      { name: "QRIS", value: paymentMap.qris || 0, color: "#0ea5e9" },
-      { name: "Tunai (Cash)", value: paymentMap.cash || 0, color: "#10b981" },
-      { name: "Transfer Bank", value: paymentMap.transfer || 0, color: "#6366f1" },
-    ].filter((p) => p.value > 0);
+    const methodMeta: Record<string, { name: string; color: string }> = {
+      qris: { name: "QRIS", color: "#38BDF8" },
+      cash: { name: "Tunai (Cash)", color: "#34D399" },
+      tunai: { name: "Tunai (Cash)", color: "#34D399" },
+      transfer: { name: "Transfer Bank", color: "#F5C6C0" },
+    };
+    const extraColors = ["#FBBF24", "#A78BFA", "#FB7185", "#94A3B8"];
+    const mergedPaymentMap: Record<string, { name: string; value: number; color: string }> = {};
+    let extraIdx = 0;
+    for (const [key, value] of Object.entries(paymentMap)) {
+      if (value <= 0) continue;
+      const meta = methodMeta[key];
+      const displayName = meta ? meta.name : key.toUpperCase();
+      if (!mergedPaymentMap[displayName]) {
+        mergedPaymentMap[displayName] = {
+          name: displayName,
+          value: 0,
+          color: meta ? meta.color : extraColors[extraIdx++ % extraColors.length],
+        };
+      }
+      mergedPaymentMap[displayName].value += value;
+    }
+    const paymentDistribution = Object.values(mergedPaymentMap);
 
     // 7. Efektivitas Voucher
     const voucherMap: Record<string, { code: string; count: number; totalDiscount: number }> = {};
@@ -171,19 +340,34 @@ export async function GET(req: NextRequest) {
     const startOfYear = new Date(targetYear, 0, 1);
     const endOfYear = new Date(targetYear, 11, 31, 23, 59, 59, 999);
 
-    const yearOrders = await prisma.order.findMany({
-      where: {
-        isVoided: false,
-        createdAt: {
-          gte: startOfYear,
-          lte: endOfYear,
+    const [yearOrders, allOrderDates] = await Promise.all([
+      prisma.order.findMany({
+        where: {
+          isVoided: false,
+          createdAt: {
+            gte: startOfYear,
+            lte: endOfYear,
+          },
         },
-      },
-      include: {
-        items: { include: { product: true } },
-      },
-      orderBy: { createdAt: "asc" },
-    });
+        select: {
+          createdAt: true,
+          totalAmount: true,
+          discountAmount: true,
+          orderSource: true,
+        },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.order.findMany({
+        where: { isVoided: false },
+        select: { createdAt: true },
+      }),
+    ]);
+
+    const yearSet = new Set<number>([currentYear + 1, currentYear, currentYear - 1]);
+    for (const od of allOrderDates) {
+      yearSet.add(new Date(od.createdAt).getFullYear());
+    }
+    const availableYears = Array.from(yearSet).sort((a, b) => b - a);
 
     const monthNames = [
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -258,23 +442,33 @@ export async function GET(req: NextRequest) {
       bestMonthRevenue: bestMonth.netRevenue,
     };
 
-    return NextResponse.json({
-      summary: {
-        totalRevenue,
-        totalOrders,
-        avgOrderValue,
-        totalDiscount,
-        grossProfit,
+    return NextResponse.json(
+      {
+        summary: {
+          totalRevenue,
+          totalOrders,
+          avgOrderValue,
+          totalDiscount,
+          totalCost,
+          grossProfit,
+          profitMarginPct,
+          hasEstimatedCost,
+          estimatedRevenue: roundedEstimatedRevenue,
+          matchedRevenue: roundedMatchedRevenue,
+          avgHppRatioPct,
+        },
+        revenueTrend,
+        sourceComparison,
+        eventComparison,
+        topProducts,
+        paymentDistribution,
+        voucherStats,
+        monthlyRevenue: monthlyData,
+        monthlySummary,
+        availableYears,
       },
-      revenueTrend,
-      sourceComparison,
-      eventComparison,
-      topProducts,
-      paymentDistribution,
-      voucherStats,
-      monthlyRevenue: monthlyData,
-      monthlySummary,
-    });
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error("Failed to fetch analytics:", error);
     return NextResponse.json({ error: "Gagal mengambil data analitik" }, { status: 500 });

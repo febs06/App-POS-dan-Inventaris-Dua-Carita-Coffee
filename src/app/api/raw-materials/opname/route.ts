@@ -6,7 +6,8 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const rawMaterialId = searchParams.get("rawMaterialId");
-    const limit = parseInt(searchParams.get("limit") || "50", 10);
+    const rawLimit = parseInt(searchParams.get("limit") || "50", 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 50;
 
     const where: any = {};
     if (rawMaterialId && rawMaterialId !== "all") {
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(opnames);
+    return NextResponse.json(opnames, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     console.error("GET /api/raw-materials/opname error:", error);
     return NextResponse.json({ error: error.message || "Gagal mengambil data stock opname" }, { status: 500 });
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     }
 
     const parsedPhysical = parseFloat(physicalStock);
-    if (isNaN(parsedPhysical) || parsedPhysical < 0) {
+    if (!Number.isFinite(parsedPhysical) || parsedPhysical < 0) {
       return NextResponse.json(
         { error: "Stok fisik harus berupa angka valid minimal 0" },
         { status: 400 }
@@ -68,6 +69,9 @@ export async function POST(req: NextRequest) {
     const systemStock = material.stock;
     const difference = parsedPhysical - systemStock;
     const recordDate = opnameDate ? new Date(opnameDate) : new Date();
+    if (Number.isNaN(recordDate.getTime())) {
+      return NextResponse.json({ error: "Format tanggal opname tidak valid" }, { status: 400 });
+    }
 
     const [opnameRecord, updatedMaterial] = await prisma.$transaction(async (tx) => {
       // 1. Simpan rekaman Stock Opname
@@ -91,18 +95,20 @@ export async function POST(req: NextRequest) {
         data: { stock: parsedPhysical },
       });
 
-      // 3. Catat di RawMaterialLog sebagai audit mutasi koreksi
-      await tx.rawMaterialLog.create({
-        data: {
-          rawMaterialId,
-          changeQty: difference,
-          type: "koreksi",
-          notes: notes?.trim()
-            ? `Stock Opname: ${notes.trim()} (Sistem: ${systemStock}, Fisik: ${parsedPhysical})`
-            : `Koreksi Stock Opname (Sistem: ${systemStock} -> Fisik: ${parsedPhysical})`,
-          createdAt: recordDate,
-        },
-      });
+      // 3. Catat di RawMaterialLog sebagai audit mutasi koreksi hanya jika ada selisih
+      if (difference !== 0) {
+        await tx.rawMaterialLog.create({
+          data: {
+            rawMaterialId,
+            changeQty: difference,
+            type: "koreksi",
+            notes: notes?.trim()
+              ? `Stock Opname: ${notes.trim()} (Sistem: ${systemStock}, Fisik: ${parsedPhysical})`
+              : `Koreksi Stock Opname (Sistem: ${systemStock} -> Fisik: ${parsedPhysical})`,
+            createdAt: recordDate,
+          },
+        });
+      }
 
       return [opname, updated];
     });

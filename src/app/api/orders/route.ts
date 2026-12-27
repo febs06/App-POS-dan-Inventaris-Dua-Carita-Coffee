@@ -386,9 +386,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Verifikasi ketersediaan bahan baku sebelum transaksi
+    // Verifikasi ketersediaan bahan baku sebelum transaksi (ketat untuk DIRECT, izinkan Pre-Order)
+    const allowInsufficientStock = orderSource === "PO";
     const materialIds = Array.from(requiredMaterialsMap.keys());
-    if (materialIds.length > 0) {
+    if (!allowInsufficientStock && materialIds.length > 0) {
       const currentMaterials = await prisma.rawMaterial.findMany({
         where: { id: { in: materialIds } },
       });
@@ -409,8 +410,8 @@ export async function POST(req: NextRequest) {
     // Eksekusi atomik database transaction dengan timeout 30 detik untuk lingkungan serverless (Vercel)
     const result = await prisma.$transaction(
       async (tx) => {
-        // 1. Verifikasi ketersediaan bahan baku secara batch dalam transaksi
-        if (materialIds.length > 0) {
+        // 1. Verifikasi ketersediaan bahan baku secara batch dalam transaksi (khusus DIRECT)
+        if (!allowInsufficientStock && materialIds.length > 0) {
           const currentMaterials = await tx.rawMaterial.findMany({
             where: { id: { in: materialIds } },
           });
