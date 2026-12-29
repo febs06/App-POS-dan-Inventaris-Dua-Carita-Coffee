@@ -34,4 +34,8 @@ Menyediakan asisten AI grup di **Telegram** (resmi, tanpa VPS 24/7, menumpang we
 - **Uji live Telegram:** menunggu user membuat bot di `@BotFather`, mengisi env var di Netlify, dan menjalankan `setWebhook` sesuai [TELEGRAM_BOT_SETUP.md](file:///c:/Users/febri/.gemini/antigravity-ide/scratch/booth-pos-po/docs/TELEGRAM_BOT_SETUP.md).
 
 ## Status Git / Deploy
-- **Lokal (belum commit/push ke `origin/main`).**
+- **Live di `origin/main`:**
+  - `f7d60ff` — webhook + bot commands + Netlify Blobs.
+  - `4f63fa4` — `SECRETS_SCAN_OMIT_KEYS` di `netlify.toml` (fix false positive secrets scanner Netlify; 0 nilai secret di Git).
+  - Fix Gemini: update default model `gemini-2.5-flash` → `gemini-3.5-flash-lite` (hapus `thinkingBudget: 0` yang ditolak `400` di 3.5 Flash-Lite), tambah command `/tanya` / `/ai`, dan ganti `@namabot` menjadi `@DuaCaritaCoffeeBot` di `/help`.
+- **Uji live grup Dua Carita Coffee (`-5462088430`):** `/help`, `/stok` (`30` bahan, `3` menipis), `/omzet` (`Rp 995.000`, `37` order), dan `/belanja tambah susu UHT 2 karton` (Netlify Blobs) sudah **berhasil**.

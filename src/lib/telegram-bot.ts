@@ -173,7 +173,8 @@ const HELP_TEXT = [
   "/catatan_order bersihkan - Hapus catatan yang selesai",
   "",
   "Chat AI:",
-  "Mention @namabot <pertanyaan atau instruksi catat>",
+  "/tanya <pertanyaan> - Tanya AI Gemini (atau /ai)",
+  "Mention @DuaCaritaCoffeeBot <pertanyaan atau instruksi catat>",
 ].join("\n");
 
 export async function processTelegramMessage(
@@ -206,6 +207,19 @@ export async function processTelegramMessage(
 
       case "po":
         return await getPendingPoSummaryText();
+
+      case "tanya":
+      case "ai": {
+        if (!parsed.args) {
+          return "Format: /tanya <pertanyaan>\nContoh: /tanya apa saja bahan yang menipis?";
+        }
+        return await handleAiMessage({
+          promptText: parsed.args,
+          authorName,
+          authorId,
+          chatId,
+        });
+      }
 
       case "belanja": {
         if (!parsed.args || parsed.args.toLowerCase() === "lihat") {
@@ -319,6 +333,21 @@ export async function processTelegramMessage(
     return "Halo! Ada yang bisa dibantu? Ketik /help untuk daftar perintah.";
   }
 
+  return await handleAiMessage({
+    promptText,
+    authorName,
+    authorId,
+    chatId,
+  });
+}
+
+async function handleAiMessage(params: {
+  promptText: string;
+  authorName: string;
+  authorId?: number;
+  chatId: string;
+}): Promise<string> {
+  const { promptText, authorName, authorId, chatId } = params;
   const [posContext, belanjaList, orderList] = await Promise.all([
     getPosContextForAi(),
     listNotes("belanja", chatId),

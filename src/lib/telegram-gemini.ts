@@ -4,7 +4,7 @@ export interface AiDecision {
   noteText?: string;
 }
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 function safeParseDecision(rawText: string): AiDecision {
   const cleaned = rawText
@@ -105,7 +105,6 @@ export async function askGeminiAssistant(params: {
         generationConfig: {
           temperature: 0.2,
           maxOutputTokens: 1024,
-          thinkingConfig: { thinkingBudget: 0 },
           responseMimeType: "application/json",
         },
       }),
