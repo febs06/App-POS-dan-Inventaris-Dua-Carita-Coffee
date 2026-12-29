@@ -7,6 +7,7 @@ import {
   listNotes,
 } from "@/lib/telegram-notes";
 import {
+  getDailyFinanceReportText,
   getOmzetSummaryText,
   getPendingPoSummaryText,
   getPosContextForAi,
@@ -158,6 +159,7 @@ const HELP_TEXT = [
   "",
   "Data POS (Read-Only):",
   "/stok - Cek bahan baku menipis & estimasi nilai stok",
+  "/kas - Saldo Cash & QRIS + ringkasan hari ini (WIB)",
   "/omzet - Ringkasan omzet hari ini & bulan ini (WIB)",
   "/po - Daftar Pre-Order yang belum diambil",
   "",
@@ -201,6 +203,10 @@ export async function processTelegramMessage(
 
       case "stok":
         return await getStockSummaryText();
+
+      case "kas":
+      case "laporan":
+        return await getDailyFinanceReportText();
 
       case "omzet":
         return await getOmzetSummaryText();

@@ -210,6 +210,83 @@ export async function getPendingPoSummaryText(): Promise<string> {
   return lines.join("\n");
 }
 
+export async function getDailyFinanceReportText(): Promise<string> {
+  const now = new Date();
+  const startOfDay = getWibStartOfDay(now);
+
+  const [latestCash, latestQris, todayOrders, todayPayments] = await Promise.all([
+    prisma.cashRecord.findFirst({
+      where: { account: "CASH" },
+      orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
+      select: { balance: true, date: true },
+    }),
+    prisma.cashRecord.findFirst({
+      where: { account: "QRIS" },
+      orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
+      select: { balance: true, date: true },
+    }),
+    prisma.order.findMany({
+      where: {
+        isVoided: false,
+        status: { not: "dibatalkan" },
+        createdAt: { gte: startOfDay },
+      },
+      select: { totalAmount: true },
+    }),
+    prisma.payment.findMany({
+      where: {
+        paidAt: { gte: startOfDay },
+        order: {
+          isVoided: false,
+          status: { not: "dibatalkan" },
+        },
+      },
+      select: { method: true, amount: true },
+    }),
+  ]);
+
+  const cashBalance = Number.isFinite(latestCash?.balance) ? latestCash!.balance : 0;
+  const qrisBalance = Number.isFinite(latestQris?.balance) ? latestQris!.balance : 0;
+  const totalBalance = cashBalance + qrisBalance;
+
+  const todayOmzet = todayOrders.reduce(
+    (sum, o) => sum + (Number.isFinite(o.totalAmount) ? o.totalAmount : 0),
+    0
+  );
+
+  const todayByMethod = new Map<string, number>();
+  for (const p of todayPayments) {
+    const key = (p.method || "lainnya").toUpperCase();
+    const amount = Number.isFinite(p.amount) ? p.amount : 0;
+    todayByMethod.set(key, (todayByMethod.get(key) ?? 0) + amount);
+  }
+
+  const lines = [
+    "Laporan Keuangan Harian (21.00 WIB, Read-Only)",
+    `Tanggal: ${formatWibDate(now)}`,
+    "",
+    "Saldo Kas Terakhir:",
+    `- Cash: ${formatRupiah(cashBalance)}`,
+    `- QRIS: ${formatRupiah(qrisBalance)}`,
+    `- Total Saldo: ${formatRupiah(totalBalance)}`,
+    "",
+    `Transaksi Hari Ini: ${formatRupiah(todayOmzet)} (${todayOrders.length} order)`,
+  ];
+
+  if (todayByMethod.size > 0) {
+    lines.push("Pembayaran Masuk Hari Ini:");
+    for (const [method, amount] of Array.from(todayByMethod.entries()).sort(
+      (a, b) => b[1] - a[1]
+    )) {
+      lines.push(`- ${method}: ${formatRupiah(amount)}`);
+    }
+  } else {
+    lines.push("- Tidak ada pembayaran masuk hari ini.");
+  }
+
+  return lines.join("\n");
+}
+
 export async function getPosContextForAi(): Promise<string> {
   const [stock, omzet, po] = await Promise.all([
     getStockSummaryText(),
