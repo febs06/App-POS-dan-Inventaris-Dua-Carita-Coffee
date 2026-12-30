@@ -20,7 +20,7 @@ export interface PendingQrisMatch {
   rawNotification?: string;
 }
 
-const STORE_NAME = "qris-mini-gateway";
+const STORE_NAME = "telegram-bot-notes";
 const BLOB_REGION = "ap-southeast-1" as const;
 const DEFAULT_TTL_MINUTES = 15;
 
@@ -33,7 +33,7 @@ function getGatewayStore() {
 }
 
 function makeAmountKey(amount: number): string {
-  return `amount/${Math.round(amount)}`;
+  return `qris/${Math.round(amount)}`;
 }
 
 export function verifyGatewaySecret(headerSecret: string | null): {
@@ -116,39 +116,18 @@ export async function createPendingQrisIntent(input: {
   const ttlMs = (input.ttlMinutes ?? DEFAULT_TTL_MINUTES) * 60 * 1000;
   const expiresAt = new Date(nowMs + ttlMs).toISOString();
 
-  // Try random unique codes 1..299 using atomic onlyIfNew write (or overwrite expired entry)
-  for (let attempt = 0; attempt < 40; attempt++) {
+  // Try random unique codes 1..299 (up to 10 fast attempts)
+  for (let attempt = 0; attempt < 10; attempt++) {
     const uniqueCode = Math.floor(1 + Math.random() * 299);
     const expectedAmount = base + uniqueCode;
     const key = makeAmountKey(expectedAmount);
 
-    const existing = await store.getWithMetadata(key, { type: "json" });
-    if (existing && existing.data && typeof existing.data === "object") {
-      const prev = existing.data as PendingQrisMatch;
-      const isExpired = new Date(prev.expiresAt).getTime() <= nowMs;
-      if (prev.status === "pending" && !isExpired) {
+    const existing = (await store.get(key, { type: "json" })) as PendingQrisMatch | null;
+    if (existing && typeof existing === "object") {
+      const isExpired = new Date(existing.expiresAt).getTime() <= nowMs;
+      if (existing.status === "pending" && !isExpired) {
         continue; // Code currently in use
       }
-      // Replace expired/finished slot atomically via ETag
-      const next: PendingQrisMatch = {
-        id: crypto.randomUUID().slice(0, 12),
-        key,
-        orderId: input.orderId ?? null,
-        orderNumber: input.orderNumber ?? null,
-        baseAmount: base,
-        uniqueCode,
-        expectedAmount,
-        status: "pending",
-        createdAt: new Date(nowMs).toISOString(),
-        expiresAt,
-      };
-      const { modified } = await store.setJSON(key, next, {
-        onlyIfMatch: existing.etag,
-      });
-      if (modified) {
-        return { match: next, qrisPayload: generateDynamicQris(expectedAmount) };
-      }
-      continue;
     }
 
     const next: PendingQrisMatch = {
@@ -164,10 +143,8 @@ export async function createPendingQrisIntent(input: {
       expiresAt,
     };
 
-    const { modified } = await store.setJSON(key, next, { onlyIfNew: true });
-    if (modified) {
-      return { match: next, qrisPayload: generateDynamicQris(expectedAmount) };
-    }
+    await store.setJSON(key, next);
+    return { match: next, qrisPayload: generateDynamicQris(expectedAmount) };
   }
 
   throw new Error("Semua kode unik sedang penuh. Coba lagi beberapa saat.");
