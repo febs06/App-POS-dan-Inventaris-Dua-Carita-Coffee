@@ -14,6 +14,12 @@ import {
   getStockSummaryText,
 } from "@/lib/telegram-data";
 import { askGeminiAssistant } from "@/lib/telegram-gemini";
+import {
+  cancelOrderDraft,
+  formatDraftPreview,
+  parseWaOrderAndSaveDraft,
+  submitOrderDraft,
+} from "@/lib/telegram-order-draft";
 
 export interface TelegramUser {
   id: number;
@@ -34,10 +40,18 @@ export interface TelegramMessage {
   };
 }
 
+export interface TelegramCallbackQuery {
+  id: string;
+  from: TelegramUser;
+  data?: string;
+  message?: TelegramMessage;
+}
+
 export interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
   edited_message?: TelegramMessage;
+  callback_query?: TelegramCallbackQuery;
 }
 
 export function verifyWebhookSecret(headerSecret: string | null): {
@@ -118,7 +132,10 @@ function stripBotMention(text: string, botUsername?: string): { mentioned: boole
 export async function sendTelegramMessage(
   chatId: string,
   text: string,
-  replyToMessageId?: number
+  replyToMessageId?: number,
+  replyMarkup?: {
+    inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
+  }
 ): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) {
@@ -139,6 +156,7 @@ export async function sendTelegramMessage(
         text: safeText,
         reply_to_message_id: replyToMessageId,
         disable_web_page_preview: true,
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
       }),
     });
 
@@ -151,6 +169,51 @@ export async function sendTelegramMessage(
   } catch (error) {
     console.error("[telegram-bot] sendMessage error:", error);
     return false;
+  }
+}
+
+export async function answerTelegramCallback(
+  callbackQueryId: string,
+  text?: string
+): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        callback_query_id: callbackQueryId,
+        text: text ? text.slice(0, 180) : undefined,
+      }),
+    });
+  } catch (error) {
+    console.error("[telegram-bot] answerCallbackQuery error:", error);
+  }
+}
+
+export async function editTelegramMessageText(
+  chatId: string,
+  messageId: number,
+  text: string
+): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/editMessageText`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        chat_id: chatId,
+        message_id: messageId,
+        text: text.length > 4000 ? `${text.slice(0, 3980)}\n...(dipotong)` : text,
+        disable_web_page_preview: true,
+      }),
+    });
+  } catch (error) {
+    console.error("[telegram-bot] editMessageText error:", error);
   }
 }
 
@@ -173,6 +236,9 @@ const HELP_TEXT = [
   "/catat_order <teks> - Tambah catatan orderan sementara",
   "/catatan_order selesai <no> - Tandai catatan selesai",
   "/catatan_order bersihkan - Hapus catatan yang selesai",
+  "",
+  "Input Order PO dari Format WA (dengan tombol konfirmasi):",
+  "/order <teks format WA> - Parse orderan & kirim preview",
   "",
   "Chat AI:",
   "/tanya <pertanyaan> - Tanya AI Gemini (atau /ai)",
@@ -213,6 +279,44 @@ export async function processTelegramMessage(
 
       case "po":
         return await getPendingPoSummaryText();
+
+      case "order":
+      case "input_order": {
+        if (!parsed.args) {
+          return [
+            "Format: /order <tempel orderan WA>",
+            "Contoh:",
+            "/order QRIS/9 Desember 2026/A Goalib/Rp30.000",
+            "250 ML",
+            "- Aren 1",
+            "- Signature 1",
+          ].join("\n");
+        }
+        const draft = await parseWaOrderAndSaveDraft({
+          rawText: parsed.args,
+          chatId,
+          authorName,
+          authorId,
+        });
+        const preview = formatDraftPreview(draft);
+        const canSubmit = draft.items.length > 0 && draft.unmatchedItems.length === 0;
+        await sendTelegramMessage(
+          chatId,
+          preview,
+          msg.message_id,
+          canSubmit
+            ? {
+                inline_keyboard: [
+                  [
+                    { text: "✅ Input ke POS", callback_data: `order_confirm:${draft.id}` },
+                    { text: "❌ Batal", callback_data: `order_cancel:${draft.id}` },
+                  ],
+                ],
+              }
+            : undefined
+        );
+        return null;
+      }
 
       case "tanya":
       case "ai": {
@@ -397,4 +501,79 @@ async function handleAiMessage(params: {
   }
 
   return decision.reply;
+}
+
+export async function processTelegramCallbackQuery(
+  cb: TelegramCallbackQuery
+): Promise<void> {
+  const message = cb.message;
+  if (!message) {
+    await answerTelegramCallback(cb.id, "Pesan tidak ditemukan.");
+    return;
+  }
+
+  const chatId = String(message.chat.id);
+  const data = (cb.data ?? "").trim();
+  const actorName = getAuthorName(cb.from);
+
+  if (data.startsWith("order_confirm:")) {
+    const draftId = data.slice("order_confirm:".length).trim();
+    const res = await submitOrderDraft(chatId, draftId, actorName);
+    if (!res.ok) {
+      await answerTelegramCallback(cb.id, res.message);
+      if (!res.alreadySubmitted) {
+        await editTelegramMessageText(chatId, message.message_id, `⚠️ ${res.message}`);
+      }
+      return;
+    }
+
+    const d = res.draft;
+    const payNote =
+      d.paymentMethod === "split"
+        ? "Belum bayar (lengkapi pembayaran campuran QRIS & CASH manual di web)."
+        : d.paymentMethod === "unpaid"
+        ? "Belum bayar (pending)."
+        : `Lunas (${d.paymentMethod.toUpperCase()}).`;
+
+    await answerTelegramCallback(cb.id, `Order ${d.orderNumber} berhasil masuk POS!`);
+    await editTelegramMessageText(
+      chatId,
+      message.message_id,
+      [
+        `✅ Order berhasil diinput ke POS oleh ${actorName}`,
+        `No. Order: ${d.orderNumber}`,
+        `Customer: ${d.customerName}`,
+        `Total: Rp ${d.serverTotal.toLocaleString("id-ID")}`,
+        `Pembayaran: ${payNote}`,
+        "",
+        "Cek / kelola di halaman /po website.",
+      ].join("\n")
+    );
+    return;
+  }
+
+  if (data.startsWith("order_cancel:")) {
+    const draftId = data.slice("order_cancel:".length).trim();
+    const updated = await cancelOrderDraft(chatId, draftId, actorName);
+    if (!updated) {
+      await answerTelegramCallback(cb.id, "Draft tidak ditemukan.");
+      return;
+    }
+    if (updated.status === "submitted") {
+      await answerTelegramCallback(
+        cb.id,
+        `Draft sudah masuk POS sebagai ${updated.orderNumber ?? "order"}.`
+      );
+      return;
+    }
+    await answerTelegramCallback(cb.id, "Draft order dibatalkan.");
+    await editTelegramMessageText(
+      chatId,
+      message.message_id,
+      `❌ Draft order (${updated.customerName}) dibatalkan oleh ${actorName}. Tidak ada data yang masuk ke POS.`
+    );
+    return;
+  }
+
+  await answerTelegramCallback(cb.id);
 }

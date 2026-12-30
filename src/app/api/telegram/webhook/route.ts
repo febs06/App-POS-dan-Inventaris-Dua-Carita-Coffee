@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   isChatAllowed,
+  processTelegramCallbackQuery,
   processTelegramMessage,
   sendTelegramMessage,
   verifyWebhookSecret,
@@ -29,6 +30,23 @@ export async function POST(req: Request) {
       { ok: false, error: "Invalid JSON payload" },
       { status: 400 }
     );
+  }
+
+  if (update.callback_query) {
+    const cbChatId = update.callback_query.message
+      ? String(update.callback_query.message.chat.id)
+      : "";
+    if (!cbChatId || !isChatAllowed(cbChatId)) {
+      console.warn("[telegram-webhook] Blocked unauthorized callback chat_id:", cbChatId);
+      return NextResponse.json({ ok: true, ignored: "unauthorized_callback" });
+    }
+    try {
+      await processTelegramCallbackQuery(update.callback_query);
+      return NextResponse.json({ ok: true });
+    } catch (error) {
+      console.error("[telegram-webhook] Callback error:", error);
+      return NextResponse.json({ ok: true, handledError: true });
+    }
   }
 
   const message = update.message;

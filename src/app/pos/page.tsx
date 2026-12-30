@@ -30,6 +30,7 @@ import {
   Delete,
   ChevronUp,
   TicketPercent,
+  Download,
 } from "lucide-react";
 import ReceiptModal from "@/components/ReceiptModal";
 import PosProductModal from "@/components/PosProductModal";
@@ -1749,6 +1750,100 @@ export default function PosPage() {
                           ? "Nominal sudah terkunci otomatis di QRIS. Pastikan notifikasi pembayaran masuk sebelum konfirmasi."
                           : "Scan QRIS statis di atas lalu pastikan notifikasi pembayaran masuk sebelum konfirmasi."}
                       </p>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const isDynamic = !useStaticQris && totalAmount > 0 && Boolean(dynamicQrisDataUrl);
+                            if (!isDynamic) {
+                              const link = document.createElement("a");
+                              link.href = "/qris-duacarita.png";
+                              link.download = "QRIS-Dua-Carita-Coffee-Statis.png";
+                              document.body.appendChild(link);
+                              link.click();
+                              link.remove();
+                              return;
+                            }
+
+                            // Render kartu QRIS dinamis rapi (nama merchant + NMID + QR + nominal) ke PNG
+                            const qrImg = new Image();
+                            qrImg.src = dynamicQrisDataUrl;
+                            await new Promise<void>((resolve, reject) => {
+                              qrImg.onload = () => resolve();
+                              qrImg.onerror = () => reject(new Error("Gagal memuat gambar QRIS"));
+                            });
+
+                            const w = 640;
+                            const h = 820;
+                            const canvas = document.createElement("canvas");
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext("2d");
+                            if (!ctx) {
+                              throw new Error("Canvas tidak tersedia di browser ini.");
+                            }
+
+                            ctx.fillStyle = "#FFFFFF";
+                            ctx.fillRect(0, 0, w, h);
+
+                            ctx.fillStyle = "#1B1412";
+                            ctx.textAlign = "center";
+                            ctx.font = "bold 30px sans-serif";
+                            ctx.fillText("DUA CARITA COFFEE", w / 2, 74);
+
+                            ctx.fillStyle = "#786D68";
+                            ctx.font = "500 20px sans-serif";
+                            ctx.fillText("NMID: ID1026488912175", w / 2, 110);
+
+                            ctx.drawImage(qrImg, 70, 145, 500, 500);
+
+                            const amountLabel = formatRupiah(totalAmount);
+                            ctx.font = "bold 34px sans-serif";
+                            const pillW = Math.min(w - 80, Math.max(300, Math.ceil(ctx.measureText(amountLabel).width) + 64));
+                            const pillH = 72;
+                            const pillX = (w - pillW) / 2;
+                            const pillY = 675;
+                            const r = 14;
+
+                            // Manual rounded rect path for older mobile/tablet WebView compatibility
+                            ctx.fillStyle = "#5C110F";
+                            ctx.beginPath();
+                            ctx.moveTo(pillX + r, pillY);
+                            ctx.lineTo(pillX + pillW - r, pillY);
+                            ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
+                            ctx.lineTo(pillX + pillW, pillY + pillH - r);
+                            ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
+                            ctx.lineTo(pillX + r, pillY + pillH);
+                            ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
+                            ctx.lineTo(pillX, pillY + r);
+                            ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            ctx.fillStyle = "#FFFFFF";
+                            ctx.fillText(amountLabel, w / 2, 723, pillW - 24);
+
+                            ctx.fillStyle = "#786D68";
+                            ctx.font = "400 18px sans-serif";
+                            ctx.fillText("QRIS Dinamis — Nominal Terkunci", w / 2, 785);
+
+                            const link = document.createElement("a");
+                            link.href = canvas.toDataURL("image/png");
+                            link.download = `QRIS-Dua-Carita-${Math.round(totalAmount)}.png`;
+                            document.body.appendChild(link);
+                            link.click();
+                            link.remove();
+                          } catch (err) {
+                            console.error("Gagal mengunduh QRIS:", err);
+                            window.alert("Gagal mengunduh gambar QRIS. Silakan coba lagi.");
+                          }
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-black/[0.12] dark:border-white/[0.16] bg-white dark:bg-[#191414] text-[#1B1412] dark:text-[#F5EFE6] hover:bg-[#5C110F]/10 dark:hover:bg-[#5C110F]/30 hover:border-[#5C110F]/40 transition-colors cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Unduh QRIS ({!useStaticQris && totalAmount > 0 ? "Dinamis" : "Statis"})
+                      </button>
                     </div>
                   )}
 

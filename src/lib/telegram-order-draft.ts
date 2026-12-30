@@ -1,0 +1,573 @@
+import crypto from "node:crypto";
+import { getStore } from "@netlify/blobs";
+import { prisma } from "@/lib/prisma";
+import { formatRupiah } from "@/lib/format";
+
+export type DraftPaymentMethod = "qris" | "cash" | "transfer" | "split" | "unpaid";
+
+export interface DraftItem {
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantLabel: string;
+  qty: number;
+  price: number;
+  notes?: string | null;
+}
+
+export interface OrderDraft {
+  id: string;
+  key: string;
+  chatId: string;
+  authorName: string;
+  authorId?: number;
+  createdAt: string;
+  status: "pending" | "submitted" | "cancelled";
+  submittedAt?: string;
+  submittedBy?: string;
+  orderNumber?: string;
+  customerName: string;
+  pickupDate?: string | null;
+  pickupMethod?: string | null;
+  paymentMethod: DraftPaymentMethod;
+  reportedTotal?: number | null;
+  items: DraftItem[];
+  serverTotal: number;
+  unmatchedItems: string[];
+  rawText: string;
+}
+
+const STORE_NAME = "telegram-bot-notes";
+const BLOB_REGION = "ap-southeast-1" as const;
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+function getDraftStore() {
+  return getStore({
+    name: STORE_NAME,
+    consistency: "strong",
+    region: BLOB_REGION,
+  });
+}
+
+function makeDraftKey(chatId: string, id: string): string {
+  return `draft/${chatId}/${id}`;
+}
+
+interface ParsedAiOrder {
+  customerName?: string;
+  pickupDate?: string | null;
+  pickupMethod?: string | null;
+  paymentMethod?: string;
+  reportedTotal?: number | null;
+  items?: Array<{
+    variantId?: string;
+    productId?: string;
+    rawName?: string;
+    qty?: number;
+    notes?: string | null;
+  }>;
+  unmatchedItems?: string[];
+}
+
+function normalizePaymentMethod(raw: string | undefined): DraftPaymentMethod {
+  const v = (raw ?? "").toLowerCase().trim();
+  if (!v || v === "-" || v === "belum" || v === "unpaid" || v === "belum bayar") {
+    return "unpaid";
+  }
+  const hasQris = v.includes("qris");
+  const hasCash = v.includes("cash") || v.includes("tunai");
+  const hasTransfer = v.includes("transfer") || v.includes("tf") || v.includes("bca");
+  const methodCount = Number(hasQris) + Number(hasCash) + Number(hasTransfer);
+  if (methodCount >= 2 || v.includes("&") || v.includes("+") || v.includes("split")) {
+    return "split";
+  }
+  if (hasQris) return "qris";
+  if (hasCash) return "cash";
+  if (hasTransfer) return "transfer";
+  return "unpaid";
+}
+
+function generateOrderNumber(prefix: string): string {
+  const date = new Date();
+  const yy = String(date.getFullYear()).slice(-2);
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${yy}${mm}${dd}-${randomSuffix}`;
+}
+
+export async function parseWaOrderAndSaveDraft(params: {
+  rawText: string;
+  chatId: string;
+  authorName: string;
+  authorId?: number;
+}): Promise<OrderDraft> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY belum diatur di server.");
+  }
+
+  const catalog = await prisma.product.findMany({
+    where: { isActive: true },
+    select: {
+      id: true,
+      name: true,
+      variants: {
+        where: { isActive: true },
+        select: {
+          id: true,
+          packaging: true,
+          size: true,
+          price: true,
+        },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const variantLookup = new Map<
+    string,
+    { productId: string; productName: string; variantId: string; variantLabel: string; price: number }
+  >();
+  const catalogLines: string[] = [];
+
+  for (const prod of catalog) {
+    for (const v of prod.variants) {
+      const label = `${v.packaging} ${v.size}`;
+      variantLookup.set(v.id, {
+        productId: prod.id,
+        productName: prod.name,
+        variantId: v.id,
+        variantLabel: label,
+        price: v.price,
+      });
+      catalogLines.push(
+        `- variantId="${v.id}" | ${prod.name} | ${label} | ${formatRupiah(v.price)}`
+      );
+    }
+  }
+
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const systemPrompt = [
+    "Kamu adalah parser orderan WhatsApp untuk kedai kopi Dua Carita Coffee.",
+    "Tugasmu mengubah 1 pesan orderan WA (formal maupun informal) menjadi JSON terstruktur berdasarkan katalog produk aktif.",
+    "Aturan pencocokan WAJIB:",
+    "- Cocokkan nama singkat seperti 'Aren' -> 'Aren Latte', 'Matcha' -> 'Matcha Latte', 'Signature' / 'Dua Carita Signature' -> produk Signature yang cocok, 'Choco blend' -> produk Choco Blend yang cocok.",
+    "- Jika ada ukuran '250 ML' / '250ml' / '1000 ML' / '1 L' / '1L', pilih varian Botol ukuran tersebut.",
+    "- Catatan rasa seperti 'Less Sugar', '*ekstra sweet', 'Extra Sweet', 'no ice', 'tanpa es' JANGAN dianggap produk berbeda; masukkan ke field `notes` item.",
+    "- Jangan mengarang variantId di luar katalog. Jika item benar-benar tidak ada di katalog, masukkan teks aslinya ke `unmatchedItems`.",
+    "- Untuk paymentMethod gunakan salah satu: 'qris', 'cash', 'transfer', 'split' (mis. 'Qris & cash'), atau 'unpaid' (mis. '-' atau tidak disebutkan).",
+    "- Untuk pickupDate, ubah tanggal Indonesia (mis. '9 Desember 2026') menjadi format 'YYYY-MM-DD' atau null jika tidak jelas.",
+    "Kembalikan JSON valid SAJA:",
+    '{"customerName":"string","pickupDate":"YYYY-MM-DD|null","pickupMethod":"string|null","paymentMethod":"qris|cash|transfer|split|unpaid","reportedTotal":number|null,"items":[{"variantId":"string","rawName":"string","qty":number,"notes":"string|null"}],"unmatchedItems":["string"]}',
+  ].join("\n");
+
+  const userPrompt = [
+    "=== KATALOG AKTIF (GUNAKAN variantId INI) ===",
+    catalogLines.join("\n"),
+    "",
+    "=== PESAN ORDERAN WA ===",
+    params.rawText.trim(),
+  ].join("\n");
+
+  let res: Response;
+  try {
+    res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 1024,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+  } catch (error) {
+    console.error("[telegram-order-draft] Gemini fetch error:", error);
+    throw new Error("Koneksi ke Gemini AI timeout saat membaca format order WA.");
+  }
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[telegram-order-draft] Gemini API error:", res.status, errText);
+    throw new Error("Gagal memproses format order WA dengan Gemini AI.");
+  }
+
+  const json = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text =
+    json.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("")
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim() ?? "";
+
+  let parsed: ParsedAiOrder;
+  try {
+    parsed = JSON.parse(text) as ParsedAiOrder;
+  } catch {
+    throw new Error("Format respons AI tidak valid. Coba perjelas nama menu & ukuran.");
+  }
+
+  const items: DraftItem[] = [];
+  const unmatchedItems: string[] = Array.isArray(parsed.unmatchedItems)
+    ? parsed.unmatchedItems.filter((s) => typeof s === "string" && s.trim()).map((s) => s.trim())
+    : [];
+
+  for (const rawItem of parsed.items ?? []) {
+    const qty = Math.floor(Number(rawItem.qty));
+    if (!Number.isFinite(qty) || qty < 1) {
+      if (rawItem.rawName) unmatchedItems.push(rawItem.rawName);
+      continue;
+    }
+
+    const match = rawItem.variantId ? variantLookup.get(rawItem.variantId) : undefined;
+    if (!match) {
+      unmatchedItems.push(rawItem.rawName || rawItem.variantId || "Item tidak dikenal");
+      continue;
+    }
+
+    items.push({
+      productId: match.productId,
+      variantId: match.variantId,
+      productName: match.productName,
+      variantLabel: match.variantLabel,
+      qty,
+      price: match.price,
+      notes: rawItem.notes?.trim() ? rawItem.notes.trim().slice(0, 200) : null,
+    });
+  }
+
+  const serverTotal = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const key = makeDraftKey(params.chatId, id);
+
+  const pickupDate =
+    parsed.pickupDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.pickupDate)
+      ? parsed.pickupDate
+      : null;
+
+  const draft: OrderDraft = {
+    id,
+    key,
+    chatId: params.chatId,
+    authorName: params.authorName || "Tim",
+    authorId: params.authorId,
+    createdAt: new Date().toISOString(),
+    status: "pending",
+    customerName: (parsed.customerName || "Pelanggan WA").trim().slice(0, 100),
+    pickupDate,
+    pickupMethod: parsed.pickupMethod?.trim() || "ketemu langsung",
+    paymentMethod: normalizePaymentMethod(parsed.paymentMethod),
+    reportedTotal:
+      typeof parsed.reportedTotal === "number" && Number.isFinite(parsed.reportedTotal)
+        ? parsed.reportedTotal
+        : null,
+    items,
+    serverTotal,
+    unmatchedItems,
+    rawText: params.rawText.trim().slice(0, 1000),
+  };
+
+  await getDraftStore().setJSON(key, draft);
+  return draft;
+}
+
+export async function getOrderDraft(chatId: string, id: string): Promise<OrderDraft | null> {
+  const entry = await getDraftStore().get(makeDraftKey(chatId, id), { type: "json" });
+  if (!entry || typeof entry !== "object") return null;
+  return entry as OrderDraft;
+}
+
+export async function cancelOrderDraft(
+  chatId: string,
+  id: string,
+  cancelledBy: string
+): Promise<OrderDraft | null> {
+  const store = getDraftStore();
+  const key = makeDraftKey(chatId, id);
+  const entry = await store.getWithMetadata(key, { type: "json" });
+  if (!entry || !entry.data || typeof entry.data !== "object") return null;
+  const draft = entry.data as OrderDraft;
+  if (draft.status !== "pending") return draft;
+
+  const updated: OrderDraft = {
+    ...draft,
+    status: "cancelled",
+    submittedAt: new Date().toISOString(),
+    submittedBy: cancelledBy,
+  };
+  const { modified } = await store.setJSON(draft.key, updated, { onlyIfMatch: entry.etag });
+  if (!modified) {
+    return await getOrderDraft(chatId, id);
+  }
+  return updated;
+}
+
+export async function submitOrderDraft(
+  chatId: string,
+  id: string,
+  submittedBy: string
+): Promise<
+  | { ok: true; draft: OrderDraft }
+  | { ok: false; message: string; alreadySubmitted?: boolean }
+> {
+  const store = getDraftStore();
+  const key = makeDraftKey(chatId, id);
+  const entry = await store.getWithMetadata(key, { type: "json" });
+  if (!entry || !entry.data || typeof entry.data !== "object") {
+    return { ok: false, message: "Draft order tidak ditemukan atau sudah kedaluwarsa." };
+  }
+  const draft = entry.data as OrderDraft;
+  if (draft.status === "submitted") {
+    return {
+      ok: false,
+      alreadySubmitted: true,
+      message: `Draft ini sudah pernah diinput sebagai ${draft.orderNumber ?? "order POS"}.`,
+    };
+  }
+  if (draft.status === "cancelled") {
+    return { ok: false, message: "Draft order ini sudah dibatalkan." };
+  }
+  if (draft.items.length === 0 || draft.unmatchedItems.length > 0) {
+    return {
+      ok: false,
+      message: "Draft belum valid (ada item kosong / belum cocok katalog). Silakan perbaiki & ulangi /order.",
+    };
+  }
+
+  // Re-verify active variants and prices directly from DB before creating the order
+  const variantIds = draft.items.map((i) => i.variantId);
+  const dbVariants = await prisma.productVariant.findMany({
+    where: { id: { in: variantIds } },
+    include: {
+      product: { select: { id: true, name: true, isActive: true } },
+      ingredients: { include: { rawMaterial: { select: { id: true } } } },
+    },
+  });
+  const vMap = new Map(dbVariants.map((v) => [v.id, v]));
+
+  let serverSubtotal = 0;
+  const validatedItems: Array<{
+    productId: string;
+    variantId: string;
+    qty: number;
+    price: number;
+    notes: string | null;
+    ingredients: Array<{ rawMaterialId: string; amount: number }>;
+  }> = [];
+
+  for (const item of draft.items) {
+    const v = vMap.get(item.variantId);
+    if (!v || !v.isActive || !v.product.isActive) {
+      return {
+        ok: false,
+        message: `Produk/varian "${item.productName} (${item.variantLabel})" tidak aktif atau tidak ditemukan di DB.`,
+      };
+    }
+    serverSubtotal += v.price * item.qty;
+    validatedItems.push({
+      productId: v.productId,
+      variantId: v.id,
+      qty: item.qty,
+      price: v.price,
+      notes: item.notes ?? null,
+      ingredients: v.ingredients.map((ing) => ({
+        rawMaterialId: ing.rawMaterialId,
+        amount: ing.amount,
+      })),
+    });
+  }
+
+  // Atomic conditional lock in Netlify Blobs (onlyIfMatch ETag) to prevent concurrent double-submit
+  const lockedDraft: OrderDraft = {
+    ...draft,
+    status: "submitted",
+    submittedAt: new Date().toISOString(),
+    submittedBy,
+  };
+  const lockResult = await store.setJSON(draft.key, lockedDraft, {
+    onlyIfMatch: entry.etag,
+  });
+  if (!lockResult.modified) {
+    return {
+      ok: false,
+      alreadySubmitted: true,
+      message: "Draft sedang diproses atau baru saja diubah. Cek /po sebelum mengulang.",
+    };
+  }
+
+  const requiredMaterialsMap = new Map<string, number>();
+  for (const item of validatedItems) {
+    for (const ing of item.ingredients) {
+      requiredMaterialsMap.set(
+        ing.rawMaterialId,
+        (requiredMaterialsMap.get(ing.rawMaterialId) ?? 0) + ing.amount * item.qty
+      );
+    }
+  }
+
+  const orderNumber = generateOrderNumber("PO");
+  const shouldCreatePayment =
+    draft.paymentMethod === "qris" ||
+    draft.paymentMethod === "cash" ||
+    draft.paymentMethod === "transfer";
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.order.create({
+          data: {
+            orderNumber,
+            orderSource: "PO",
+            customerName: draft.customerName,
+            status: "diproses",
+            pickupMethod: draft.pickupMethod || "ketemu langsung",
+            pickupDate: draft.pickupDate
+              ? new Date(`${draft.pickupDate}T09:00:00+07:00`)
+              : null,
+            subtotal: serverSubtotal,
+            discountAmount: 0,
+            tax: 0,
+            totalAmount: serverSubtotal,
+            cashierName: `Telegram (${submittedBy})`,
+            items: {
+              create: validatedItems.map((item) => ({
+                productId: item.productId,
+                variantId: item.variantId,
+                qty: item.qty,
+                price: item.price,
+                notes: item.notes,
+              })),
+            },
+            payments: shouldCreatePayment
+              ? {
+                  create: [
+                    {
+                      method: draft.paymentMethod,
+                      amount: serverSubtotal,
+                      isDownPayment: false,
+                      paidAt: new Date(),
+                    },
+                  ],
+                }
+              : undefined,
+          },
+        });
+
+        for (const item of validatedItems) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { decrement: item.qty } },
+          });
+          await tx.productVariant.update({
+            where: { id: item.variantId },
+            data: { stock: { decrement: item.qty } },
+          });
+        }
+
+        await tx.stockLog.createMany({
+          data: validatedItems.map((item) => ({
+            productId: item.productId,
+            changeQty: -item.qty,
+            reason: "terjual",
+          })),
+        });
+
+        for (const [matId, totalReq] of requiredMaterialsMap.entries()) {
+          await tx.rawMaterial.update({
+            where: { id: matId },
+            data: { stock: { decrement: totalReq } },
+          });
+        }
+      },
+      { timeout: 30000 }
+    );
+  } catch (error) {
+    // Roll back draft lock if DB transaction failed
+    await store.setJSON(draft.key, draft);
+    console.error("[telegram-order-draft] submit transaction failed:", error);
+    return {
+      ok: false,
+      message: "Gagal menyimpan order ke database POS. Draft belum berubah.",
+    };
+  }
+
+  const finalDraft: OrderDraft = {
+    ...lockedDraft,
+    orderNumber,
+    serverTotal: serverSubtotal,
+  };
+  await store.setJSON(draft.key, finalDraft);
+  return { ok: true, draft: finalDraft };
+}
+
+export function formatDraftPreview(draft: OrderDraft): string {
+  const paymentLabelMap: Record<DraftPaymentMethod, string> = {
+    qris: "QRIS (otomatis lunas)",
+    cash: "CASH (otomatis lunas)",
+    transfer: "TRANSFER (otomatis lunas)",
+    split: "QRIS & CASH (campuran -> dicatat BELUM BAYAR, lengkapi manual di web)",
+    unpaid: "BELUM BAYAR (pending)",
+  };
+
+  const lines = [
+    "Preview Draft Order PO (Belum Masuk POS)",
+    `Customer: ${draft.customerName}`,
+    `Pickup: ${draft.pickupDate || "-"} (${draft.pickupMethod || "-"})`,
+    `Bayar: ${paymentLabelMap[draft.paymentMethod]}`,
+    "",
+    "Item:",
+  ];
+
+  if (draft.items.length === 0) {
+    lines.push("- (tidak ada item cocok katalog)");
+  } else {
+    for (const item of draft.items) {
+      const note = item.notes ? ` | catatan: ${item.notes}` : "";
+      lines.push(
+        `- ${item.qty}x ${item.productName} (${item.variantLabel}) = ${formatRupiah(
+          item.price * item.qty
+        )}${note}`
+      );
+    }
+  }
+
+  lines.push("", `Total Harga DB: ${formatRupiah(draft.serverTotal)}`);
+
+  if (draft.reportedTotal !== null && draft.reportedTotal !== undefined) {
+    const diff = draft.reportedTotal - draft.serverTotal;
+    if (Math.abs(diff) > 0) {
+      lines.push(
+        `Perhatian: total di pesan WA ${formatRupiah(
+          draft.reportedTotal
+        )} (selisih ${formatRupiah(diff)} dari harga katalog DB).`
+      );
+    }
+  }
+
+  if (draft.unmatchedItems.length > 0) {
+    lines.push(
+      "",
+      "Item belum cocok katalog (tidak bisa langsung input):",
+      ...draft.unmatchedItems.map((u) => `- ${u}`)
+    );
+  }
+
+  if (draft.items.length > 0 && draft.unmatchedItems.length === 0) {
+    lines.push("", "Cek dulu sebelum klik tombol [Input ke POS] di bawah.");
+  }
+
+  return lines.join("\n");
+}
