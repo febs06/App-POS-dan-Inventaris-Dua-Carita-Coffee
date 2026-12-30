@@ -20,15 +20,29 @@ export interface PendingQrisMatch {
   rawNotification?: string;
 }
 
-const STORE_NAME = "telegram-bot-notes";
-const BLOB_REGION = "ap-southeast-1" as const;
+const STORE_NAME = "qris-intents";
 const DEFAULT_TTL_MINUTES = 15;
 
 function getGatewayStore() {
-  return getStore({
-    name: STORE_NAME,
-    consistency: "strong",
-    region: BLOB_REGION,
+  return getStore(STORE_NAME);
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`Timeout (${ms}ms) pada ${label}`)),
+      ms
+    );
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
   });
 }
 
@@ -122,7 +136,11 @@ export async function createPendingQrisIntent(input: {
     const expectedAmount = base + uniqueCode;
     const key = makeAmountKey(expectedAmount);
 
-    const existing = (await store.get(key, { type: "json" })) as PendingQrisMatch | null;
+    const existing = (await withTimeout(
+      store.get(key, { type: "json" }),
+      6000,
+      "blobs.get"
+    )) as PendingQrisMatch | null;
     if (existing && typeof existing === "object") {
       const isExpired = new Date(existing.expiresAt).getTime() <= nowMs;
       if (existing.status === "pending" && !isExpired) {
@@ -143,7 +161,7 @@ export async function createPendingQrisIntent(input: {
       expiresAt,
     };
 
-    await store.setJSON(key, next);
+    await withTimeout(store.setJSON(key, next), 6000, "blobs.setJSON");
     return { match: next, qrisPayload: generateDynamicQris(expectedAmount) };
   }
 
@@ -157,7 +175,11 @@ export async function getQrisIntentStatus(
   if (!Number.isFinite(clean) || clean <= 0) return null;
 
   const store = getGatewayStore();
-  const entry = await store.get(makeAmountKey(clean), { type: "json" });
+  const entry = await withTimeout(
+    store.get(makeAmountKey(clean), { type: "json" }),
+    6000,
+    "blobs.get"
+  );
   if (!entry || typeof entry !== "object") return null;
 
   const match = entry as PendingQrisMatch;
@@ -189,7 +211,11 @@ export async function processIncomingGobizNotification(params: {
 
   const store = getGatewayStore();
   const key = makeAmountKey(amount);
-  const entry = await store.getWithMetadata(key, { type: "json" });
+  const entry = await withTimeout(
+    store.getWithMetadata(key, { type: "json" }),
+    6000,
+    "blobs.getWithMetadata"
+  );
 
   // Notify Telegram group even for unmatched incoming QRIS? Keep concise: only notify matched or explicit webhook test
   if (!entry || !entry.data || typeof entry.data !== "object") {

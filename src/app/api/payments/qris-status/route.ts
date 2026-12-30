@@ -31,7 +31,10 @@ export async function GET(req: Request) {
   } catch (error) {
     console.error("[qris-status] Error:", error);
     return NextResponse.json(
-      { ok: false, error: "Failed to check QRIS status" },
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : "Failed to check QRIS status",
+      },
       { status: 500 }
     );
   }
