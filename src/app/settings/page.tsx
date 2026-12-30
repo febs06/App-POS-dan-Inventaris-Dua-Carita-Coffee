@@ -19,6 +19,7 @@ import {
   Eye,
   EyeOff,
   X,
+  FileSpreadsheet,
 } from "lucide-react";
 
 const DARK_OPTION_STYLE = { backgroundColor: "#2B0707", color: "#FBF7F4" };
@@ -79,6 +80,35 @@ export default function SettingsPage() {
   const [showEmpPin, setShowEmpPin] = useState(false);
   const [submittingEmp, setSubmittingEmp] = useState(false);
   const [empError, setEmpError] = useState("");
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
+
+  const handleDownloadExcelBackup = async () => {
+    setDownloadingBackup(true);
+    try {
+      const res = await fetch("/api/backup/excel", { cache: "no-store" });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || "Gagal mengunduh backup Excel.");
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get("content-disposition") || "";
+      const match = cd.match(/filename="([^"]+)"/);
+      const filename = match?.[1] || "Dua-Carita-Coffee-Backup.xlsx";
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Gagal mengunduh backup Excel.");
+    } finally {
+      setDownloadingBackup(false);
+    }
+  };
 
   useEffect(() => {
     loadSettings();
@@ -339,16 +369,32 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {activeTab === "employees" && (
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={openAddEmployee}
-            className="shrink-0 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+            onClick={handleDownloadExcelBackup}
+            disabled={downloadingBackup}
+            className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[#FBF7F4] font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+            title="Unduh backup lengkap (.xlsx) dengan format Dua Carita Coffee"
           >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>Tambah Staf</span>
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#E8C58E]" />
+            <span className="hidden sm:inline">
+              {downloadingBackup ? "Menyiapkan..." : "Backup Excel"}
+            </span>
+            <span className="sm:hidden">{downloadingBackup ? "..." : "Excel"}</span>
           </button>
-        )}
+
+          {activeTab === "employees" && (
+            <button
+              type="button"
+              onClick={openAddEmployee}
+              className="shrink-0 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Tambah Staf</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Editorial Underline Tabs */}

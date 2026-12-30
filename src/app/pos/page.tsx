@@ -142,7 +142,7 @@ export default function PosPage() {
   const [processingOrder, setProcessingOrder] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<any>(null);
   const [useStaticQris, setUseStaticQris] = useState(false);
-  const [autoCheckQris, setAutoCheckQris] = useState(true);
+  const [autoCheckQris, setAutoCheckQris] = useState(false);
   const [qrisIntent, setQrisIntent] = useState<{
     expectedAmount: number;
     uniqueCode: number;
