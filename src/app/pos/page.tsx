@@ -142,6 +142,16 @@ export default function PosPage() {
   const [processingOrder, setProcessingOrder] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<any>(null);
   const [useStaticQris, setUseStaticQris] = useState(false);
+  const [autoCheckQris, setAutoCheckQris] = useState(true);
+  const [qrisIntent, setQrisIntent] = useState<{
+    expectedAmount: number;
+    uniqueCode: number;
+    status: "pending" | "paid" | "expired";
+    expiresAt: string;
+    qrisPayload: string;
+  } | null>(null);
+  const [qrisIntentLoading, setQrisIntentLoading] = useState(false);
+  const [qrisIntentError, setQrisIntentError] = useState("");
   const [dynamicQrisDataUrl, setDynamicQrisDataUrl] = useState<string>("");
 
   useEffect(() => {
@@ -310,13 +320,112 @@ export default function PosPage() {
 
   const totalAmount = Math.max(0, subtotal - discountAmount);
 
+  // Create unique-code QRIS intent when Auto-Cek mode is active
+  useEffect(() => {
+    if (!isCheckoutOpen || paymentMethod !== "qris" || useStaticQris || !autoCheckQris || totalAmount <= 0) {
+      setQrisIntent(null);
+      setQrisIntentError("");
+      setQrisIntentLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setQrisIntentLoading(true);
+    setQrisIntentError("");
+
+    fetch("/api/payments/qris-intent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ baseAmount: totalAmount, ttlMinutes: 15 }),
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !data?.ok || !data?.match) {
+          throw new Error(data?.error || "Gagal membuat kode unik QRIS");
+        }
+        if (!cancelled) {
+          setQrisIntent({
+            expectedAmount: data.match.expectedAmount,
+            uniqueCode: data.match.uniqueCode,
+            status: data.match.status === "paid" ? "paid" : "pending",
+            expiresAt: data.match.expiresAt,
+            qrisPayload: data.qrisPayload,
+          });
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setQrisIntent(null);
+          setQrisIntentError(
+            err instanceof Error ? err.message : "Mode Auto-Cek gagal, memakai QRIS Dinamis biasa."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setQrisIntentLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCheckoutOpen, paymentMethod, useStaticQris, autoCheckQris, totalAmount]);
+
+  // Poll payment status every 3s while pending
+  useEffect(() => {
+    if (
+      !isCheckoutOpen ||
+      paymentMethod !== "qris" ||
+      useStaticQris ||
+      !autoCheckQris ||
+      !qrisIntent ||
+      qrisIntent.status !== "pending"
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const expectedAmount = qrisIntent.expectedAmount;
+
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(
+          `/api/payments/qris-status?expectedAmount=${encodeURIComponent(String(expectedAmount))}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled || !data?.ok) return;
+        if (data.status === "paid" || data.status === "expired") {
+          setQrisIntent((prev) =>
+            prev && prev.expectedAmount === expectedAmount
+              ? { ...prev, status: data.status }
+              : prev
+          );
+        }
+      } catch {
+        // Silent retry on next tick
+      }
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [isCheckoutOpen, paymentMethod, useStaticQris, autoCheckQris, qrisIntent]);
+
+  const effectiveQrisAmount =
+    !useStaticQris && autoCheckQris && qrisIntent ? qrisIntent.expectedAmount : totalAmount;
+
   useEffect(() => {
     if (!isCheckoutOpen || paymentMethod !== "qris" || useStaticQris || totalAmount <= 0) {
       setDynamicQrisDataUrl("");
       return;
     }
     let cancelled = false;
-    const payload = generateDynamicQris(totalAmount);
+    const payload =
+      autoCheckQris && qrisIntent?.qrisPayload
+        ? qrisIntent.qrisPayload
+        : generateDynamicQris(totalAmount);
     QRCode.toDataURL(payload, {
       width: 420,
       margin: 2,
@@ -332,7 +441,7 @@ export default function PosPage() {
     return () => {
       cancelled = true;
     };
-  }, [isCheckoutOpen, paymentMethod, useStaticQris, totalAmount]);
+  }, [isCheckoutOpen, paymentMethod, useStaticQris, autoCheckQris, qrisIntent, totalAmount]);
 
   // Cart & Modal actions
   const handleOpenProductModal = (product: Product, isAllOutOfStock?: boolean) => {
@@ -1700,7 +1809,7 @@ export default function PosPage() {
                   {/* Dynamic / Static QRIS Panel */}
                   {paymentMethod === "qris" && (
                     <div className="p-4 bg-[#F7F5F2] dark:bg-[#221B1A] rounded-lg border border-black/[0.07] dark:border-white/[0.08] flex flex-col items-center text-center space-y-3">
-                      <div className="flex items-center justify-between w-full gap-2">
+                      <div className="flex flex-wrap items-center justify-between w-full gap-2">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold text-[#1B1412] dark:text-[#F5EFE6]">
                             QRIS Dua Carita Coffee
@@ -1709,14 +1818,55 @@ export default function PosPage() {
                             {!useStaticQris && totalAmount > 0 ? "Dinamis" : "Statis"}
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setUseStaticQris((v) => !v)}
-                          className="text-[11px] font-medium text-[#786D68] dark:text-[#A89A90] hover:text-[#5C110F] dark:hover:text-[#E89B98] underline underline-offset-2 cursor-pointer"
-                        >
-                          {useStaticQris ? "Pakai Dinamis" : "Pakai Statis"}
-                        </button>
+                        <div className="flex items-center gap-3">
+                          {!useStaticQris && totalAmount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setAutoCheckQris((v) => !v)}
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
+                                autoCheckQris
+                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                                  : "bg-transparent border-black/[0.12] dark:border-white/[0.16] text-[#786D68] dark:text-[#A89A90]"
+                              }`}
+                            >
+                              {autoCheckQris ? "Auto-Cek: ON" : "Auto-Cek: OFF"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setUseStaticQris((v) => !v)}
+                            className="text-[11px] font-medium text-[#786D68] dark:text-[#A89A90] hover:text-[#5C110F] dark:hover:text-[#E89B98] underline underline-offset-2 cursor-pointer"
+                          >
+                            {useStaticQris ? "Pakai Dinamis" : "Pakai Statis"}
+                          </button>
+                        </div>
                       </div>
+
+                      {!useStaticQris && autoCheckQris && qrisIntent?.status === "paid" && (
+                        <div className="w-full px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          Pembayaran {formatRupiah(qrisIntent.expectedAmount)} Diterima!
+                        </div>
+                      )}
+
+                      {!useStaticQris && autoCheckQris && qrisIntent?.status === "pending" && (
+                        <div className="w-full px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-[11px] font-medium flex items-center justify-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 shrink-0 animate-pulse" />
+                          Menunggu pembayaran {formatRupiah(qrisIntent.expectedAmount)} (auto-cek tiap 3 dtk)
+                        </div>
+                      )}
+
+                      {!useStaticQris && autoCheckQris && qrisIntent?.status === "expired" && (
+                        <div className="w-full px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-medium">
+                          Kode unik kedaluwarsa. Matikan lalu nyalakan lagi Auto-Cek untuk kode baru.
+                        </div>
+                      )}
+
+                      {!useStaticQris && autoCheckQris && qrisIntentError && (
+                        <div className="w-full px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px]">
+                          {qrisIntentError}
+                        </div>
+                      )}
 
                       <div className="w-full max-w-[240px] bg-white p-3 rounded-lg border border-black/[0.08] shadow-xs flex flex-col items-center">
                         {!useStaticQris && totalAmount > 0 && dynamicQrisDataUrl ? (
@@ -1729,12 +1879,19 @@ export default function PosPage() {
                             </div>
                             <img
                               src={dynamicQrisDataUrl}
-                              alt={`QRIS Dinamis ${formatRupiah(totalAmount)}`}
-                              className="w-full h-auto max-h-[210px] object-contain rounded-lg mx-auto"
+                              alt={`QRIS Dinamis ${formatRupiah(effectiveQrisAmount)}`}
+                              className={`w-full h-auto max-h-[210px] object-contain rounded-lg mx-auto ${
+                                qrisIntentLoading ? "opacity-60" : ""
+                              }`}
                             />
                             <div className="mt-1.5 px-2.5 py-1 rounded-md bg-[#5C110F]/10 text-[#5C110F] text-xs font-bold tabular-nums">
-                              {formatRupiah(totalAmount)}
+                              {formatRupiah(effectiveQrisAmount)}
                             </div>
+                            {autoCheckQris && qrisIntent && (
+                              <div className="mt-1 text-[10px] text-[#786D68]">
+                                (Dasar {formatRupiah(totalAmount)} + kode unik {qrisIntent.uniqueCode})
+                              </div>
+                            )}
                           </>
                         ) : (
                           <img
@@ -1747,7 +1904,9 @@ export default function PosPage() {
 
                       <p className="text-xs text-[#786D68] dark:text-[#A89A90] leading-relaxed">
                         {!useStaticQris && totalAmount > 0
-                          ? "Nominal sudah terkunci otomatis di QRIS. Pastikan notifikasi pembayaran masuk sebelum konfirmasi."
+                          ? autoCheckQris && qrisIntent
+                            ? "Minta pelanggan bayar sesuai nominal unik di atas. Status akan terkonfirmasi otomatis saat notifikasi GoPay masuk."
+                            : "Nominal sudah terkunci otomatis di QRIS. Pastikan notifikasi pembayaran masuk sebelum konfirmasi."
                           : "Scan QRIS statis di atas lalu pastikan notifikasi pembayaran masuk sebelum konfirmasi."}
                       </p>
 
@@ -1798,7 +1957,7 @@ export default function PosPage() {
 
                             ctx.drawImage(qrImg, 70, 145, 500, 500);
 
-                            const amountLabel = formatRupiah(totalAmount);
+                            const amountLabel = formatRupiah(effectiveQrisAmount);
                             ctx.font = "bold 34px sans-serif";
                             const pillW = Math.min(w - 80, Math.max(300, Math.ceil(ctx.measureText(amountLabel).width) + 64));
                             const pillH = 72;
@@ -1830,7 +1989,7 @@ export default function PosPage() {
 
                             const link = document.createElement("a");
                             link.href = canvas.toDataURL("image/png");
-                            link.download = `QRIS-Dua-Carita-${Math.round(totalAmount)}.png`;
+                            link.download = `QRIS-Dua-Carita-${Math.round(effectiveQrisAmount)}.png`;
                             document.body.appendChild(link);
                             link.click();
                             link.remove();

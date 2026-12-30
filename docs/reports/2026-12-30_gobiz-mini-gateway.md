@@ -14,14 +14,20 @@ Memberikan opsi konfirmasi pembayaran QRIS otomatis tanpa mendaftar Payment Gate
 - [GOBIZ_MINI_GATEWAY_SETUP.md](file:///c:/Users/febri/.gemini/antigravity-ide/scratch/booth-pos-po/docs/GOBIZ_MINI_GATEWAY_SETUP.md) — panduan setup **MacroDroid** di Android (Notification Received → HTTP Request POST).
 
 ## Temuan / Catatan Data
-- **0 perubahan skema DB & 0 dampak ke alur `/pos`, `/po`, `/finance`, atau `/stock` yang sudah ada.**
-- `GOBIZ_WEBHOOK_SECRET` otomatis memakai fallback `TELEGRAM_WEBHOOK_SECRET` yang sudah ada di Netlify (jadi tidak perlu tambah env var baru kecuali mau dipisah).
-- Integrasi UI tombol/polling di `/pos` sengaja ditunda sampai 1 tes real GoBiz → MacroDroid → webhook berhasil.
+- **Migrasi storage dari Netlify Blobs → tabel baru `QrisIntent` di Neon Singapore:** `@netlify/blobs` v11 `store.get()` mengalami timeout di runtime site Netlify ini bahkan setelah upgrade `NODE_VERSION = "22"` (`12dbe55`). Atas izin user, dibuat 1 tabel terpisah `QrisIntent` (`prisma/schema.prisma`, `UNIQUE` pada `expectedAmount`, lock atomik `updateMany`). **0 perubahan pada tabel keuangan/order/stok lama.**
+- **Uji end-to-end live berhasil (`TES-QRIS-02`, `Rp 1.174`):**
+  - `POST /api/payments/qris-intent` → `200 OK` (`expectedAmount: 1174`, `uniqueCode: 174`).
+  - User bayar `Rp 1.174` ke QRIS GoPay Merchant Dua Carita Coffee → notifikasi ditangkap **MacroDroid** (`GoPay` + `GoPay Merchant`, setelah toggle ulang `Membaca, membalas & mengontrol notifikasi` di HyperOS) → webhook mengunci `QrisIntent.status = "paid"` (`paidAt: 2026-12-30T10:41:27.659Z`) → pesan konfirmasi otomatis terkirim ke grup Telegram Dua Carita Coffee.
+- **Integrasi UI `/pos`:**
+  - `POST /api/payments/qris-intent` sekarang juga menerima cookie `session_token` kasir (tanpa membocorkan `TELEGRAM_WEBHOOK_SECRET` ke browser).
+  - Panel QRIS di `src/app/pos/page.tsx` memiliki toggle **`Auto-Cek: ON/OFF`**, menampilkan nominal unik terkunci (`expectedAmount`), status **`Menunggu pembayaran...`** / **`Pembayaran ... Diterima!`** (polling tiap 3 detik ke `/api/payments/qris-status`), dan tombol **`Unduh QRIS`** otomatis memakai nominal unik tersebut.
 
 ## Hasil Verifikasi
-- **`npx tsc --noEmit`:** diverifikasi lolos.
-- **`npx next build`:** diverifikasi lolos (3 route `/api/payments/*` terdaftar).
-- **Uji browser UI/UX:** N/A (belum ada perubahan UI frontend).
+- **`npx tsc --noEmit`:** lolos (`0` error).
+- **`npx next build`:** lolos (`0` error).
+- **Uji end-to-end pembayaran nyata (`Rp 1.174`):** **BERHASIL** (`status: "paid"` + notif Telegram masuk).
+- **Uji browser UI/UX `/pos`:** menunggu verifikasi visual pasca-deploy.
 
 ## Status Git / Deploy
-- Siap commit & push ke `origin/main` (auto-deploy Netlify).
+- Commit `4de70fd` (backend `QrisIntent` di Neon) sudah live & terverifikasi.
+- Integrasi UI `/pos` + session auth `qris-intent` siap commit & push ke `origin/main`.
