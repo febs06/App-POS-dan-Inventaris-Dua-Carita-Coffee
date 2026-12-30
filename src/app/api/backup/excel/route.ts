@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
@@ -6,23 +8,29 @@ import { verifySessionToken } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Brand palette — Dua Carita Coffee (Velvet Oxblood + Cream Espresso + Burnished Gold)
+// Signature Palette — Dua Carita Coffee (Velvet Oxblood + Roasted Espresso + Burnished Gold + Cream)
 const C = {
+  obsidian: "FF1D0404",
   deepOxblood: "FF340807",
   oxblood: "FF5C110F",
+  garnet: "FF7B1A17",
   gold: "FFC8A165",
-  cream: "FFF5EFE6",
-  parchment: "FFEFECE8",
+  goldSoft: "FFF4E8D4",
+  cream: "FFF8F3EC",
+  linen: "FFF2EAE0",
+  parchment: "FFE9DFD3",
   white: "FFFFFFFF",
   ink: "FF1B1412",
   muted: "FF6E605B",
-  borderSoft: "FFD9D0C7",
-  greenBg: "FFE6F4EA",
-  greenFg: "FF1E6B3A",
-  amberBg: "FFFEF3C7",
-  amberFg: "FF92400E",
-  roseBg: "FFFEE2E2",
-  roseFg: "FF991B1B",
+  borderSoft: "FFDDD2C6",
+  greenBg: "FFE3F2E9",
+  greenFg: "FF195E34",
+  amberBg: "FFFEF1CF",
+  amberFg: "FF8A4B08",
+  roseBg: "FFFCE1E1",
+  roseFg: "FF8E1B1B",
+  slateBg: "FFECE8E4",
+  slateFg: "FF4A403C",
 };
 
 const WIB_TZ = "Asia/Jakarta";
@@ -70,53 +78,105 @@ function thinBorder(color = C.borderSoft): Partial<ExcelJS.Borders> {
   };
 }
 
-function applyBanner(
+function setupPrint(ws: ExcelJS.Worksheet, landscape = true) {
+  ws.pageSetup = {
+    paperSize: 9, // A4
+    orientation: landscape ? "landscape" : "portrait",
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    margins: {
+      left: 0.3,
+      right: 0.3,
+      top: 0.35,
+      bottom: 0.35,
+      header: 0.15,
+      footer: 0.15,
+    },
+  };
+}
+
+function applyEditorialBanner(
   ws: ExcelJS.Worksheet,
   colCount: number,
-  title: string,
-  subtitle: string
+  sheetTitle: string,
+  subtitle: string,
+  kpiStrip: Array<{ label: string; value: string }>
 ) {
   const endCol = ws.getColumn(colCount).letter;
+
+  // Row 1: Deep Oxblood brand header
   ws.mergeCells(`A1:${endCol}1`);
   const r1 = ws.getCell("A1");
-  r1.value = `DUA CARITA COFFEE  •  ${title.toUpperCase()}`;
-  r1.font = { name: "Georgia", size: 14, bold: true, color: { argb: C.cream } };
+  r1.value = `DUA CARITA COFFEE   |   ${sheetTitle.toUpperCase()}`;
+  r1.font = { name: "Georgia", size: 15, bold: true, color: { argb: C.cream } };
   r1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.deepOxblood } };
   r1.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-  ws.getRow(1).height = 34;
+  ws.getRow(1).height = 38;
 
+  // Row 2: Subtitle with burnished gold rule
   ws.mergeCells(`A2:${endCol}2`);
   const r2 = ws.getCell("A2");
   r2.value = subtitle;
-  r2.font = { name: "Calibri", size: 10, italic: true, color: { argb: C.cream } };
+  r2.font = { name: "Calibri", size: 10, italic: true, color: { argb: C.gold } };
   r2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.oxblood } };
   r2.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
   r2.border = { bottom: { style: "medium", color: { argb: C.gold } } };
   ws.getRow(2).height = 22;
 
-  ws.getRow(3).height = 8;
+  // Row 3: Cream mini KPI summary strip
+  const summaryText = kpiStrip.map((k) => `${k.label}: ${k.value}`).join("     •     ");
+  ws.mergeCells(`A3:${endCol}3`);
+  const r3 = ws.getCell("A3");
+  r3.value = summaryText;
+  r3.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: C.deepOxblood } };
+  r3.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.goldSoft } };
+  r3.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+  r3.border = { bottom: { style: "thin", color: { argb: C.gold } } };
+  ws.getRow(3).height = 24;
+
+  // Row 4: thin spacer
+  ws.getRow(4).height = 7;
 }
 
 function styleTableHeader(row: ExcelJS.Row, colCount: number) {
-  row.height = 26;
+  row.height = 28;
   for (let i = 1; i <= colCount; i++) {
     const cell = row.getCell(i);
-    cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: C.cream } };
+    cell.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: C.cream } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.oxblood } };
     cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
     cell.border = {
       top: { style: "thin", color: { argb: C.deepOxblood } },
-      left: { style: "thin", color: { argb: C.deepOxblood } },
-      right: { style: "thin", color: { argb: C.deepOxblood } },
+      left: { style: "thin", color: { argb: C.garnet } },
+      right: { style: "thin", color: { argb: C.garnet } },
       bottom: { style: "medium", color: { argb: C.gold } },
     };
   }
 }
 
-function styleBadge(cell: ExcelJS.Cell, bg: string, fg: string, bold = true) {
+function styleBadge(cell: ExcelJS.Cell, bg: string, fg: string) {
   cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
-  cell.font = { name: "Calibri", size: 9, bold, color: { argb: fg } };
+  cell.font = { name: "Calibri", size: 9, bold: true, color: { argb: fg } };
   cell.alignment = { vertical: "middle", horizontal: "center" };
+}
+
+function addFooterSignature(ws: ExcelJS.Worksheet, colCount: number, generatedAt: string) {
+  const endCol = ws.getColumn(colCount).letter;
+  const rIdx = ws.rowCount + 2;
+  ws.mergeCells(`A${rIdx}:${endCol}${rIdx}`);
+  const f = ws.getCell(`A${rIdx}`);
+  f.value = `Dua Carita Coffee  •  "Ada Cerita di Setiap Seduhan"  •  Arsip Internal (Read-Only)  •  ${generatedAt} WIB`;
+  f.font = { name: "Calibri", size: 8.5, italic: true, color: { argb: C.muted } };
+  f.alignment = { vertical: "middle", horizontal: "center" };
+  f.border = { top: { style: "thin", color: { argb: C.borderSoft } } };
+  ws.getRow(rIdx).height = 20;
+}
+
+function barVisual(ratio: number, length = 14): string {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const filled = Math.round(clamped * length);
+  return "█".repeat(filled) + "░".repeat(length - filled);
 }
 
 export async function GET(req: NextRequest) {
@@ -158,6 +218,7 @@ export async function GET(req: NextRequest) {
             where: { isVoided: false },
             select: {
               qty: true,
+              price: true,
               notes: true,
               product: { select: { name: true } },
               variant: { select: { packaging: true, size: true } },
@@ -193,13 +254,26 @@ export async function GET(req: NextRequest) {
     const generatedAt = fmtWibDateTime(new Date());
     const dateSlug = todayWibYmd();
 
+    // Aggregations
     const activeOrders = orders.filter((o) => !o.isVoided && o.status !== "dibatalkan");
     const totalOmzet = activeOrders.reduce((s, o) => s + (o.totalAmount || 0), 0);
+    const lunasCount = activeOrders.filter((o) => {
+      const paid = o.payments.reduce((p, x) => p + (x.amount || 0), 0);
+      return paid >= o.totalAmount && o.totalAmount > 0;
+    }).length;
+    const unpaidCount = activeOrders.length - lunasCount;
 
     const cashOnly = cashRecords.filter((c) => c.account === "CASH");
     const qrisOnly = cashRecords.filter((c) => c.account === "QRIS");
     const saldoCash = cashOnly.length > 0 ? cashOnly[cashOnly.length - 1].balance : 0;
     const saldoQris = qrisOnly.length > 0 ? qrisOnly[qrisOnly.length - 1].balance : 0;
+    const totalMasuk = cashRecords
+      .filter((c) => c.type === "MASUK")
+      .reduce((s, c) => s + (c.amount || 0), 0);
+    const totalKeluar = cashRecords
+      .filter((c) => c.type === "KELUAR")
+      .reduce((s, c) => s + (c.amount || 0), 0);
+
     const totalRab = rabItems.reduce((s, r) => s + (r.totalPrice || 0), 0);
     const lowStockCount = rawMaterials.filter((m) => m.stock <= m.minStock).length;
     const totalStockValue = rawMaterials.reduce(
@@ -207,144 +281,331 @@ export async function GET(req: NextRequest) {
       0
     );
 
+    // Top 5 Products & Payment Breakdown for Executive Dashboard
+    const productStats = new Map<string, { qty: number; revenue: number }>();
+    const paymentStats = new Map<string, number>();
+    for (const o of activeOrders) {
+      for (const it of o.items) {
+        const name = it.product.name;
+        const prev = productStats.get(name) ?? { qty: 0, revenue: 0 };
+        productStats.set(name, {
+          qty: prev.qty + it.qty,
+          revenue: prev.revenue + it.qty * (it.price || 0),
+        });
+      }
+      for (const p of o.payments) {
+        const key = (p.method || "LAINNYA").toUpperCase();
+        paymentStats.set(key, (paymentStats.get(key) ?? 0) + (p.amount || 0));
+      }
+    }
+    const topProducts = Array.from(productStats.entries())
+      .sort((a, b) => b[1].qty - a[1].qty)
+      .slice(0, 5);
+    const maxProdQty = topProducts[0]?.[1].qty || 1;
+    const payEntries = Array.from(paymentStats.entries()).sort((a, b) => b[1] - a[1]);
+    const totalPaySum = payEntries.reduce((s, [, v]) => s + v, 0) || 1;
+
     const wb = new ExcelJS.Workbook();
     wb.creator = "Dua Carita Coffee POS";
+    wb.company = "Dua Carita Coffee Bandung";
     wb.created = new Date();
     wb.modified = new Date();
-    wb.properties.date1904 = false;
+
+    // Load merchant logo if present
+    let logoImageId: number | null = null;
+    try {
+      const logoPath = path.join(process.cwd(), "public", "logo.png");
+      if (fs.existsSync(logoPath)) {
+        const logoBuf = fs.readFileSync(logoPath);
+        logoImageId = wb.addImage({ buffer: logoBuf as any, extension: "png" });
+      }
+    } catch {
+      logoImageId = null;
+    }
 
     // ------------------------------------------------------------------
-    // SHEET 1: RINGKASAN
+    // SHEET 1: RINGKASAN (EXECUTIVE BRAND DASHBOARD)
     // ------------------------------------------------------------------
     const wsSum = wb.addWorksheet("Ringkasan", {
       properties: { tabColor: { argb: C.deepOxblood } },
       views: [{ showGridLines: false }],
     });
+    setupPrint(wsSum, true);
     wsSum.columns = [
-      { width: 4 },
-      { width: 28 },
+      { width: 3 },
+      { width: 20 },
+      { width: 16 },
+      { width: 18 },
+      { width: 3 },
       { width: 22 },
-      { width: 4 },
-      { width: 28 },
-      { width: 22 },
-      { width: 4 },
+      { width: 18 },
+      { width: 16 },
+      { width: 3 },
     ];
 
-    wsSum.mergeCells("B2:F2");
-    const hero = wsSum.getCell("B2");
-    hero.value = "DUA CARITA COFFEE";
-    hero.font = { name: "Georgia", size: 22, bold: true, color: { argb: C.cream } };
-    hero.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.deepOxblood } };
-    hero.alignment = { vertical: "middle", horizontal: "center" };
-    wsSum.getRow(2).height = 46;
+    // Warm cream canvas around the dashboard
+    for (let r = 1; r <= 34; r++) {
+      const row = wsSum.getRow(r);
+      for (let c = 1; c <= 9; c++) {
+        row.getCell(c).fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: C.cream },
+        };
+      }
+    }
 
-    wsSum.mergeCells("B3:F3");
-    const tagline = wsSum.getCell("B3");
-    tagline.value = "Ada Cerita di Setiap Seduhan  •  Arsip Backup Data Lengkap";
-    tagline.font = { name: "Calibri", size: 11, italic: true, color: { argb: C.gold } };
-    tagline.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.oxblood } };
-    tagline.alignment = { vertical: "middle", horizontal: "center" };
-    tagline.border = { bottom: { style: "thick", color: { argb: C.gold } } };
-    wsSum.getRow(3).height = 24;
+    // Hero Oxblood Banner
+    wsSum.getRow(1).height = 12;
+    for (let r = 2; r <= 4; r++) {
+      for (let c = 2; c <= 8; c++) {
+        wsSum.getCell(r, c).fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: C.deepOxblood },
+        };
+      }
+    }
+    if (logoImageId !== null) {
+      wsSum.addImage(logoImageId, {
+        tl: { col: 1.25, row: 1.2 },
+        ext: { width: 74, height: 74 },
+      });
+    }
+    wsSum.mergeCells("C2:H2");
+    const brandTitle = wsSum.getCell("C2");
+    brandTitle.value = "DUA CARITA COFFEE";
+    brandTitle.font = { name: "Georgia", size: 24, bold: true, color: { argb: C.cream } };
+    brandTitle.alignment = { vertical: "bottom", horizontal: "left", indent: 1 };
+    wsSum.getRow(2).height = 38;
 
-    wsSum.mergeCells("B4:F4");
-    const meta = wsSum.getCell("B4");
-    meta.value = `Dibuat: ${generatedAt} WIB   |   Oleh: ${session.name} (${session.role})   |   Sumber: POS & DB Read-Only`;
-    meta.font = { name: "Calibri", size: 9, color: { argb: C.muted } };
-    meta.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.cream } };
-    meta.alignment = { vertical: "middle", horizontal: "center" };
-    wsSum.getRow(4).height = 20;
+    wsSum.mergeCells("C3:H3");
+    const brandTag = wsSum.getCell("C3");
+    brandTag.value = "Ada Cerita di Setiap Seduhan   •   Executive Backup & Financial Snapshot";
+    brandTag.font = { name: "Calibri", size: 11, italic: true, color: { argb: C.gold } };
+    brandTag.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    wsSum.getRow(3).height = 22;
+
+    wsSum.mergeCells("C4:H4");
+    const brandMeta = wsSum.getCell("C4");
+    brandMeta.value = `Bandung, Indonesia   |   Dicetak: ${generatedAt} WIB   |   Oleh: ${session.name} (${session.role})`;
+    brandMeta.font = { name: "Calibri", size: 9, color: { argb: "FFD9C8BE" } };
+    brandMeta.alignment = { vertical: "top", horizontal: "left", indent: 1 };
+    wsSum.getRow(4).height = 22;
+
+    // Gold double accent line under hero
+    for (let c = 2; c <= 8; c++) {
+      wsSum.getCell(4, c).border = {
+        bottom: { style: "double", color: { argb: C.gold } },
+      };
+    }
 
     wsSum.getRow(5).height = 14;
 
-    const drawKpiCard = (
-      startRow: number,
-      labelCol: string,
-      valCol: string,
+    // 6 Sculpted KPI Cards (2 rows x 3 cards)
+    const drawCard = (
+      topRow: number,
+      cStart: string,
+      cEnd: string,
       label: string,
       value: number | string,
-      isCurrency = false,
-      accent = C.oxblood
+      sub: string,
+      accent: string,
+      isCurrency = false
     ) => {
-      const lc = wsSum.getCell(`${labelCol}${startRow}`);
-      lc.value = label;
-      lc.font = { name: "Calibri", size: 10, bold: true, color: { argb: C.muted } };
-      lc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.cream } };
-      lc.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-      lc.border = {
-        top: { style: "medium", color: { argb: accent } },
-        left: { style: "thin", color: { argb: C.borderSoft } },
-        bottom: { style: "thin", color: { argb: C.borderSoft } },
-      };
+      const startCol = wsSum.getColumn(cStart).number;
+      const endCol = wsSum.getColumn(cEnd).number;
 
-      const vc = wsSum.getCell(`${valCol}${startRow}`);
+      wsSum.mergeCells(`${cStart}${topRow}:${cEnd}${topRow}`);
+      wsSum.mergeCells(`${cStart}${topRow + 1}:${cEnd}${topRow + 1}`);
+      wsSum.mergeCells(`${cStart}${topRow + 2}:${cEnd}${topRow + 2}`);
+
+      for (let r = topRow; r <= topRow + 2; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+          const cell = wsSum.getCell(r, c);
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.white } };
+          cell.border = {
+            top: r === topRow ? { style: "thick", color: { argb: accent } } : undefined,
+            bottom:
+              r === topRow + 2 ? { style: "thin", color: { argb: C.borderSoft } } : undefined,
+            left: c === startCol ? { style: "thin", color: { argb: C.borderSoft } } : undefined,
+            right: c === endCol ? { style: "thin", color: { argb: C.borderSoft } } : undefined,
+          };
+        }
+      }
+
+      const lc = wsSum.getCell(`${cStart}${topRow}`);
+      lc.value = label.toUpperCase();
+      lc.font = { name: "Calibri", size: 8.5, bold: true, color: { argb: C.muted } };
+      lc.alignment = { vertical: "bottom", horizontal: "left", indent: 1 };
+
+      const vc = wsSum.getCell(`${cStart}${topRow + 1}`);
       vc.value = value;
-      vc.font = { name: "Georgia", size: 13, bold: true, color: { argb: C.deepOxblood } };
-      vc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.cream } };
-      vc.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
+      vc.font = { name: "Georgia", size: 17, bold: true, color: { argb: C.deepOxblood } };
+      vc.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
       if (isCurrency) vc.numFmt = RUPIAH_FMT;
-      vc.border = {
-        top: { style: "medium", color: { argb: accent } },
-        right: { style: "thin", color: { argb: C.borderSoft } },
-        bottom: { style: "thin", color: { argb: C.borderSoft } },
-      };
-      wsSum.getRow(startRow).height = 30;
+
+      const sc = wsSum.getCell(`${cStart}${topRow + 2}`);
+      sc.value = sub;
+      sc.font = { name: "Calibri", size: 8.5, italic: true, color: { argb: C.muted } };
+      sc.alignment = { vertical: "top", horizontal: "left", indent: 1 };
     };
 
-    drawKpiCard(6, "B", "C", "Saldo Kas Fisik (CASH)", saldoCash, true, C.greenFg);
-    drawKpiCard(6, "E", "F", "Saldo Rekening QRIS", saldoQris, true, C.oxblood);
-    wsSum.getRow(7).height = 8;
+    wsSum.getRow(6).height = 20;
+    wsSum.getRow(7).height = 30;
+    wsSum.getRow(8).height = 18;
+    // Row 1: Liquidity Focus (B..D split visually into 2+1? Use clean 2-column-wide balanced grid!)
+    drawCard(6, "B", "D", "Total Likuiditas (Kas + QRIS)", saldoCash + saldoQris, `Kas Fisik Rp ${saldoCash.toLocaleString("id-ID")}  •  QRIS Rp ${saldoQris.toLocaleString("id-ID")}`, C.gold, true);
+    drawCard(6, "F", "H", "Total Omzet Order Aktif", totalOmzet, `${activeOrders.length} order aktif  •  ${lunasCount} lunas  •  ${unpaidCount} pending/DP`, C.oxblood, true);
 
-    drawKpiCard(8, "B", "C", "Total Likuiditas (Kas + QRIS)", saldoCash + saldoQris, true, C.gold);
-    drawKpiCard(8, "E", "F", "Total Omzet Order Aktif", totalOmzet, true, C.oxblood);
-    wsSum.getRow(9).height = 8;
+    wsSum.getRow(9).height = 10;
+    wsSum.getRow(10).height = 20;
+    wsSum.getRow(11).height = 30;
+    wsSum.getRow(12).height = 18;
+    drawCard(10, "B", "D", "Estimasi Nilai Stok Bahan", totalStockValue, `${rawMaterials.length} jenis bahan  •  ${lowStockCount} bahan menipis (<= min)`, lowStockCount > 0 ? C.roseFg : C.greenFg, true);
+    drawCard(10, "F", "H", "Total Anggaran RAB", totalRab, `${rabItems.length} item RAB  •  ${eventsCount} event  •  ${suppliersCount} supplier`, C.garnet, true);
 
-    drawKpiCard(10, "B", "C", "Total Pesanan (Aktif / Semua)", `${activeOrders.length} / ${orders.length}`, false, C.oxblood);
-    drawKpiCard(10, "E", "F", "Total Anggaran RAB", totalRab, true, C.gold);
-    wsSum.getRow(11).height = 8;
+    wsSum.getRow(13).height = 16;
 
-    drawKpiCard(12, "B", "C", "Estimasi Nilai Stok Bahan", totalStockValue, true, C.greenFg);
-    drawKpiCard(12, "E", "F", "Bahan Menipis (<= Min)", `${lowStockCount} / ${rawMaterials.length} jenis`, false, lowStockCount > 0 ? C.roseFg : C.greenFg);
-
-    wsSum.getRow(13).height = 18;
-
-    // Sheet directory table
-    wsSum.mergeCells("B14:F14");
-    const dirTitle = wsSum.getCell("B14");
-    dirTitle.value = "DAFTAR LEMBAR DATA (SHEETS)";
-    dirTitle.font = { name: "Calibri", size: 10, bold: true, color: { argb: C.cream } };
-    dirTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.oxblood } };
-    dirTitle.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    // LEFT TABLE: Top 5 Produk Terlaris (B14:D20)
+    wsSum.mergeCells("B14:D14");
+    const tpHdr = wsSum.getCell("B14");
+    tpHdr.value = "TOP 5 PRODUK TERLARIS";
+    tpHdr.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: C.cream } };
+    tpHdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.oxblood } };
+    tpHdr.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    tpHdr.border = { bottom: { style: "medium", color: { argb: C.gold } } };
     wsSum.getRow(14).height = 24;
 
-    const dirRows = [
-      ["Pesanan", `${orders.length} baris — seluruh PO & Direct POS + status bayar & ringkasan item`],
-      ["Arus Kas", `${cashRecords.length} baris — mutasi Kas Fisik (CASH) & QRIS + saldo berjalan`],
-      ["RAB", `${rabItems.length} baris — Rencana Anggaran Biaya & pendana + total otomatis`],
-      ["Stok Bahan", `${rawMaterials.length} baris — stok bahan baku, batas minimum, HPP, & supplier`],
-      ["Produk & Varian", `${products.reduce((s, p) => s + p.variants.length, 0)} varian dari ${products.length} menu — harga jual, HPP, & margin`],
-      ["Pelanggan", `${customers.length} kontak pelanggan + jumlah order`],
-      ["Ringkasan Info", `${eventsCount} event bazaar terdaftar • ${suppliersCount} supplier terdaftar`],
+    const tpSub = wsSum.getRow(15);
+    tpSub.height = 20;
+    ["Menu", "Terjual / Visual", "Omzet"].forEach((t, i) => {
+      const c = tpSub.getCell(2 + i);
+      c.value = t;
+      c.font = { name: "Calibri", size: 8.5, bold: true, color: { argb: C.muted } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.linen } };
+      c.border = thinBorder();
+      c.alignment = { vertical: "middle", horizontal: i === 2 ? "right" : "left", indent: i === 0 ? 1 : 0 };
+    });
+
+    for (let i = 0; i < 5; i++) {
+      const rIdx = 16 + i;
+      wsSum.getRow(rIdx).height = 22;
+      const item = topProducts[i];
+      const bg = i % 2 === 0 ? C.white : C.linen;
+      const cName = wsSum.getCell(`B${rIdx}`);
+      const cBar = wsSum.getCell(`C${rIdx}`);
+      const cRev = wsSum.getCell(`D${rIdx}`);
+      cName.value = item ? `${i + 1}. ${item[0]}` : "-";
+      cBar.value = item ? `${item[1].qty}  ${barVisual(item[1].qty / maxProdQty, 8)}` : "-";
+      cRev.value = item ? item[1].revenue : 0;
+      cRev.numFmt = RUPIAH_FMT;
+      [cName, cBar, cRev].forEach((cell) => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+        cell.border = thinBorder();
+        cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
+      });
+      cName.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+      cBar.font = { name: "Consolas", size: 8.5, color: { argb: C.oxblood } };
+      cBar.alignment = { vertical: "middle", horizontal: "left" };
+      cRev.alignment = { vertical: "middle", horizontal: "right" };
+    }
+
+    // RIGHT TABLE: Komposisi Pembayaran (F14:H20)
+    wsSum.mergeCells("F14:H14");
+    const pmHdr = wsSum.getCell("F14");
+    pmHdr.value = "DISTRIBUSI METODE BAYAR";
+    pmHdr.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: C.cream } };
+    pmHdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.oxblood } };
+    pmHdr.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    pmHdr.border = { bottom: { style: "medium", color: { argb: C.gold } } };
+
+    ["Metode", "Porsi", "Total Masuk"].forEach((t, i) => {
+      const c = wsSum.getCell(15, 6 + i);
+      c.value = t;
+      c.font = { name: "Calibri", size: 8.5, bold: true, color: { argb: C.muted } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.linen } };
+      c.border = thinBorder();
+      c.alignment = { vertical: "middle", horizontal: i === 2 ? "right" : i === 1 ? "center" : "left", indent: i === 0 ? 1 : 0 };
+    });
+
+    for (let i = 0; i < 5; i++) {
+      const rIdx = 16 + i;
+      const entry = payEntries[i];
+      const bg = i % 2 === 0 ? C.white : C.linen;
+      const cM = wsSum.getCell(`F${rIdx}`);
+      const cP = wsSum.getCell(`G${rIdx}`);
+      const cV = wsSum.getCell(`H${rIdx}`);
+      cM.value = entry ? entry[0] : i === 0 ? "Belum ada data" : "";
+      cP.value = entry ? entry[1] / totalPaySum : "";
+      if (entry) cP.numFmt = "0.0%";
+      cV.value = entry ? entry[1] : "";
+      if (entry) cV.numFmt = RUPIAH_FMT;
+      [cM, cP, cV].forEach((cell) => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+        cell.border = thinBorder();
+        cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
+      });
+      cM.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+      cP.alignment = { vertical: "middle", horizontal: "center" };
+      cV.alignment = { vertical: "middle", horizontal: "right" };
+    }
+
+    wsSum.getRow(21).height = 16;
+
+    // Sheet Directory Table (B22:H29)
+    wsSum.mergeCells("B22:H22");
+    const dirHdr = wsSum.getCell("B22");
+    dirHdr.value = "NAVIGASI ARSIP SPREADSHEET";
+    dirHdr.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: C.cream } };
+    dirHdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.deepOxblood } };
+    dirHdr.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    dirHdr.border = { bottom: { style: "medium", color: { argb: C.gold } } };
+    wsSum.getRow(22).height = 24;
+
+    const dirItems: Array<[string, string, string]> = [
+      ["Pesanan", `${orders.length} baris`, "PO & Direct POS lengkap dengan status bayar, kasir, dan detail item"],
+      ["Arus Kas", `${cashRecords.length} baris`, "Mutasi Kas Fisik (CASH) & QRIS beserta saldo berjalan kronologis"],
+      ["RAB", `${rabItems.length} baris`, "Rencana Anggaran Biaya, pendana, dan formula total otomatis"],
+      ["Stok Bahan", `${rawMaterials.length} baris`, "Stok aktual, batas minimum, HPP rata-rata, status aman/menipis"],
+      ["Produk & Varian", `${products.reduce((s, p) => s + p.variants.length, 0)} varian`, "Katalog menu, kemasan, ukuran, harga jual, modal HPP & margin"],
+      ["Pelanggan", `${customers.length} kontak`, "Database pelanggan, nomor WhatsApp, dan histori jumlah order"],
     ];
-    dirRows.forEach(([sheet, desc], idx) => {
-      const r = 15 + idx;
-      const bg = idx % 2 === 0 ? C.white : C.cream;
+
+    dirItems.forEach(([sheet, count, desc], idx) => {
+      const r = 23 + idx;
+      wsSum.getRow(r).height = 22;
+      const bg = idx % 2 === 0 ? C.white : C.linen;
       const c1 = wsSum.getCell(`B${r}`);
       c1.value = sheet;
-      c1.font = { name: "Calibri", size: 10, bold: true, color: { argb: C.deepOxblood } };
+      c1.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: C.deepOxblood } };
       c1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
       c1.border = thinBorder();
-      c1.alignment = { vertical: "middle", indent: 1 };
+      c1.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
 
-      wsSum.mergeCells(`C${r}:F${r}`);
       const c2 = wsSum.getCell(`C${r}`);
-      c2.value = desc;
-      c2.font = { name: "Calibri", size: 10, color: { argb: C.ink } };
-      c2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+      c2.value = count;
+      c2.font = { name: "Calibri", size: 9, bold: true, color: { argb: C.oxblood } };
+      c2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.goldSoft } };
       c2.border = thinBorder();
-      c2.alignment = { vertical: "middle", indent: 1 };
-      wsSum.getRow(r).height = 22;
+      c2.alignment = { vertical: "middle", horizontal: "center" };
+
+      wsSum.mergeCells(`D${r}:H${r}`);
+      const c3 = wsSum.getCell(`D${r}`);
+      c3.value = desc;
+      c3.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
+      c3.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+      c3.border = thinBorder();
+      c3.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
     });
+
+    wsSum.mergeCells("B31:H31");
+    const sig = wsSum.getCell("B31");
+    sig.value = `Dua Carita Coffee Bandung  •  "Ada Cerita di Setiap Seduhan"  •  Generated cleanly from Neon SG (${dateSlug})`;
+    sig.font = { name: "Georgia", size: 9, italic: true, color: { argb: C.muted } };
+    sig.alignment = { vertical: "middle", horizontal: "center" };
+    sig.border = { top: { style: "thin", color: { argb: C.gold } } };
+    wsSum.getRow(31).height = 22;
 
     // ------------------------------------------------------------------
     // SHEET 2: PESANAN
@@ -352,6 +613,7 @@ export async function GET(req: NextRequest) {
     const wsOrd = wb.addWorksheet("Pesanan", {
       properties: { tabColor: { argb: C.oxblood } },
     });
+    setupPrint(wsOrd, true);
     const ordHeaders = [
       "No. Order",
       "Tanggal (WIB)",
@@ -369,8 +631,8 @@ export async function GET(req: NextRequest) {
       "Ringkasan Item",
     ];
     wsOrd.columns = [
-      { width: 18 },
       { width: 19 },
+      { width: 20 },
       { width: 10 },
       { width: 22 },
       { width: 22 },
@@ -382,13 +644,18 @@ export async function GET(req: NextRequest) {
       { width: 15 },
       { width: 14 },
       { width: 18 },
-      { width: 42 },
+      { width: 46 },
     ];
-    applyBanner(wsOrd, ordHeaders.length, "Data Pesanan (PO & Direct)", `Total ${orders.length} transaksi  •  Dicetak ${generatedAt} WIB`);
+    applyEditorialBanner(wsOrd, ordHeaders.length, "Data Pesanan (PO & Direct)", `Seluruh riwayat transaksi • Dicetak ${generatedAt} WIB`, [
+      { label: "Total Baris", value: `${orders.length}` },
+      { label: "Aktif", value: `${activeOrders.length}` },
+      { label: "Lunas", value: `${lunasCount}` },
+      { label: "Omzet Aktif", value: `Rp ${totalOmzet.toLocaleString("id-ID")}` },
+    ]);
     const ordHdrRow = wsOrd.addRow(ordHeaders);
     styleTableHeader(ordHdrRow, ordHeaders.length);
-    wsOrd.views = [{ state: "frozen", ySplit: 4 }];
-    wsOrd.autoFilter = { from: "A4", to: `N${Math.max(4, orders.length + 4)}` };
+    wsOrd.views = [{ state: "frozen", ySplit: 5 }];
+    wsOrd.autoFilter = { from: "A5", to: `N${Math.max(5, orders.length + 5)}` };
 
     orders.forEach((o, idx) => {
       const paid = o.payments.reduce((s, p) => s + (p.amount || 0), 0);
@@ -399,7 +666,8 @@ export async function GET(req: NextRequest) {
         : paid > 0
         ? "DP"
         : "BELUM BAYAR";
-      const methods = Array.from(new Set(o.payments.map((p) => (p.method || "").toUpperCase()))).join(", ") || "-";
+      const methods =
+        Array.from(new Set(o.payments.map((p) => (p.method || "").toUpperCase()))).join(", ") || "-";
       const itemSummary = o.items
         .map((it) => {
           const v = it.variant ? ` (${it.variant.packaging} ${it.variant.size})` : "";
@@ -424,8 +692,8 @@ export async function GET(req: NextRequest) {
         o.cashierName || "-",
         itemSummary || "-",
       ]);
-      const bg = idx % 2 === 0 ? C.white : C.cream;
-      row.height = 22;
+      const bg = idx % 2 === 0 ? C.white : C.linen;
+      row.height = itemSummary.length > 60 ? 34 : 23;
       row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
@@ -442,27 +710,28 @@ export async function GET(req: NextRequest) {
     });
 
     if (orders.length > 0) {
-      const endR = 4 + orders.length;
+      const endR = 5 + orders.length;
       const tot = wsOrd.addRow([
         "TOTAL (SEMUA BARIS)",
         "", "", "", "", "", "",
-        { formula: `SUM(H5:H${endR})` },
-        { formula: `SUM(I5:I${endR})` },
-        { formula: `SUM(J5:J${endR})` },
-        { formula: `SUM(K5:K${endR})` },
+        { formula: `SUM(H6:H${endR})` },
+        { formula: `SUM(I6:I${endR})` },
+        { formula: `SUM(J6:J${endR})` },
+        { formula: `SUM(K6:K${endR})` },
         "", "", "",
       ]);
-      tot.height = 24;
+      tot.height = 26;
       tot.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: C.deepOxblood } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.parchment } };
-        cell.border = thinBorder(C.gold);
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.goldSoft } };
+        cell.border = { top: { style: "medium", color: { argb: C.gold } }, bottom: { style: "double", color: { argb: C.deepOxblood } } };
         if (colNumber >= 8 && colNumber <= 11) {
           cell.numFmt = RUPIAH_FMT;
           cell.alignment = { vertical: "middle", horizontal: "right" };
         }
       });
     }
+    addFooterSignature(wsOrd, ordHeaders.length, generatedAt);
 
     // ------------------------------------------------------------------
     // SHEET 3: ARUS KAS
@@ -470,6 +739,7 @@ export async function GET(req: NextRequest) {
     const wsCash = wb.addWorksheet("Arus Kas", {
       properties: { tabColor: { argb: C.greenFg } },
     });
+    setupPrint(wsCash, true);
     const cashHeaders = [
       "No",
       "Akun",
@@ -485,25 +755,25 @@ export async function GET(req: NextRequest) {
     wsCash.columns = [
       { width: 7 },
       { width: 10 },
-      { width: 15 },
-      { width: 32 },
+      { width: 16 },
+      { width: 34 },
       { width: 11 },
       { width: 16 },
       { width: 16 },
-      { width: 17 },
+      { width: 18 },
       { width: 16 },
-      { width: 30 },
+      { width: 32 },
     ];
-    applyBanner(
-      wsCash,
-      cashHeaders.length,
-      "Buku Arus Kas (CASH & QRIS)",
-      `Saldo Kas Fisik: Rp ${saldoCash.toLocaleString("id-ID")}  •  Saldo QRIS: Rp ${saldoQris.toLocaleString("id-ID")}  •  Dicetak ${generatedAt} WIB`
-    );
+    applyEditorialBanner(wsCash, cashHeaders.length, "Buku Arus Kas (CASH & QRIS)", `Catatan mutasi kas harian • Dicetak ${generatedAt} WIB`, [
+      { label: "Total Masuk", value: `Rp ${totalMasuk.toLocaleString("id-ID")}` },
+      { label: "Total Keluar", value: `Rp ${totalKeluar.toLocaleString("id-ID")}` },
+      { label: "Saldo CASH", value: `Rp ${saldoCash.toLocaleString("id-ID")}` },
+      { label: "Saldo QRIS", value: `Rp ${saldoQris.toLocaleString("id-ID")}` },
+    ]);
     const cashHdrRow = wsCash.addRow(cashHeaders);
     styleTableHeader(cashHdrRow, cashHeaders.length);
-    wsCash.views = [{ state: "frozen", ySplit: 4 }];
-    wsCash.autoFilter = { from: "A4", to: `J${Math.max(4, cashRecords.length + 4)}` };
+    wsCash.views = [{ state: "frozen", ySplit: 5 }];
+    wsCash.autoFilter = { from: "A5", to: `J${Math.max(5, cashRecords.length + 5)}` };
 
     cashRecords.forEach((c, idx) => {
       const row = wsCash.addRow([
@@ -518,8 +788,8 @@ export async function GET(req: NextRequest) {
         c.cashier || "-",
         c.notes || "-",
       ]);
-      const bg = idx % 2 === 0 ? C.white : C.cream;
-      row.height = 21;
+      const bg = idx % 2 === 0 ? C.white : C.linen;
+      row.height = 22;
       row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
@@ -533,6 +803,7 @@ export async function GET(req: NextRequest) {
       if (c.type === "MASUK") styleBadge(row.getCell(5), C.greenBg, C.greenFg);
       else styleBadge(row.getCell(5), C.roseBg, C.roseFg);
     });
+    addFooterSignature(wsCash, cashHeaders.length, generatedAt);
 
     // ------------------------------------------------------------------
     // SHEET 4: RAB
@@ -540,6 +811,7 @@ export async function GET(req: NextRequest) {
     const wsRab = wb.addWorksheet("RAB", {
       properties: { tabColor: { argb: C.gold } },
     });
+    setupPrint(wsRab, true);
     const rabHeaders = [
       "Bulan",
       "Tahun",
@@ -554,23 +826,26 @@ export async function GET(req: NextRequest) {
       "Catatan",
     ];
     wsRab.columns = [
-      { width: 16 },
+      { width: 17 },
       { width: 9 },
       { width: 7 },
-      { width: 28 },
+      { width: 30 },
       { width: 9 },
       { width: 12 },
       { width: 15 },
-      { width: 16 },
+      { width: 17 },
       { width: 13 },
-      { width: 12 },
-      { width: 28 },
+      { width: 13 },
+      { width: 30 },
     ];
-    applyBanner(wsRab, rabHeaders.length, "Rencana Anggaran Biaya (RAB)", `Total ${rabItems.length} item  •  Dicetak ${generatedAt} WIB`);
+    applyEditorialBanner(wsRab, rabHeaders.length, "Rencana Anggaran Biaya (RAB)", `Rekap modal & pembelanjaan • Dicetak ${generatedAt} WIB`, [
+      { label: "Total Item", value: `${rabItems.length}` },
+      { label: "Total Anggaran", value: `Rp ${totalRab.toLocaleString("id-ID")}` },
+    ]);
     const rabHdrRow = wsRab.addRow(rabHeaders);
     styleTableHeader(rabHdrRow, rabHeaders.length);
-    wsRab.views = [{ state: "frozen", ySplit: 4 }];
-    wsRab.autoFilter = { from: "A4", to: `K${Math.max(4, rabItems.length + 4)}` };
+    wsRab.views = [{ state: "frozen", ySplit: 5 }];
+    wsRab.autoFilter = { from: "A5", to: `K${Math.max(5, rabItems.length + 5)}` };
 
     rabItems.forEach((r, idx) => {
       const row = wsRab.addRow([
@@ -586,8 +861,8 @@ export async function GET(req: NextRequest) {
         r.status,
         r.notes || "-",
       ]);
-      const bg = idx % 2 === 0 ? C.white : C.cream;
-      row.height = 21;
+      const bg = idx % 2 === 0 ? C.white : C.linen;
+      row.height = 22;
       row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
@@ -603,23 +878,24 @@ export async function GET(req: NextRequest) {
     });
 
     if (rabItems.length > 0) {
-      const endR = 4 + rabItems.length;
+      const endR = 5 + rabItems.length;
       const tot = wsRab.addRow([
         "TOTAL RAB", "", "", "", "", "", "",
-        { formula: `SUM(H5:H${endR})` },
+        { formula: `SUM(H6:H${endR})` },
         "", "", "",
       ]);
-      tot.height = 24;
+      tot.height = 26;
       tot.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: C.deepOxblood } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.parchment } };
-        cell.border = thinBorder(C.gold);
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.goldSoft } };
+        cell.border = { top: { style: "medium", color: { argb: C.gold } }, bottom: { style: "double", color: { argb: C.deepOxblood } } };
         if (colNumber === 8) {
           cell.numFmt = RUPIAH_FMT;
           cell.alignment = { vertical: "middle", horizontal: "right" };
         }
       });
     }
+    addFooterSignature(wsRab, rabHeaders.length, generatedAt);
 
     // ------------------------------------------------------------------
     // SHEET 5: STOK BAHAN
@@ -627,6 +903,7 @@ export async function GET(req: NextRequest) {
     const wsMat = wb.addWorksheet("Stok Bahan", {
       properties: { tabColor: { argb: C.amberFg } },
     });
+    setupPrint(wsMat, true);
     const matHeaders = [
       "Nama Bahan",
       "Kategori",
@@ -640,20 +917,25 @@ export async function GET(req: NextRequest) {
     ];
     wsMat.columns = [
       { width: 28 },
-      { width: 24 },
+      { width: 26 },
       { width: 12 },
       { width: 10 },
       { width: 12 },
-      { width: 12 },
-      { width: 15 },
-      { width: 17 },
-      { width: 24 },
+      { width: 13 },
+      { width: 16 },
+      { width: 18 },
+      { width: 26 },
     ];
-    applyBanner(wsMat, matHeaders.length, "Stok Bahan Baku & Kemasan", `${rawMaterials.length} jenis bahan  •  ${lowStockCount} menipis  •  Dicetak ${generatedAt} WIB`);
+    applyEditorialBanner(wsMat, matHeaders.length, "Stok Bahan Baku & Kemasan", `Monitoring inventaris gudang • Dicetak ${generatedAt} WIB`, [
+      { label: "Total Jenis", value: `${rawMaterials.length}` },
+      { label: "Aman", value: `${rawMaterials.length - lowStockCount}` },
+      { label: "Menipis", value: `${lowStockCount}` },
+      { label: "Nilai Stok", value: `Rp ${totalStockValue.toLocaleString("id-ID")}` },
+    ]);
     const matHdrRow = wsMat.addRow(matHeaders);
     styleTableHeader(matHdrRow, matHeaders.length);
-    wsMat.views = [{ state: "frozen", ySplit: 4 }];
-    wsMat.autoFilter = { from: "A4", to: `I${Math.max(4, rawMaterials.length + 4)}` };
+    wsMat.views = [{ state: "frozen", ySplit: 5 }];
+    wsMat.autoFilter = { from: "A5", to: `I${Math.max(5, rawMaterials.length + 5)}` };
 
     rawMaterials.forEach((m, idx) => {
       const isLow = m.stock <= m.minStock;
@@ -669,8 +951,8 @@ export async function GET(req: NextRequest) {
         val,
         m.supplier || "-",
       ]);
-      const bg = idx % 2 === 0 ? C.white : C.cream;
-      row.height = 21;
+      const bg = idx % 2 === 0 ? C.white : C.linen;
+      row.height = 22;
       row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
@@ -684,13 +966,15 @@ export async function GET(req: NextRequest) {
       if (isLow) styleBadge(row.getCell(6), C.roseBg, C.roseFg);
       else styleBadge(row.getCell(6), C.greenBg, C.greenFg);
     });
+    addFooterSignature(wsMat, matHeaders.length, generatedAt);
 
     // ------------------------------------------------------------------
     // SHEET 6: PRODUK & VARIAN
     // ------------------------------------------------------------------
     const wsProd = wb.addWorksheet("Produk & Varian", {
-      properties: { tabColor: { argb: C.deepOxblood } },
+      properties: { tabColor: { argb: C.garnet } },
     });
+    setupPrint(wsProd, true);
     const prodHeaders = [
       "Nama Menu",
       "Kategori",
@@ -704,10 +988,10 @@ export async function GET(req: NextRequest) {
       "Status",
     ];
     wsProd.columns = [
-      { width: 26 },
+      { width: 28 },
       { width: 18 },
       { width: 12 },
-      { width: 14 },
+      { width: 15 },
       { width: 15 },
       { width: 15 },
       { width: 15 },
@@ -715,10 +999,14 @@ export async function GET(req: NextRequest) {
       { width: 13 },
       { width: 12 },
     ];
-    applyBanner(wsProd, prodHeaders.length, "Katalog Produk & Varian", `${products.length} menu aktif/nonaktif  •  Dicetak ${generatedAt} WIB`);
+    const variantCount = products.reduce((s, p) => s + p.variants.length, 0);
+    applyEditorialBanner(wsProd, prodHeaders.length, "Katalog Produk & Varian", `Harga jual, modal HPP & margin • Dicetak ${generatedAt} WIB`, [
+      { label: "Total Menu", value: `${products.length}` },
+      { label: "Total Varian", value: `${variantCount}` },
+    ]);
     const prodHdrRow = wsProd.addRow(prodHeaders);
     styleTableHeader(prodHdrRow, prodHeaders.length);
-    wsProd.views = [{ state: "frozen", ySplit: 4 }];
+    wsProd.views = [{ state: "frozen", ySplit: 5 }];
 
     let pIdx = 0;
     for (const p of products) {
@@ -738,8 +1026,8 @@ export async function GET(req: NextRequest) {
           v.stock,
           active ? "AKTIF" : "NONAKTIF",
         ]);
-        const bg = pIdx++ % 2 === 0 ? C.white : C.cream;
-        row.height = 21;
+        const bg = pIdx++ % 2 === 0 ? C.white : C.linen;
+        row.height = 22;
         row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
           cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
@@ -757,20 +1045,24 @@ export async function GET(req: NextRequest) {
         else styleBadge(row.getCell(10), C.roseBg, C.roseFg);
       }
     }
+    addFooterSignature(wsProd, prodHeaders.length, generatedAt);
 
     // ------------------------------------------------------------------
     // SHEET 7: PELANGGAN
     // ------------------------------------------------------------------
     const wsCust = wb.addWorksheet("Pelanggan", {
-      properties: { tabColor: { argb: C.muted } },
+      properties: { tabColor: { argb: C.slateFg } },
     });
+    setupPrint(wsCust, false);
     const custHeaders = ["Nama Pelanggan", "No. WhatsApp", "Jumlah Order", "Catatan"];
-    wsCust.columns = [{ width: 28 }, { width: 20 }, { width: 15 }, { width: 38 }];
-    applyBanner(wsCust, custHeaders.length, "Database Pelanggan", `${customers.length} kontak  •  Dicetak ${generatedAt} WIB`);
+    wsCust.columns = [{ width: 30 }, { width: 20 }, { width: 15 }, { width: 42 }];
+    applyEditorialBanner(wsCust, custHeaders.length, "Database Pelanggan", `Kontak & histori order pelanggan • Dicetak ${generatedAt} WIB`, [
+      { label: "Total Kontak", value: `${customers.length}` },
+    ]);
     const custHdrRow = wsCust.addRow(custHeaders);
     styleTableHeader(custHdrRow, custHeaders.length);
-    wsCust.views = [{ state: "frozen", ySplit: 4 }];
-    wsCust.autoFilter = { from: "A4", to: `D${Math.max(4, customers.length + 4)}` };
+    wsCust.views = [{ state: "frozen", ySplit: 5 }];
+    wsCust.autoFilter = { from: "A5", to: `D${Math.max(5, customers.length + 5)}` };
 
     customers.forEach((c, idx) => {
       const row = wsCust.addRow([
@@ -779,8 +1071,8 @@ export async function GET(req: NextRequest) {
         c._count.orders,
         c.notes || "-",
       ]);
-      const bg = idx % 2 === 0 ? C.white : C.cream;
-      row.height = 21;
+      const bg = idx % 2 === 0 ? C.white : C.linen;
+      row.height = 22;
       row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { name: "Calibri", size: 9.5, color: { argb: C.ink } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
@@ -791,6 +1083,7 @@ export async function GET(req: NextRequest) {
         };
       });
     });
+    addFooterSignature(wsCust, custHeaders.length, generatedAt);
 
     const buffer = await wb.xlsx.writeBuffer();
     const filename = `Dua-Carita-Coffee-Backup-${dateSlug}.xlsx`;
