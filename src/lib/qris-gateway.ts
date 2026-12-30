@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { getStore } from "@netlify/blobs";
 import { prisma } from "@/lib/prisma";
 import { generateDynamicQris } from "@/lib/qris";
 import { formatRupiah } from "@/lib/format";
@@ -7,48 +6,19 @@ import { getAllowedChatIds, sendTelegramMessage } from "@/lib/telegram-bot";
 
 export interface PendingQrisMatch {
   id: string;
-  key: string;
   orderId?: string | null;
   orderNumber?: string | null;
   baseAmount: number;
   uniqueCode: number;
   expectedAmount: number;
-  status: "pending" | "paid" | "expired" | "cancelled";
+  status: string;
   createdAt: string;
   expiresAt: string;
-  paidAt?: string;
-  rawNotification?: string;
+  paidAt?: string | null;
+  rawNotification?: string | null;
 }
 
-const STORE_NAME = "qris-intents";
 const DEFAULT_TTL_MINUTES = 15;
-
-function getGatewayStore() {
-  return getStore(STORE_NAME);
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`Timeout (${ms}ms) pada ${label}`)),
-      ms
-    );
-    promise.then(
-      (val) => {
-        clearTimeout(timer);
-        resolve(val);
-      },
-      (err) => {
-        clearTimeout(timer);
-        reject(err);
-      }
-    );
-  });
-}
-
-function makeAmountKey(amount: number): string {
-  return `qris/${Math.round(amount)}`;
-}
 
 export function verifyGatewaySecret(headerSecret: string | null): {
   ok: boolean;
@@ -87,7 +57,6 @@ export function verifyGatewaySecret(headerSecret: string | null): {
 export function extractNominalFromNotification(text: string): number | null {
   if (!text) return null;
 
-  // Prefer explicit Rp / IDR currency patterns first
   const currencyMatch = text.match(/(?:rp\.?|idr)\s*([\d.,]+)/i);
   const rawNum = currencyMatch?.[1];
   if (rawNum) {
@@ -95,7 +64,6 @@ export function extractNominalFromNotification(text: string): number | null {
     if (cleaned !== null && cleaned >= 100) return cleaned;
   }
 
-  // Fallback: standalone integer >= 1000
   const plainMatch = text.match(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/);
   if (plainMatch?.[1]) {
     const cleaned = cleanIndonesianNumber(plainMatch[1]);
@@ -106,12 +74,40 @@ export function extractNominalFromNotification(text: string): number | null {
 }
 
 function cleanIndonesianNumber(raw: string): number | null {
-  // Drop trailing decimal cents like ,00 or .00
   const noCents = raw.trim().replace(/[.,]\d{2}$/, "");
   const digits = noCents.replace(/[^\d]/g, "");
   if (!digits) return null;
   const val = parseInt(digits, 10);
   return Number.isFinite(val) && val > 0 ? val : null;
+}
+
+function toDto(row: {
+  id: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  baseAmount: number;
+  uniqueCode: number;
+  expectedAmount: number;
+  status: string;
+  expiresAt: Date;
+  paidAt: Date | null;
+  rawNotification: string | null;
+  createdAt: Date;
+}): PendingQrisMatch {
+  const isExpired = row.status === "pending" && row.expiresAt.getTime() <= Date.now();
+  return {
+    id: row.id,
+    orderId: row.orderId,
+    orderNumber: row.orderNumber,
+    baseAmount: row.baseAmount,
+    uniqueCode: row.uniqueCode,
+    expectedAmount: row.expectedAmount,
+    status: isExpired ? "expired" : row.status,
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt.toISOString(),
+    paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+    rawNotification: row.rawNotification,
+  };
 }
 
 export async function createPendingQrisIntent(input: {
@@ -125,44 +121,50 @@ export async function createPendingQrisIntent(input: {
     throw new Error("Nominal dasar harus lebih dari 0.");
   }
 
-  const store = getGatewayStore();
-  const nowMs = Date.now();
+  const now = new Date();
   const ttlMs = (input.ttlMinutes ?? DEFAULT_TTL_MINUTES) * 60 * 1000;
-  const expiresAt = new Date(nowMs + ttlMs).toISOString();
+  const expiresAt = new Date(now.getTime() + ttlMs);
 
-  // Try random unique codes 1..299 (up to 10 fast attempts)
-  for (let attempt = 0; attempt < 10; attempt++) {
+  // Pick a unique code 1..299 not currently active
+  const activeRows = await prisma.qrisIntent.findMany({
+    where: {
+      expectedAmount: { gte: base + 1, lte: base + 299 },
+      status: "pending",
+      expiresAt: { gt: now },
+    },
+    select: { expectedAmount: true },
+  });
+  const used = new Set(activeRows.map((r) => r.expectedAmount));
+
+  for (let attempt = 0; attempt < 20; attempt++) {
     const uniqueCode = Math.floor(1 + Math.random() * 299);
     const expectedAmount = base + uniqueCode;
-    const key = makeAmountKey(expectedAmount);
+    if (used.has(expectedAmount)) continue;
 
-    const existing = (await withTimeout(
-      store.get(key, { type: "json" }),
-      6000,
-      "blobs.get"
-    )) as PendingQrisMatch | null;
-    if (existing && typeof existing === "object") {
-      const isExpired = new Date(existing.expiresAt).getTime() <= nowMs;
-      if (existing.status === "pending" && !isExpired) {
-        continue; // Code currently in use
-      }
-    }
+    const row = await prisma.qrisIntent.upsert({
+      where: { expectedAmount },
+      create: {
+        orderId: input.orderId ?? null,
+        orderNumber: input.orderNumber ?? null,
+        baseAmount: base,
+        uniqueCode,
+        expectedAmount,
+        status: "pending",
+        expiresAt,
+      },
+      update: {
+        orderId: input.orderId ?? null,
+        orderNumber: input.orderNumber ?? null,
+        baseAmount: base,
+        uniqueCode,
+        status: "pending",
+        expiresAt,
+        paidAt: null,
+        rawNotification: null,
+      },
+    });
 
-    const next: PendingQrisMatch = {
-      id: crypto.randomUUID().slice(0, 12),
-      key,
-      orderId: input.orderId ?? null,
-      orderNumber: input.orderNumber ?? null,
-      baseAmount: base,
-      uniqueCode,
-      expectedAmount,
-      status: "pending",
-      createdAt: new Date(nowMs).toISOString(),
-      expiresAt,
-    };
-
-    await withTimeout(store.setJSON(key, next), 6000, "blobs.setJSON");
-    return { match: next, qrisPayload: generateDynamicQris(expectedAmount) };
+    return { match: toDto(row), qrisPayload: generateDynamicQris(expectedAmount) };
   }
 
   throw new Error("Semua kode unik sedang penuh. Coba lagi beberapa saat.");
@@ -174,19 +176,11 @@ export async function getQrisIntentStatus(
   const clean = Math.round(expectedAmount);
   if (!Number.isFinite(clean) || clean <= 0) return null;
 
-  const store = getGatewayStore();
-  const entry = await withTimeout(
-    store.get(makeAmountKey(clean), { type: "json" }),
-    6000,
-    "blobs.get"
-  );
-  if (!entry || typeof entry !== "object") return null;
-
-  const match = entry as PendingQrisMatch;
-  if (match.status === "pending" && new Date(match.expiresAt).getTime() <= Date.now()) {
-    return { ...match, status: "expired" };
-  }
-  return match;
+  const row = await prisma.qrisIntent.findUnique({
+    where: { expectedAmount: clean },
+  });
+  if (!row) return null;
+  return toDto(row);
 }
 
 export async function processIncomingGobizNotification(params: {
@@ -209,50 +203,54 @@ export async function processIncomingGobizNotification(params: {
     return { matched: false, amount: null, status: "no_amount_detected" };
   }
 
-  const store = getGatewayStore();
-  const key = makeAmountKey(amount);
-  const entry = await withTimeout(
-    store.getWithMetadata(key, { type: "json" }),
-    6000,
-    "blobs.getWithMetadata"
-  );
+  const now = new Date();
 
-  // Notify Telegram group even for unmatched incoming QRIS? Keep concise: only notify matched or explicit webhook test
-  if (!entry || !entry.data || typeof entry.data !== "object") {
-    return { matched: false, amount, status: "no_pending_intent" };
-  }
+  // Atomic DB lock: only transition pending & non-expired row -> paid
+  const locked = await prisma.qrisIntent.updateMany({
+    where: {
+      expectedAmount: amount,
+      status: "pending",
+      expiresAt: { gt: now },
+    },
+    data: {
+      status: "paid",
+      paidAt: now,
+      rawNotification: params.rawText.slice(0, 400),
+    },
+  });
 
-  const pending = entry.data as PendingQrisMatch;
-  if (pending.status === "paid") {
+  if (locked.count === 0) {
+    const existing = await prisma.qrisIntent.findUnique({
+      where: { expectedAmount: amount },
+      select: { status: true, orderNumber: true, expiresAt: true },
+    });
+    if (!existing) {
+      return { matched: false, amount, status: "no_pending_intent" };
+    }
+    if (existing.status === "paid") {
+      return {
+        matched: false,
+        amount,
+        status: "already_paid",
+        orderNumber: existing.orderNumber,
+      };
+    }
     return {
       matched: false,
       amount,
-      status: "already_paid",
-      orderNumber: pending.orderNumber,
+      status: existing.expiresAt <= now ? "expired" : existing.status,
+      orderNumber: existing.orderNumber,
     };
   }
 
-  if (new Date(pending.expiresAt).getTime() <= Date.now()) {
-    return { matched: false, amount, status: "expired", orderNumber: pending.orderNumber };
-  }
-
-  const paidAt = new Date().toISOString();
-  const updated: PendingQrisMatch = {
-    ...pending,
-    status: "paid",
-    paidAt,
-    rawNotification: params.rawText.slice(0, 400),
-  };
-
-  // Atomic lock to prevent double-processing duplicate Android notifications
-  const { modified } = await store.setJSON(key, updated, {
-    onlyIfMatch: entry.etag,
+  const pending = await prisma.qrisIntent.findUnique({
+    where: { expectedAmount: amount },
   });
-  if (!modified) {
-    return { matched: false, amount, status: "concurrent_update" };
+  if (!pending) {
+    return { matched: false, amount, status: "not_found_after_lock" };
   }
 
-  // If linked to a real DB order, record payment (idempotency guard: skip if already paid >= total)
+  // If linked to a real DB order, record payment idempotently
   if (pending.orderId) {
     try {
       const order = await prisma.order.findUnique({
@@ -268,7 +266,7 @@ export async function processIncomingGobizNotification(params: {
               method: "qris",
               amount: pending.expectedAmount,
               isDownPayment: false,
-              paidAt: new Date(paidAt),
+              paidAt: now,
             },
           });
         }

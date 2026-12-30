@@ -346,5 +346,20 @@ model RabItem {
   updatedAt  DateTime @updatedAt
 }
 
+model QrisIntent {
+  id              String    @id @default(cuid())
+  orderId         String?
+  orderNumber     String?
+  baseAmount      Int
+  uniqueCode      Int
+  expectedAmount  Int       @unique
+  status          String    @default("pending") // "pending" | "paid" | "expired" | "cancelled"
+  expiresAt       DateTime
+  paidAt          DateTime?
+  rawNotification String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
 
 
