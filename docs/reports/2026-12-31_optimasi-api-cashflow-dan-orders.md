@@ -15,6 +15,9 @@ Loading data di `/finance` dan daftar panjang terasa lambat. Hasil inspeksi menu
   - `allRecordsDates` via `distinct: ["date"]`.
   - Menambahkan metadata `pagination` (`returned`, `total`, `offset`, `limit`, `hasMore`) pada respons.
 - [route.ts](file:///c:/Users/febri/.gemini/antigravity-ide/scratch/booth-pos-po/src/app/api/orders/route.ts) — menambahkan dukungan `?offset=<n>` dan clamp aman pada `?limit=<n>` (1..500), tanpa mengubah format respons array yang sudah dipakai UI.
+- [route.ts](file:///c:/Users/febri/.gemini/antigravity-ide/scratch/booth-pos-po/src/app/api/cashflow/route.ts) — menambahkan dukungan `?order=desc` agar baris terbaru bisa diambil langsung per batch 50 dari Postgres.
+- [page.tsx](file:///c:/Users/febri/.gemini/antigravity-ide/scratch/booth-pos-po/src/app/finance/page.tsx) — menyambungkan **pagination server-side asli** (`?order=desc&limit=50&offset=0`), tombol **`Muat 50 lagi`** (append tanpa reload penuh), tombol **`Semua (N)`**, subtotal dari `summary` server `groupBy`, dan Export CSV menarik semua baris terfilter hanya saat diklik.
+- [page.tsx](file:///c:/Users/febri/.gemini/antigravity-ide/scratch/booth-pos-po/src/app/reports/page.tsx) — menghapus parameter **`includeIngredients=true`** yang duplikat dari `/api/orders` (bahan & HPP sudah tersedia di `variantMaps` dari `/api/products`), memangkas ukuran payload JSON secara signifikan tanpa mengubah hitungan HPP.
 
 ## Temuan / Catatan Data
 - **0 perubahan skema & 0 mutasi data DB.**

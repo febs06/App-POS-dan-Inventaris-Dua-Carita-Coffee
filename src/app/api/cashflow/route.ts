@@ -56,6 +56,7 @@ export async function GET(req: NextRequest) {
 
     const limitParam = searchParams.get("limit");
     const offsetParam = searchParams.get("offset");
+    const orderParam = searchParams.get("order") === "desc" ? "desc" : "asc";
     const take = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 50), 500) : undefined;
     const skip = offsetParam ? Math.max(0, parseInt(offsetParam, 10) || 0) : undefined;
 
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       prisma.cashRecord.findMany({
         where,
-        orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
+        orderBy: [{ date: orderParam }, { seqNo: orderParam }, { createdAt: orderParam }],
         ...(take !== undefined ? { take } : {}),
         ...(skip !== undefined ? { skip } : {}),
       }),

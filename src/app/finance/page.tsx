@@ -130,12 +130,14 @@ export default function FinancePage() {
   const [records, setRecords] = useState<CashRecord[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [loadingRecords, setLoadingRecords] = useState(true);
+  const [loadingMoreRecords, setLoadingMoreRecords] = useState(false);
+  const [hasMoreRecords, setHasMoreRecords] = useState(false);
+  const [totalFilteredRecords, setTotalFilteredRecords] = useState(0);
   const [selectedAccount, setSelectedAccount] = useState<"all" | "CASH" | "QRIS">("all");
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(50);
   const [expandedCashId, setExpandedCashId] = useState<string | null>(null);
 
   const monthTabs = summary?.availableMonths?.length
@@ -178,33 +180,54 @@ export default function FinancePage() {
   const [formRabNotes, setFormRabNotes] = useState("");
   const [submittingRab, setSubmittingRab] = useState(false);
 
-  // Reset pagination when filters change
-  useEffect(() => {
-    setVisibleCount(50);
-  }, [selectedAccount, selectedMonth, selectedType, selectedCategory, searchQuery]);
+  // Build filter query params helper
+  const buildCashFilterParams = () => {
+    const params = new URLSearchParams();
+    if (selectedAccount !== "all") params.append("account", selectedAccount);
+    if (selectedMonth !== "all") params.append("month", selectedMonth);
+    if (selectedType !== "all") params.append("type", selectedType);
+    if (selectedCategory !== "all") params.append("category", selectedCategory);
+    if (searchQuery.trim()) params.append("search", searchQuery.trim());
+    return params;
+  };
 
-  // Load cashflow records
-  const fetchRecords = async () => {
+  // Load cashflow records (server-side paginated: 50 newest rows first)
+  const fetchRecords = async (options?: { append?: boolean; loadAll?: boolean }) => {
+    const isAppend = Boolean(options?.append);
+    const loadAll = Boolean(options?.loadAll);
     try {
-      setLoadingRecords(true);
-      const params = new URLSearchParams();
-      if (selectedAccount !== "all") params.append("account", selectedAccount);
-      if (selectedMonth !== "all") params.append("month", selectedMonth);
-      if (selectedType !== "all") params.append("type", selectedType);
-      if (selectedCategory !== "all") params.append("category", selectedCategory);
-      if (searchQuery.trim()) params.append("search", searchQuery.trim());
+      if (isAppend || loadAll) setLoadingMoreRecords(true);
+      else setLoadingRecords(true);
+
+      const params = buildCashFilterParams();
+      params.append("order", "desc");
+      if (!loadAll) {
+        params.append("limit", "50");
+        params.append("offset", String(isAppend ? records.length : 0));
+      }
 
       const res = await fetch(`/api/cashflow?${params.toString()}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Gagal memuat arus kas");
       const data = await res.json();
       if (data && data.records) {
-        setRecords(data.records);
+        if (isAppend) {
+          setRecords((prev) => {
+            const seen = new Set(prev.map((r) => r.id));
+            const next = data.records.filter((r: CashRecord) => !seen.has(r.id));
+            return [...prev, ...next];
+          });
+        } else {
+          setRecords(data.records);
+        }
         setSummary(data.summary);
+        setTotalFilteredRecords(data.pagination?.total ?? data.summary?.totalTransactions ?? data.records.length);
+        setHasMoreRecords(Boolean(data.pagination?.hasMore));
       }
     } catch (err) {
       console.error("Failed to load cashflow records:", err);
     } finally {
       setLoadingRecords(false);
+      setLoadingMoreRecords(false);
     }
   };
 
@@ -239,21 +262,17 @@ export default function FinancePage() {
     if (isAuthorized) fetchRabItems();
   }, [isAuthorized, selectedRabMonth, selectedFunder, rabSearchQuery]);
 
-  // Display newest-first while preserving each row's exact chronological running balance
-  const displayRecords = useMemo(() => {
-    return [...records].reverse().slice(0, visibleCount);
-  }, [records, visibleCount]);
+  // Server already sends newest-first batch (50 rows per page)
+  const displayRecords = records;
 
-  // Filtered subtotals
+  // Filtered subtotals (accurate from server groupBy even when paginated)
   const filteredSubtotals = useMemo(() => {
-    let masuk = 0;
-    let keluar = 0;
-    for (const r of records) {
-      if (r.type === "MASUK") masuk += r.amount;
-      if (r.type === "KELUAR") keluar += r.amount;
-    }
-    return { masuk, keluar, net: masuk - keluar };
-  }, [records]);
+    return {
+      masuk: summary?.totalMasuk ?? 0,
+      keluar: summary?.totalKeluar ?? 0,
+      net: summary?.netCashFlow ?? 0,
+    };
+  }, [summary]);
 
   // Dynamic funder options from DB + standard names
   const funderEntries = useMemo(() => {
@@ -387,41 +406,52 @@ export default function FinancePage() {
     }
   };
 
-  // Export Kas to CSV (safe Blob download)
-  const handleExportKasCSV = () => {
-    if (!records.length) return alert("Tidak ada data untuk diekspor");
-    const headers = [
-      "No",
-      "Akun",
-      "Tanggal",
-      "Nama Transaksi",
-      "Kategori",
-      "Kas Masuk",
-      "Kas Keluar",
-      "Saldo Berjalan",
-      "Kasir / PJ",
-      "Keterangan",
-    ];
-    const rows = records.map((r) => [
-      r.seqNo ?? "-",
-      r.account === "CASH" ? "Kas Tunai" : "Saldo QRIS",
-      new Date(r.date).toLocaleDateString("id-ID"),
-      `"${r.name.replace(/"/g, '""')}"`,
-      r.category,
-      r.type === "MASUK" ? r.amount : 0,
-      r.type === "KELUAR" ? r.amount : 0,
-      r.balance,
-      `"${(r.cashier || "").replace(/"/g, '""')}"`,
-      `"${(r.notes || "").replace(/"/g, '""')}"`,
-    ]);
-    const accountName =
-      selectedAccount === "CASH"
-        ? "Kas_Tunai"
-        : selectedAccount === "QRIS"
-        ? "Saldo_QRIS"
-        : "Semua_Akun";
-    const periodLabel = selectedMonth !== "all" ? selectedMonth : "Lengkap";
-    downloadCsvBlob(`Buku_Keuangan_${accountName}_${periodLabel}.csv`, headers, rows);
+  // Export Kas to CSV (fetch all filtered rows from server, safe Blob download)
+  const handleExportKasCSV = async () => {
+    try {
+      const params = buildCashFilterParams();
+      params.append("order", "asc");
+      const res = await fetch(`/api/cashflow?${params.toString()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Gagal mengambil data lengkap untuk ekspor CSV.");
+      const data = await res.json();
+      const exportRows: CashRecord[] = Array.isArray(data?.records) ? data.records : [];
+      if (!exportRows.length) return alert("Tidak ada data untuk diekspor");
+
+      const headers = [
+        "No",
+        "Akun",
+        "Tanggal",
+        "Nama Transaksi",
+        "Kategori",
+        "Kas Masuk",
+        "Kas Keluar",
+        "Saldo Berjalan",
+        "Kasir / PJ",
+        "Keterangan",
+      ];
+      const rows = exportRows.map((r) => [
+        r.seqNo ?? "-",
+        r.account === "CASH" ? "Kas Tunai" : "Saldo QRIS",
+        new Date(r.date).toLocaleDateString("id-ID"),
+        `"${r.name.replace(/"/g, '""')}"`,
+        r.category,
+        r.type === "MASUK" ? r.amount : 0,
+        r.type === "KELUAR" ? r.amount : 0,
+        r.balance,
+        `"${(r.cashier || "").replace(/"/g, '""')}"`,
+        `"${(r.notes || "").replace(/"/g, '""')}"`,
+      ]);
+      const accountName =
+        selectedAccount === "CASH"
+          ? "Kas_Tunai"
+          : selectedAccount === "QRIS"
+          ? "Saldo_QRIS"
+          : "Semua_Akun";
+      const periodLabel = selectedMonth !== "all" ? selectedMonth : "Lengkap";
+      downloadCsvBlob(`Buku_Keuangan_${accountName}_${periodLabel}.csv`, headers, rows);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal mengekspor CSV.");
+    }
   };
 
   // Export RAB to CSV (safe Blob download)
@@ -876,22 +906,24 @@ export default function FinancePage() {
                 })}
               </div>
 
-              {/* Pagination Controls */}
-              {visibleCount < records.length && (
+              {/* Server-Side Pagination Controls */}
+              {hasMoreRecords && (
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((v) => v + 50)}
-                    className="px-4 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-[#FBF7F4] text-xs font-semibold transition cursor-pointer"
+                    disabled={loadingMoreRecords}
+                    onClick={() => fetchRecords({ append: true })}
+                    className="px-4 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-[#FBF7F4] text-xs font-semibold transition cursor-pointer disabled:opacity-60"
                   >
-                    Tampilkan 50 lagi
+                    {loadingMoreRecords ? "Memuat..." : "Muat 50 lagi"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setVisibleCount(records.length)}
-                    className="px-4 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] text-xs font-bold transition cursor-pointer"
+                    disabled={loadingMoreRecords}
+                    onClick={() => fetchRecords({ loadAll: true })}
+                    className="px-4 py-2 rounded-lg bg-white hover:bg-[#F5EDE8] text-[#4C0908] text-xs font-bold transition cursor-pointer disabled:opacity-60"
                   >
-                    Semua ({records.length})
+                    Semua ({totalFilteredRecords})
                   </button>
                 </div>
               )}
