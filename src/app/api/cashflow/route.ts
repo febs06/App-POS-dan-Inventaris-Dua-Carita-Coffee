@@ -54,35 +54,63 @@ export async function GET(req: NextRequest) {
       };
     }
 
-    const records = await prisma.cashRecord.findMany({
-      where,
-      orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
-    });
+    const limitParam = searchParams.get("limit");
+    const offsetParam = searchParams.get("offset");
+    const take = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 50), 500) : undefined;
+    const skip = offsetParam ? Math.max(0, parseInt(offsetParam, 10) || 0) : undefined;
 
-    // Compute overall stats across all records for CASH and QRIS
-    const allCashRecords = await prisma.cashRecord.findMany({
-      where: { account: "CASH" },
-      orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
-    });
-
-    const allQrisRecords = await prisma.cashRecord.findMany({
-      where: { account: "QRIS" },
-      orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
-    });
-
-    const latestCash = allCashRecords[allCashRecords.length - 1];
-    const latestQris = allQrisRecords[allQrisRecords.length - 1];
+    // Parallel optimized queries (replaces 4 sequential full-table scans!)
+    const [
+      records,
+      latestCash,
+      latestQris,
+      totalCashCount,
+      totalQrisCount,
+      filteredSums,
+      filteredCount,
+      allRecordsDates,
+    ] = await Promise.all([
+      prisma.cashRecord.findMany({
+        where,
+        orderBy: [{ date: "asc" }, { seqNo: "asc" }, { createdAt: "asc" }],
+        ...(take !== undefined ? { take } : {}),
+        ...(skip !== undefined ? { skip } : {}),
+      }),
+      prisma.cashRecord.findFirst({
+        where: { account: "CASH" },
+        orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
+        select: { balance: true, date: true },
+      }),
+      prisma.cashRecord.findFirst({
+        where: { account: "QRIS" },
+        orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
+        select: { balance: true, date: true },
+      }),
+      prisma.cashRecord.count({ where: { account: "CASH" } }),
+      prisma.cashRecord.count({ where: { account: "QRIS" } }),
+      prisma.cashRecord.groupBy({
+        by: ["type"],
+        where,
+        _sum: { amount: true },
+      }),
+      prisma.cashRecord.count({ where }),
+      prisma.cashRecord.findMany({
+        select: { date: true },
+        distinct: ["date"],
+        orderBy: { date: "asc" },
+      }),
+    ]);
 
     const cashBalance = latestCash ? latestCash.balance : 0;
     const qrisBalance = latestQris ? latestQris.balance : 0;
     const totalLiquidity = cashBalance + qrisBalance;
 
-    // Subtotal for currently filtered records
+    // Subtotal for currently filtered records (accurate even when paginated)
     let filteredMasuk = 0;
     let filteredKeluar = 0;
-    for (const r of records) {
-      if (r.type === "MASUK") filteredMasuk += r.amount;
-      if (r.type === "KELUAR") filteredKeluar += r.amount;
+    for (const g of filteredSums) {
+      if (g.type === "MASUK") filteredMasuk = g._sum.amount ?? 0;
+      if (g.type === "KELUAR") filteredKeluar = g._sum.amount ?? 0;
     }
 
     // Determine current display balance
@@ -95,12 +123,6 @@ export async function GET(req: NextRequest) {
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
       "Juli", "Agustus", "September", "Oktober", "November", "Desember"
     ];
-
-    // Compute distinct months present across all records
-    const allRecordsDates = await prisma.cashRecord.findMany({
-      select: { date: true },
-      orderBy: { date: "asc" },
-    });
 
     const monthsMap = new Map<string, { label: string; value: string; year: number; month: number }>();
 
@@ -145,13 +167,20 @@ export async function GET(req: NextRequest) {
           totalLiquidity,
           latestCashDate: latestCash ? latestCash.date : null,
           latestQrisDate: latestQris ? latestQris.date : null,
-          totalCashCount: allCashRecords.length,
-          totalQrisCount: allQrisRecords.length,
+          totalCashCount,
+          totalQrisCount,
           totalMasuk: filteredMasuk,
           totalKeluar: filteredKeluar,
           netCashFlow: filteredMasuk - filteredKeluar,
-          totalTransactions: records.length,
+          totalTransactions: filteredCount,
           availableMonths,
+        },
+        pagination: {
+          returned: records.length,
+          total: filteredCount,
+          offset: skip ?? 0,
+          limit: take ?? null,
+          hasMore: take !== undefined ? (skip ?? 0) + records.length < filteredCount : false,
         },
       },
       { headers: { "Cache-Control": "no-store" } }

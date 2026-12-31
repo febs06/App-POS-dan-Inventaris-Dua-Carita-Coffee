@@ -66,12 +66,15 @@ export async function GET(req: NextRequest) {
 
     const includeIngredients = searchParams.get("includeIngredients") === "true";
     const limitParam = searchParams.get("limit");
-    const take = limitParam ? Math.min(parseInt(limitParam, 10), 500) : (searchParams.get("all") === "true" ? undefined : 300);
+    const offsetParam = searchParams.get("offset");
+    const take = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 50), 500) : (searchParams.get("all") === "true" ? undefined : 300);
+    const skip = offsetParam ? Math.max(0, parseInt(offsetParam, 10) || 0) : undefined;
 
     const orders = await prisma.order.findMany({
       where,
       orderBy: { createdAt: sortDirection },
       take,
+      ...(skip !== undefined ? { skip } : {}),
       include: {
         customer: true,
         event: true,
