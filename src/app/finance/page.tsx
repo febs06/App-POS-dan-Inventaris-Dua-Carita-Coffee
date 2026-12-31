@@ -740,7 +740,7 @@ export default function FinancePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/65 tabular-nums px-1">
             <span>
               Menampilkan <strong className="text-white">{displayRecords.length}</strong> dari{" "}
-              <strong className="text-white">{records.length}</strong> transaksi (terbaru di atas)
+              <strong className="text-white">{totalFilteredRecords}</strong> transaksi (terbaru di atas)
             </span>
             <div className="flex flex-wrap items-center gap-3 font-mono">
               <span>
