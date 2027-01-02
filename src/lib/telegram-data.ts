@@ -62,10 +62,10 @@ export async function getStockSummaryText(): Promise<string> {
   );
 
   const lines: string[] = [
-    "Ringkasan Stok Bahan Baku (Read-Only)",
+    "📊 Info Stok Bahan",
     `Total jenis bahan: ${materials.length}`,
-    `Bahan menipis (<= min): ${lowStock.length}`,
-    `Estimasi nilai stok: ${formatRupiah(totalValue)}`,
+    `Mulai menipis: ${lowStock.length}`,
+    `Perkiraan nilai stok: ${formatRupiah(totalValue)}`,
   ];
 
   if (lowStock.length === 0) {
@@ -141,7 +141,7 @@ export async function getOmzetSummaryText(): Promise<string> {
     .map(([method, amount]) => `- ${method}: ${formatRupiah(amount)}`);
 
   const lines = [
-    "Ringkasan Omzet POS (Read-Only, WIB)",
+    "📈 Ringkasan Penjualan",
     `Tanggal: ${formatWibDate(now)}`,
     "",
     `Hari ini: ${formatRupiah(todayTotal)} (${todayOrders.length} order: ${todayDirect} Direct, ${todayPo} PO)`,
@@ -263,15 +263,15 @@ export async function getDailyFinanceReportText(): Promise<string> {
   }
 
   const lines = [
-    "Laporan Keuangan Harian (21.00 WIB, Read-Only)",
+    "🌙 Laporan Kas Malam (21.00 WIB)",
     `Tanggal: ${formatWibDate(now)}`,
     "",
-    "Saldo Kas Terakhir:",
+    "Sisa Uang Sekarang:",
     `- Cash: ${formatRupiah(cashBalance)}`,
     `- QRIS: ${formatRupiah(qrisBalance)}`,
-    `- Total Saldo: ${formatRupiah(totalBalance)}`,
+    `- Total: ${formatRupiah(totalBalance)}`,
     "",
-    `Transaksi Hari Ini: ${formatRupiah(todayOmzet)} (${todayOrders.length} order)`,
+    `Penjualan Hari Ini: ${formatRupiah(todayOmzet)} (${todayOrders.length} pesanan)`,
   ];
 
   if (todayByMethod.size > 0) {
@@ -345,9 +345,9 @@ export async function getWeeklySummaryText(): Promise<string> {
   }
 
   const lines = [
-    "Rekap Mingguan (7 Hari Terakhir, Read-Only)",
-    `Total Omzet: ${formatRupiah(omzet)}`,
-    `Total Order: ${orders.length} (${directCount} Direct, ${poCount} PO)`,
+    "📆 Ringkasan 7 Hari Terakhir",
+    `Total Penjualan: ${formatRupiah(omzet)}`,
+    `Total Pesanan: ${orders.length} (${directCount} langsung, ${poCount} PO)`,
   ];
 
   if (top3.length > 0) {
@@ -407,10 +407,10 @@ export async function getMorningBriefText(chatId?: string): Promise<string> {
   const lowStock = materials.filter((m) => m.stock <= m.minStock);
 
   const lines: string[] = [
-    `Briefing Pagi Dua Carita Coffee (08.00 WIB)`,
+    `☀️ Sapa Pagi Dua Carita Coffee (08.00 WIB)`,
     `Tanggal: ${formatWibDate(now)}`,
     "",
-    `1. Stok Bahan Menipis: ${lowStock.length} / ${materials.length} jenis`,
+    `1. Bahan Mulai Menipis: ${lowStock.length} / ${materials.length} jenis`,
   ];
 
   if (lowStock.length === 0) {

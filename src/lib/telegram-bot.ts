@@ -261,30 +261,29 @@ const MENU_KEYBOARD = {
 };
 
 const HELP_TEXT = [
-  "☕ ASISTEN DUA CARITA COFFEE",
+  "☕ Halo! Selamat datang di Asisten Dua Carita Coffee",
   "Ada Cerita di Setiap Seduhan",
   "━━━━━━━━━━━━━━━━━━━━",
   "",
-  "🎛 Cara paling gampang:",
-  "Ketik /menu lalu klik tombol — tidak perlu hafal format!",
+  "Ketik /menu lalu tinggal klik tombolnya ya — simpel & tidak perlu hafal format!",
   "",
-  "💳 TRANSAKSI & INPUT (Step-by-Step)",
-  "• /bayar — Buat QRIS Dinamis & catat Kas QRIS",
-  "• /order — Input order PO dari format WA",
-  "• /belanja — Lihat / tambah / tandai daftar belanja",
-  "• /batal — Batalkan proses yang sedang berjalan",
+  "💳 TRANSAKSI & CATATAN",
+  "• /bayar — Bikin QRIS & langsung catat ke kas",
+  "• /order — Catat pesanan dari pesan WA",
+  "• /belanja — Catat barang/bahan yang mau dibeli",
+  "• /batal — Batalkan langkah yang sedang berjalan",
   "",
-  "📊 LAPORAN CEPAT (Read-Only)",
-  "• /kas — Saldo Cash & QRIS + ringkasan hari ini",
-  "• /omzet — Omzet hari ini & bulan ini (WIB)",
-  "• /stok — Bahan menipis & estimasi nilai stok",
-  "• /expired — Batch makanan/minuman <= 7 hari",
-  "• /po — Pre-Order aktif yang belum diambil",
-  "• /pagi — Briefing pagi (otomatis 08.00 WIB)",
-  "• /minggu — Rekap omzet & Top 3 menu 7 hari",
+  "📊 INFO & LAPORAN HARIAN",
+  "• /kas — Cek sisa uang Cash & QRIS",
+  "• /omzet — Cek penjualan hari ini & bulan ini",
+  "• /stok — Cek bahan yang mulai habis",
+  "• /expired — Cek bahan yang hampir kedaluwarsa",
+  "• /po — Cek pesanan PO yang belum diambil",
+  "• /pagi — Sapa pagi & pengingat (tiap 08.00 WIB)",
+  "• /minggu — Ringkasan 7 hari & menu terfavorit",
   "",
-  "🤖 ASISTEN AI",
-  "• /tanya <pertanyaan> — Tanya bebas soal data toko",
+  "🤖 TANYA BEBAS",
+  "• /tanya <pertanyaan> — Tanya apa saja soal toko",
 ].join("\n");
 
 async function sendBayarQrisCard(params: {
@@ -303,20 +302,28 @@ async function sendBayarQrisCard(params: {
     color: { dark: "#111111", light: "#FFFFFF" },
   });
 
-  // Store exact-amount pending intent so QR code, manual confirm button, and MacroDroid all match
+  // Store exact-amount pending intent with a clear 5-minute expiry window
+  const ttlMinutes = 5;
+  const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+  const expiresWib = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(expiresAt);
+
   await createExactKasQrisIntent({
     amount: cleanAmount,
     label,
-    ttlMinutes: 60,
+    ttlMinutes,
   });
 
-  // Also ensure exact expectedAmount matches the QR code for 1-tap manual confirmation
   const caption = [
-    `QRIS Dinamis — ${formatRupiah(cleanAmount)}`,
-    `Keterangan: ${label}`,
+    `💳 QRIS Dua Carita Coffee — ${formatRupiah(cleanAmount)}`,
+    `📝 Untuk: ${label}`,
+    `⏳ Berlaku ${ttlMinutes} menit (sampai ${expiresWib} WIB)`,
     "",
-    "Scan & bayar nominal di atas, lalu klik tombol di bawah untuk mencatat ke Buku Kas QRIS.",
-    "(Jika MacroDroid aktif, pembayaran kode unik juga otomatis terdeteksi.)",
+    "Silakan scan & bayar sesuai nominal di atas ya.",
+    "Nanti akan tercatat otomatis ke kas QRIS — atau tekan tombol di bawah kalau sudah bayar.",
   ].join("\n");
 
   const sent = await sendTelegramPhoto({
@@ -388,14 +395,14 @@ export async function processTelegramMessage(
 
       case "bayar": {
         if (!parsed.args) {
-          if (authorId === undefined) return "Format: /bayar <nominal> <keterangan>";
+          if (authorId === undefined) return "Ketik contoh: /bayar 320430 Bayar pinjaman";
           await startWizard({
             chatId,
             authorId,
             authorName,
             step: "bayar_amount",
           });
-          return "Step 1/2 — Reply pesan ini dengan *nominal* (angka saja, contoh: 320430):";
+          return "Langkah 1 dari 2 ✨\nBalas (Reply) pesan ini dengan nominalnya ya (angka saja, contoh: 320430).";
         }
         const m = parsed.args.match(/^([\d.,]+)\s*(.*)$/);
         const amt = m ? parseInt(m[1].replace(/[^\d]/g, ""), 10) : NaN;
@@ -602,7 +609,7 @@ export async function processTelegramMessage(
           return "Nominal belum valid. Reply dengan angka saja (minimal 100), contoh: 320430. Ketik /batal untuk berhenti.";
         }
         await updateWizard(wizard.id, "bayar_notes", { amount: amt });
-        return `Step 2/2 — Nominal ${formatRupiah(amt)}.\nReply pesan ini dengan keterangan pembayaran (contoh: Bayar pinjaman):`;
+        return `Langkah 2 dari 2 ✨\nNominal: ${formatRupiah(amt)}\nBalas (Reply) pesan ini dengan keterangannya ya (contoh: Bayar pinjaman).`;
       }
 
       if (wizard.step === "bayar_notes") {
@@ -775,21 +782,21 @@ export async function processTelegramCallbackQuery(
         await startWizard({ chatId, authorId: actorId, authorName: actorName, step: "bayar_amount" });
         await sendTelegramMessage(
           chatId,
-          "Step 1/2 — Reply pesan ini dengan nominal (angka saja, contoh: 320430).\nKetik /batal untuk berhenti."
+          "Langkah 1 dari 2 ✨\nBalas (Reply) pesan ini dengan nominalnya ya (angka saja, contoh: 320430).\nKetik /batal kalau tidak jadi."
         );
         return;
       case "belanja":
         await startWizard({ chatId, authorId: actorId, authorName: actorName, step: "belanja_text" });
         await sendTelegramMessage(
           chatId,
-          "Reply pesan ini dengan barang/bahan yang mau dibeli (contoh: Susu UHT 2 karton).\nKetik /batal untuk berhenti."
+          "Siap! Balas (Reply) pesan ini dengan barang atau bahan yang mau dibeli ya (contoh: Susu UHT 2 karton).\nKetik /batal kalau tidak jadi."
         );
         return;
       case "order":
         await startWizard({ chatId, authorId: actorId, authorName: actorName, step: "order_text" });
         await sendTelegramMessage(
           chatId,
-          "Reply pesan ini dengan format orderan WA untuk dibuatkan preview PO.\nKetik /batal untuk berhenti."
+          "Siap! Balas (Reply) pesan ini dengan pesan pesanan dari WA ya, nanti saya rapikan dulu sebelum masuk ke web.\nKetik /batal kalau tidak jadi."
         );
         return;
     }
