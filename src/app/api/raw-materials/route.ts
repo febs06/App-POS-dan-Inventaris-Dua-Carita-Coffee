@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getBatchMethod } from "@/lib/stock-batch";
 
 export async function GET(req: Request) {
   try {
@@ -93,6 +94,17 @@ export async function GET(req: Request) {
           orderBy: { createdAt: "desc" },
           take: 5,
         },
+        stockBatches: {
+          where: { qtyRemaining: { gt: 0 } },
+          orderBy: [{ expiryDate: { sort: "asc", nulls: "last" } }, { receivedAt: "asc" }],
+          select: {
+            id: true,
+            qtyRemaining: true,
+            method: true,
+            receivedAt: true,
+            expiryDate: true,
+          },
+        },
       },
     });
 
@@ -102,9 +114,20 @@ export async function GET(req: Request) {
       materials = materials.filter((m) => m.stock > m.minStock);
     }
 
+    const enrichedMaterials = materials.map((m) => {
+      const batchMethod = getBatchMethod(m.category, m.name);
+      const nearestExpiry = m.stockBatches.find((b) => b.expiryDate !== null)?.expiryDate ?? null;
+      return {
+        ...m,
+        batchMethod,
+        nearestExpiryDate: nearestExpiry ? nearestExpiry.toISOString() : null,
+        activeBatchCount: m.stockBatches.length,
+      };
+    });
+
     return NextResponse.json(
       {
-        materials,
+        materials: enrichedMaterials,
         allMaterials,
         lowStockMaterials,
         totalCount,

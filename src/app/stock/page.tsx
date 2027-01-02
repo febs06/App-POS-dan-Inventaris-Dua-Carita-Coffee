@@ -83,6 +83,7 @@ export default function StockManagementPage() {
   const [restockPurchasePrice, setRestockPurchasePrice] = useState("");
   const [restockCostMethod, setRestockCostMethod] = useState<"average" | "latest">("average");
   const [restockRecordCash, setRestockRecordCash] = useState(false);
+  const [restockExpiryDate, setRestockExpiryDate] = useState("");
 
   // Pack Purchasing & Conversion state
   const [restockInputMode, setRestockInputMode] = useState<"pack" | "base">("pack");
@@ -378,6 +379,7 @@ export default function StockManagementPage() {
     setRestockSupplier(material.supplier || "");
     setRestockCostMethod("average");
     setRestockRecordCash(false);
+    setRestockExpiryDate("");
     setIsRestockRawOpen(true);
     setLoadingRestockHistory(true);
 
@@ -408,6 +410,7 @@ export default function StockManagementPage() {
         supplierName: restockSupplier.trim() || undefined,
         costMethod: restockCostMethod,
         recordCashExpense: restockRecordCash,
+        expiryDate: restockExpiryDate || undefined,
       };
 
       if (restockInputMode === "pack") {
@@ -1121,9 +1124,41 @@ export default function StockManagementPage() {
                           <div className="font-bold text-xs md:text-sm text-[#FBF7F4] truncate">
                             {m.name}
                           </div>
-                          <div className="text-[11px] text-white/55 truncate mt-0.5">
-                            {m.category || "Bahan Minuman"}
-                            {m.supplier ? ` • ${m.supplier}` : ""}
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-white/55">
+                            <span className="truncate">
+                              {m.category || "Bahan Minuman"}
+                              {m.supplier ? ` • ${m.supplier}` : ""}
+                            </span>
+                            <span
+                              className={`inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold border leading-none ${
+                                (m as any).batchMethod === "FEFO"
+                                  ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/30"
+                                  : "bg-white/10 text-white/70 border-white/20"
+                              }`}
+                            >
+                              {(m as any).batchMethod || "FIFO"}
+                            </span>
+                            {(m as any).nearestExpiryDate && (() => {
+                              const expMs = new Date((m as any).nearestExpiryDate).getTime();
+                              const daysLeft = Math.ceil((expMs - Date.now()) / (24 * 60 * 60 * 1000));
+                              const cls =
+                                daysLeft <= 7
+                                  ? "bg-rose-500/20 text-rose-200 border-rose-400/35"
+                                  : daysLeft <= 14
+                                  ? "bg-amber-500/20 text-amber-200 border-amber-400/35"
+                                  : "bg-white/10 text-white/75 border-white/20";
+                              const label =
+                                daysLeft < 0
+                                  ? `Expired ${Math.abs(daysLeft)}h lalu`
+                                  : daysLeft === 0
+                                  ? "Exp Hari Ini"
+                                  : `Exp ${formatDate((m as any).nearestExpiryDate)}`;
+                              return (
+                                <span className={`inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold border leading-none ${cls}`}>
+                                  {label}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
 
@@ -2028,6 +2063,23 @@ export default function StockManagementPage() {
                         />
                       </div>
                     </div>
+
+                    {(selectedRawForRestock as any)?.batchMethod === "FEFO" && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-white/75">
+                          Tanggal Expired (FEFO — Opsional)
+                        </label>
+                        <input
+                          type="date"
+                          value={restockExpiryDate}
+                          onChange={(e) => setRestockExpiryDate(e.target.value)}
+                          className="w-full text-xs p-2.5 rounded-lg border border-white/15 bg-white/[0.08] text-[#FBF7F4] [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-white/25"
+                        />
+                        <p className="text-[10px] text-white/50">
+                          Jika diisi, otomatis masuk alert kedaluwarsa di Briefing Pagi Telegram (08.00 WIB) &amp; <code>/expired</code>.
+                        </p>
+                      </div>
+                    )}
 
                     {totalRestockCost > 0 && (
                       <div className="p-3 rounded-xl bg-black/25 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
