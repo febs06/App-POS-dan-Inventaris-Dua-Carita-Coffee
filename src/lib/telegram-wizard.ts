@@ -101,11 +101,11 @@ export async function sendTelegramPhoto(params: {
   replyMarkup?: {
     inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
   };
-}): Promise<boolean> {
+}): Promise<number | null> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) {
     console.error("[telegram-wizard] TELEGRAM_BOT_TOKEN not configured");
-    return false;
+    return null;
   }
 
   const form = new FormData();
@@ -131,11 +131,102 @@ export async function sendTelegramPhoto(params: {
     });
     if (!res.ok) {
       console.error("[telegram-wizard] sendPhoto failed:", res.status, await res.text().catch(() => ""));
-      return false;
+      return null;
     }
-    return true;
+    const json = (await res.json()) as { ok?: boolean; result?: { message_id?: number } };
+    return json.result?.message_id ?? null;
   } catch (error) {
     console.error("[telegram-wizard] sendPhoto error:", error);
+    return null;
+  }
+}
+
+export async function deleteTelegramMessage(
+  chatId: string,
+  messageId: number
+): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return false;
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/deleteMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        chat_id: chatId,
+        message_id: messageId,
+      }),
+    });
+    return res.ok;
+  } catch (error) {
+    console.error("[telegram-wizard] deleteMessage error:", error);
     return false;
   }
+}
+
+export async function saveQrisMessageTracker(input: {
+  chatId: string;
+  messageId: number;
+  expectedAmount: number;
+  expiresAt: Date;
+}): Promise<void> {
+  await prisma.botRecord.create({
+    data: {
+      kind: "qris_msg",
+      chatId: input.chatId,
+      text: String(input.messageId),
+      status: "open",
+      authorName: "System",
+      payload: {
+        expectedAmount: input.expectedAmount,
+        expiresAt: input.expiresAt.toISOString(),
+      } as any,
+    },
+  });
+}
+
+export async function cleanupExpiredQrisMessages(chatId?: string): Promise<number> {
+  const rows = await prisma.botRecord.findMany({
+    where: {
+      kind: "qris_msg",
+      status: "open",
+      ...(chatId ? { chatId } : {}),
+    },
+    take: 20,
+  });
+
+  if (rows.length === 0) return 0;
+
+  const nowMs = Date.now();
+  let deleted = 0;
+
+  for (const row of rows) {
+    const payload = row.payload as { expiresAt?: string; expectedAmount?: number } | null;
+    const expMs = payload?.expiresAt ? new Date(payload.expiresAt).getTime() : 0;
+    if (!expMs || expMs > nowMs) continue;
+
+    const msgId = parseInt(row.text, 10);
+    if (Number.isFinite(msgId)) {
+      await deleteTelegramMessage(row.chatId, msgId);
+    }
+
+    await prisma.botRecord.delete({ where: { id: row.id } }).catch(() => null);
+    deleted++;
+  }
+
+  return deleted;
+}
+
+export async function removeQrisMessageTracker(
+  chatId: string,
+  messageId: number
+): Promise<void> {
+  await prisma.botRecord.deleteMany({
+    where: {
+      kind: "qris_msg",
+      chatId,
+      text: String(messageId),
+    },
+  });
 }

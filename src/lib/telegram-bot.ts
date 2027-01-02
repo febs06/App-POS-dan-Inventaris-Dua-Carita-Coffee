@@ -31,7 +31,11 @@ import {
 } from "@/lib/qris-gateway";
 import {
   clearWizard,
+  cleanupExpiredQrisMessages,
+  deleteTelegramMessage,
   getActiveWizard,
+  removeQrisMessageTracker,
+  saveQrisMessageTracker,
   sendTelegramPhoto,
   startWizard,
   updateWizard,
@@ -326,7 +330,7 @@ async function sendBayarQrisCard(params: {
     "Nanti akan tercatat otomatis ke kas QRIS — atau tekan tombol di bawah kalau sudah bayar.",
   ].join("\n");
 
-  const sent = await sendTelegramPhoto({
+  const sentMessageId = await sendTelegramPhoto({
     chatId: params.chatId,
     pngBuffer,
     filename: `QRIS-Dua-Carita-${cleanAmount}.png`,
@@ -350,9 +354,18 @@ async function sendBayarQrisCard(params: {
     },
   });
 
-  if (!sent) {
-    return "Gagal mengirim gambar QRIS ke Telegram.";
+  if (!sentMessageId) {
+    return "Maaf, gagal mengirim gambar QRIS ke Telegram.";
   }
+
+  // Save message_id so expired QRIS photo is automatically deleted from chat
+  await saveQrisMessageTracker({
+    chatId: params.chatId,
+    messageId: sentMessageId,
+    expectedAmount: cleanAmount,
+    expiresAt,
+  }).catch(() => null);
+
   return null;
 }
 
@@ -363,6 +376,8 @@ export async function processTelegramMessage(
   if (!rawText) return null;
 
   const chatId = String(msg.chat.id);
+  // Sweep any expired QRIS photo messages (> 5 minutes) cleanly
+  await cleanupExpiredQrisMessages(chatId).catch(() => 0);
   const authorName = getAuthorName(msg.from);
   const authorId = msg.from?.id;
   const botUsername = process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "").toLowerCase();
@@ -825,6 +840,8 @@ export async function processTelegramCallbackQuery(
       return;
     }
     await answerTelegramCallback(cb.id, `Tercatat ${formatRupiah(res.amount)} ke Kas QRIS!`);
+    await deleteTelegramMessage(chatId, message.message_id);
+    await removeQrisMessageTracker(chatId, message.message_id).catch(() => null);
     await sendTelegramMessage(
       chatId,
       [
@@ -842,10 +859,12 @@ export async function processTelegramCallbackQuery(
     if (Number.isFinite(amt)) {
       await cancelKasQrisIntent(amt).catch(() => false);
     }
+    await deleteTelegramMessage(chatId, message.message_id);
+    await removeQrisMessageTracker(chatId, message.message_id).catch(() => null);
     await answerTelegramCallback(cb.id, "Tagihan QRIS dibatalkan.");
     await sendTelegramMessage(
       chatId,
-      `❌ Tagihan QRIS ${Number.isFinite(amt) ? formatRupiah(amt) : ""} dibatalkan oleh ${actorName}.`
+      `❌ Tagihan QRIS ${Number.isFinite(amt) ? formatRupiah(amt) : ""} dibatalkan & dihapus oleh ${actorName}.`
     );
     return;
   }

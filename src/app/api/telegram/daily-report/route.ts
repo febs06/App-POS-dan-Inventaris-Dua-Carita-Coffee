@@ -6,6 +6,7 @@ import {
   verifyWebhookSecret,
 } from "@/lib/telegram-bot";
 import { getDailyFinanceReportText } from "@/lib/telegram-data";
+import { cleanupExpiredQrisMessages } from "@/lib/telegram-wizard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,6 +45,7 @@ async function runDailyReport(req: Request) {
   }
 
   try {
+    await cleanupExpiredQrisMessages().catch(() => 0);
     const reportText = await getDailyFinanceReportText();
     const results = await Promise.all(
       chatIds.map(async (chatId) => ({
