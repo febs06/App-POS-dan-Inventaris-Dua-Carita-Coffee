@@ -250,8 +250,17 @@ export async function processIncomingGobizNotification(params: {
     return { matched: false, amount, status: "not_found_after_lock" };
   }
 
-  // If linked to a real DB order, record payment idempotently
-  if (pending.orderId) {
+  // If linked to a standalone Kas QRIS payment ("KAS:<keterangan>"), record to CashRecord QRIS
+  if (pending.orderNumber && pending.orderNumber.startsWith("KAS:")) {
+    const label = pending.orderNumber.slice(4).trim() || "Pembayaran QRIS Telegram";
+    await recordQrisCashMasuk({
+      amount: pending.expectedAmount,
+      name: label,
+      cashier: "Telegram (Auto GoBiz)",
+      notes: `Auto-confirm QRIS GoBiz (dasar ${formatRupiah(pending.baseAmount)} + kode unik ${pending.uniqueCode})`,
+    });
+  } else if (pending.orderId) {
+    // If linked to a real DB order, record payment idempotently
     try {
       const order = await prisma.order.findUnique({
         where: { id: pending.orderId },
@@ -294,4 +303,138 @@ export async function processIncomingGobizNotification(params: {
     status: "paid",
     orderNumber: pending.orderNumber,
   };
+}
+
+/**
+ * Records a standalone incoming QRIS payment directly into CashRecord (account: QRIS, type: MASUK).
+ */
+export async function recordQrisCashMasuk(params: {
+  amount: number;
+  name: string;
+  cashier: string;
+  notes?: string;
+}) {
+  return await prisma.$transaction(async (tx) => {
+    const latest = await tx.cashRecord.findFirst({
+      where: { account: "QRIS" },
+      orderBy: [{ date: "desc" }, { seqNo: "desc" }, { createdAt: "desc" }],
+      select: { balance: true, seqNo: true },
+    });
+    const prevBalance = latest?.balance ?? 0;
+    const nextSeq = (latest?.seqNo ?? 0) + 1;
+    const nextBalance = prevBalance + params.amount;
+
+    return await tx.cashRecord.create({
+      data: {
+        seqNo: nextSeq,
+        account: "QRIS",
+        date: new Date(),
+        name: params.name.slice(0, 120),
+        type: "MASUK",
+        category: "LAINNYA",
+        amount: params.amount,
+        balance: nextBalance,
+        cashier: params.cashier,
+        notes: params.notes ?? null,
+      },
+    });
+  });
+}
+
+/**
+ * Manual fallback confirmation from Telegram button when MacroDroid is offline.
+ * Uses atomic updateMany lock so auto-confirm & manual confirm can NEVER double-record.
+ */
+export async function confirmKasQrisIntentManually(
+  expectedAmount: number,
+  actorName: string
+): Promise<
+  | { ok: true; amount: number; name: string; balance: number }
+  | { ok: false; message: string; alreadyPaid?: boolean }
+> {
+  const clean = Math.round(expectedAmount);
+  const now = new Date();
+  const locked = await prisma.qrisIntent.updateMany({
+    where: { expectedAmount: clean, status: "pending" },
+    data: {
+      status: "paid",
+      paidAt: now,
+      rawNotification: `Manual confirm via Telegram (${actorName})`,
+    },
+  });
+
+  if (locked.count === 0) {
+    const existing = await prisma.qrisIntent.findUnique({
+      where: { expectedAmount: clean },
+      select: { status: true },
+    });
+    if (!existing) return { ok: false, message: "Tagihan QRIS tidak ditemukan." };
+    if (existing.status === "paid") {
+      return { ok: false, alreadyPaid: true, message: "Pembayaran ini sudah tercatat ke Kas QRIS." };
+    }
+    return { ok: false, message: `Tagihan QRIS sudah berstatus ${existing.status}.` };
+  }
+
+  const row = await prisma.qrisIntent.findUnique({ where: { expectedAmount: clean } });
+  const label =
+    row?.orderNumber && row.orderNumber.startsWith("KAS:")
+      ? row.orderNumber.slice(4).trim()
+      : "Pembayaran QRIS Telegram";
+
+  const cashRow = await recordQrisCashMasuk({
+    amount: row?.baseAmount ?? clean,
+    name: label || "Pembayaran QRIS Telegram",
+    cashier: `Telegram (${actorName})`,
+    notes: `Konfirmasi manual via Telegram (QRIS ${formatRupiah(clean)})`,
+  });
+
+  return {
+    ok: true,
+    amount: cashRow.amount,
+    name: cashRow.name,
+    balance: cashRow.balance,
+  };
+}
+
+/**
+ * Creates or refreshes an exact-amount QrisIntent for Telegram /bayar flow.
+ * Allows exact QR scanning, optional MacroDroid auto-confirm, and 1-tap manual confirm button.
+ */
+export async function createExactKasQrisIntent(input: {
+  amount: number;
+  label: string;
+  ttlMinutes?: number;
+}) {
+  const clean = Math.round(input.amount);
+  const expiresAt = new Date(Date.now() + (input.ttlMinutes ?? 60) * 60 * 1000);
+  const orderNumber = `KAS:${input.label.trim().slice(0, 80) || "Pembayaran QRIS Telegram"}`;
+
+  return await prisma.qrisIntent.upsert({
+    where: { expectedAmount: clean },
+    create: {
+      baseAmount: clean,
+      uniqueCode: 0,
+      expectedAmount: clean,
+      orderNumber,
+      status: "pending",
+      expiresAt,
+    },
+    update: {
+      baseAmount: clean,
+      uniqueCode: 0,
+      orderNumber,
+      status: "pending",
+      expiresAt,
+      paidAt: null,
+      rawNotification: null,
+    },
+  });
+}
+
+export async function cancelKasQrisIntent(expectedAmount: number): Promise<boolean> {
+  const res = await prisma.qrisIntent.updateMany({
+    where: { expectedAmount: Math.round(expectedAmount), status: "pending" },
+    data: { status: "cancelled" },
+  });
+  return res.count > 0;
 }

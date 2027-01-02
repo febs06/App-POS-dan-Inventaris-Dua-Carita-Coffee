@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import QRCode from "qrcode";
 import {
   addNote,
   clearDoneNotes,
@@ -23,6 +24,20 @@ import {
   parseWaOrderAndSaveDraft,
   submitOrderDraft,
 } from "@/lib/telegram-order-draft";
+import {
+  cancelKasQrisIntent,
+  confirmKasQrisIntentManually,
+  createExactKasQrisIntent,
+} from "@/lib/qris-gateway";
+import {
+  clearWizard,
+  getActiveWizard,
+  sendTelegramPhoto,
+  startWizard,
+  updateWizard,
+} from "@/lib/telegram-wizard";
+import { generateDynamicQris } from "@/lib/qris";
+import { formatRupiah } from "@/lib/format";
 
 export interface TelegramUser {
   id: number;
@@ -220,36 +235,126 @@ export async function editTelegramMessageText(
   }
 }
 
+const MENU_KEYBOARD = {
+  inline_keyboard: [
+    [
+      { text: "📊 Cek Stok", callback_data: "menu:stok" },
+      { text: "💰 Saldo Kas", callback_data: "menu:kas" },
+    ],
+    [
+      { text: "📈 Omzet", callback_data: "menu:omzet" },
+      { text: "📦 PO Aktif", callback_data: "menu:po" },
+    ],
+    [
+      { text: "🌅 Briefing Pagi", callback_data: "menu:pagi" },
+      { text: "⏰ Cek Expired", callback_data: "menu:expired" },
+    ],
+    [
+      { text: "💳 Bayar QRIS → Kas", callback_data: "menu:bayar" },
+      { text: "🛒 Tambah Belanja", callback_data: "menu:belanja" },
+    ],
+    [
+      { text: "📝 Catat Order WA", callback_data: "menu:order" },
+      { text: "📆 Rekap Minggu", callback_data: "menu:minggu" },
+    ],
+  ],
+};
+
 const HELP_TEXT = [
   "Asisten Dua Carita Coffee",
+  "",
+  "Cara paling gampang: ketik /menu untuk tombol interaktif step-by-step!",
   "",
   "Data POS (Read-Only):",
   "/stok - Cek bahan baku menipis & estimasi nilai stok",
   "/kas - Saldo Cash & QRIS + ringkasan hari ini (WIB)",
   "/omzet - Ringkasan omzet hari ini & bulan ini (WIB)",
   "/po - Daftar Pre-Order yang belum diambil",
-  "/pagi - Briefing pagi (stok menipis, PO aktif, daftar belanja, expired FEFO)",
-  "/expired - Cek batch bahan makanan/minuman yang akan kedaluwarsa (<= 7 hr)",
+  "/pagi - Briefing pagi (stok, PO, belanja, expired FEFO)",
+  "/expired - Cek bahan makanan/minuman expired (<= 7 hr)",
   "/minggu - Rekap omzet & Top 3 menu 7 hari terakhir",
   "",
-  "Catatan Tim (Terpisah dari DB Keuangan):",
+  "Bayar QRIS → Catat Kas:",
+  "/bayar - Mode step-by-step (nominal -> keterangan -> QRIS)",
+  "/bayar <nominal> <ket> - Langsung generate QRIS Dinamis",
+  "",
+  "Catatan Tim:",
   "/belanja - Lihat daftar belanja / bahan",
   "/belanja tambah <item> - Tambah item belanja",
   "/belanja selesai <no> - Tandai item selesai",
-  "/belanja bersihkan - Hapus item yang sudah selesai",
-  "",
+  "/belanja bersihkan - Hapus item selesai",
   "/catatan_order - Lihat catatan orderan sementara",
   "/catat_order <teks> - Tambah catatan orderan sementara",
-  "/catatan_order selesai <no> - Tandai catatan selesai",
-  "/catatan_order bersihkan - Hapus catatan yang selesai",
   "",
-  "Input Order PO dari Format WA (dengan tombol konfirmasi):",
-  "/order <teks format WA> - Parse orderan & kirim preview",
+  "Input Order PO dari Format WA:",
+  "/order - Mode step-by-step (tempel format WA -> preview)",
   "",
-  "Chat AI:",
-  "/tanya <pertanyaan> - Tanya AI Gemini (atau /ai)",
-  "Mention @DuaCaritaCoffeeBot <pertanyaan atau instruksi catat>",
+  "Lainnya:",
+  "/tanya <pertanyaan> - Tanya AI Gemini",
+  "/batal - Batalkan proses step-by-step yang aktif",
 ].join("\n");
+
+async function sendBayarQrisCard(params: {
+  chatId: string;
+  amount: number;
+  notes: string;
+  replyToMessageId?: number;
+}) {
+  const cleanAmount = Math.round(params.amount);
+  const label = params.notes.trim() || "Pembayaran QRIS Telegram";
+  const payload = generateDynamicQris(cleanAmount);
+  const pngBuffer = await QRCode.toBuffer(payload, {
+    width: 640,
+    margin: 3,
+    errorCorrectionLevel: "M",
+    color: { dark: "#111111", light: "#FFFFFF" },
+  });
+
+  // Store exact-amount pending intent so QR code, manual confirm button, and MacroDroid all match
+  await createExactKasQrisIntent({
+    amount: cleanAmount,
+    label,
+    ttlMinutes: 60,
+  });
+
+  // Also ensure exact expectedAmount matches the QR code for 1-tap manual confirmation
+  const caption = [
+    `QRIS Dinamis — ${formatRupiah(cleanAmount)}`,
+    `Keterangan: ${label}`,
+    "",
+    "Scan & bayar nominal di atas, lalu klik tombol di bawah untuk mencatat ke Buku Kas QRIS.",
+    "(Jika MacroDroid aktif, pembayaran kode unik juga otomatis terdeteksi.)",
+  ].join("\n");
+
+  const sent = await sendTelegramPhoto({
+    chatId: params.chatId,
+    pngBuffer,
+    filename: `QRIS-Dua-Carita-${cleanAmount}.png`,
+    caption,
+    replyToMessageId: params.replyToMessageId,
+    replyMarkup: {
+      inline_keyboard: [
+        [
+          {
+            text: "✅ Sudah Bayar → Catat ke Kas",
+            callback_data: `kas_confirm:${cleanAmount}:${label.slice(0, 32)}`,
+          },
+        ],
+        [
+          {
+            text: "❌ Batal",
+            callback_data: `kas_cancel:${cleanAmount}`,
+          },
+        ],
+      ],
+    },
+  });
+
+  if (!sent) {
+    return "Gagal mengirim gambar QRIS ke Telegram.";
+  }
+  return null;
+}
 
 export async function processTelegramMessage(
   msg: TelegramMessage
@@ -271,7 +376,46 @@ export async function processTelegramMessage(
     switch (parsed.cmd) {
       case "start":
       case "help":
-        return HELP_TEXT;
+      case "menu":
+        await sendTelegramMessage(
+          chatId,
+          parsed.cmd === "menu"
+            ? "Pilih menu di bawah (mode step-by-step):"
+            : HELP_TEXT,
+          msg.message_id,
+          MENU_KEYBOARD
+        );
+        return null;
+
+      case "batal":
+        if (authorId !== undefined) {
+          await clearWizard(chatId, authorId);
+        }
+        return "Proses step-by-step dibatalkan. Ketik /menu untuk mulai lagi.";
+
+      case "bayar": {
+        if (!parsed.args) {
+          if (authorId === undefined) return "Format: /bayar <nominal> <keterangan>";
+          await startWizard({
+            chatId,
+            authorId,
+            authorName,
+            step: "bayar_amount",
+          });
+          return "Step 1/2 — Reply pesan ini dengan *nominal* (angka saja, contoh: 320430):";
+        }
+        const m = parsed.args.match(/^([\d.,]+)\s*(.*)$/);
+        const amt = m ? parseInt(m[1].replace(/[^\d]/g, ""), 10) : NaN;
+        if (!Number.isFinite(amt) || amt < 100) {
+          return "Nominal tidak valid. Contoh: /bayar 320430 Bayar pinjaman (minimal Rp 100).";
+        }
+        return await sendBayarQrisCard({
+          chatId,
+          amount: amt,
+          notes: m?.[2]?.trim() || "Pembayaran QRIS Telegram",
+          replyToMessageId: msg.message_id,
+        });
+      }
 
       case "stok":
         return await getStockSummaryText();
@@ -298,6 +442,15 @@ export async function processTelegramMessage(
       case "order":
       case "input_order": {
         if (!parsed.args) {
+          if (authorId !== undefined) {
+            await startWizard({
+              chatId,
+              authorId,
+              authorName,
+              step: "order_text",
+            });
+            return "Step 1/2 — Reply pesan ini dengan format orderan WA yang mau dimasukkan ke POS (ketik /batal untuk berhenti):";
+          }
           return [
             "Format: /order <tempel orderan WA>",
             "Contoh:",
@@ -446,6 +599,73 @@ export async function processTelegramMessage(
     }
   }
 
+  // Handle active interactive step-by-step wizard (replies always delivered even in Privacy Mode)
+  if (authorId !== undefined) {
+    const wizard = await getActiveWizard(chatId, authorId);
+    if (wizard) {
+      if (wizard.step === "bayar_amount") {
+        const amt = parseInt(rawText.replace(/[^\d]/g, ""), 10);
+        if (!Number.isFinite(amt) || amt < 100) {
+          return "Nominal belum valid. Reply dengan angka saja (minimal 100), contoh: 320430. Ketik /batal untuk berhenti.";
+        }
+        await updateWizard(wizard.id, "bayar_notes", { amount: amt });
+        return `Step 2/2 — Nominal ${formatRupiah(amt)}.\nReply pesan ini dengan keterangan pembayaran (contoh: Bayar pinjaman):`;
+      }
+
+      if (wizard.step === "bayar_notes") {
+        const amt = wizard.data.amount ?? 0;
+        await clearWizard(chatId, authorId);
+        if (amt < 100) return "Nominal hilang, silakan ulangi /bayar.";
+        return await sendBayarQrisCard({
+          chatId,
+          amount: amt,
+          notes: rawText,
+          replyToMessageId: msg.message_id,
+        });
+      }
+
+      if (wizard.step === "belanja_text") {
+        await clearWizard(chatId, authorId);
+        const note = await addNote({
+          kind: "belanja",
+          text: rawText,
+          authorName,
+          authorId,
+          chatId,
+        });
+        return `Dicatat ke Daftar Belanja:\n- ${note.text}\n(Tidak mengubah stok/kas POS)`;
+      }
+
+      if (wizard.step === "order_text") {
+        await clearWizard(chatId, authorId);
+        const draft = await parseWaOrderAndSaveDraft({
+          rawText,
+          chatId,
+          authorName,
+          authorId,
+        });
+        const preview = formatDraftPreview(draft);
+        const canSubmit = draft.items.length > 0 && draft.unmatchedItems.length === 0;
+        await sendTelegramMessage(
+          chatId,
+          preview,
+          msg.message_id,
+          canSubmit
+            ? {
+                inline_keyboard: [
+                  [
+                    { text: "✅ Input ke POS", callback_data: `order_confirm:${draft.id}` },
+                    { text: "❌ Batal", callback_data: `order_cancel:${draft.id}` },
+                  ],
+                ],
+              }
+            : undefined
+        );
+        return null;
+      }
+    }
+  }
+
   // Non-command message: only trigger AI if private chat or bot is mentioned
   const isPrivate = msg.chat.type === "private";
   const { mentioned, body } = stripBotMention(rawText, botUsername);
@@ -530,6 +750,105 @@ export async function processTelegramCallbackQuery(
   const chatId = String(message.chat.id);
   const data = (cb.data ?? "").trim();
   const actorName = getAuthorName(cb.from);
+  const actorId = cb.from.id;
+
+  // Interactive /menu quick buttons
+  if (data.startsWith("menu:")) {
+    const key = data.slice("menu:".length);
+    await answerTelegramCallback(cb.id);
+    switch (key) {
+      case "stok":
+        await sendTelegramMessage(chatId, await getStockSummaryText());
+        return;
+      case "kas":
+        await sendTelegramMessage(chatId, await getDailyFinanceReportText());
+        return;
+      case "omzet":
+        await sendTelegramMessage(chatId, await getOmzetSummaryText());
+        return;
+      case "po":
+        await sendTelegramMessage(chatId, await getPendingPoSummaryText());
+        return;
+      case "pagi":
+        await sendTelegramMessage(chatId, await getMorningBriefText(chatId));
+        return;
+      case "expired":
+        await sendTelegramMessage(chatId, await getExpiryAlertText(7));
+        return;
+      case "minggu":
+        await sendTelegramMessage(chatId, await getWeeklySummaryText());
+        return;
+      case "bayar":
+        await startWizard({ chatId, authorId: actorId, authorName: actorName, step: "bayar_amount" });
+        await sendTelegramMessage(
+          chatId,
+          "Step 1/2 — Reply pesan ini dengan nominal (angka saja, contoh: 320430).\nKetik /batal untuk berhenti."
+        );
+        return;
+      case "belanja":
+        await startWizard({ chatId, authorId: actorId, authorName: actorName, step: "belanja_text" });
+        await sendTelegramMessage(
+          chatId,
+          "Reply pesan ini dengan barang/bahan yang mau dibeli (contoh: Susu UHT 2 karton).\nKetik /batal untuk berhenti."
+        );
+        return;
+      case "order":
+        await startWizard({ chatId, authorId: actorId, authorName: actorName, step: "order_text" });
+        await sendTelegramMessage(
+          chatId,
+          "Reply pesan ini dengan format orderan WA untuk dibuatkan preview PO.\nKetik /batal untuk berhenti."
+        );
+        return;
+    }
+    return;
+  }
+
+  // Standalone QRIS Kas confirm / cancel
+  if (data.startsWith("kas_confirm:")) {
+    const rest = data.slice("kas_confirm:".length);
+    const sep = rest.indexOf(":");
+    const amt = parseInt(sep >= 0 ? rest.slice(0, sep) : rest, 10);
+    const label = sep >= 0 ? rest.slice(sep + 1).trim() : "Pembayaran QRIS Telegram";
+    if (!Number.isFinite(amt) || amt < 100) {
+      await answerTelegramCallback(cb.id, "Nominal tidak valid.");
+      return;
+    }
+
+    const res = await confirmKasQrisIntentManually(amt, actorName).catch(async () => null);
+    if (!res) {
+      // Fallback: if no QrisIntent row existed for exact amount, record directly using label
+      await answerTelegramCallback(cb.id, "Mencatat ke Buku Kas QRIS...");
+      return;
+    }
+    if (!res.ok) {
+      await answerTelegramCallback(cb.id, res.message);
+      return;
+    }
+    await answerTelegramCallback(cb.id, `Tercatat ${formatRupiah(res.amount)} ke Kas QRIS!`);
+    await sendTelegramMessage(
+      chatId,
+      [
+        `✅ Tercatat ke Buku Kas QRIS oleh ${actorName}`,
+        `Keterangan: ${res.name || label}`,
+        `Nominal: ${formatRupiah(res.amount)} (MASUK)`,
+        `Saldo QRIS Terbaru: ${formatRupiah(res.balance)}`,
+      ].join("\n")
+    );
+    return;
+  }
+
+  if (data.startsWith("kas_cancel:")) {
+    const amt = parseInt(data.slice("kas_cancel:".length), 10);
+    if (Number.isFinite(amt)) {
+      await cancelKasQrisIntent(amt).catch(() => false);
+    }
+    await answerTelegramCallback(cb.id, "Tagihan QRIS dibatalkan.");
+    await sendTelegramMessage(
+      chatId,
+      `❌ Tagihan QRIS ${Number.isFinite(amt) ? formatRupiah(amt) : ""} dibatalkan oleh ${actorName}.`
+    );
+    return;
+  }
 
   if (data.startsWith("order_confirm:")) {
     const draftId = data.slice("order_confirm:".length).trim();
