@@ -361,5 +361,22 @@ model QrisIntent {
   updatedAt       DateTime  @updatedAt
 }
 
+model BotRecord {
+  id         String    @id @default(cuid())
+  kind       String    // "belanja" | "order" | "draft"
+  chatId     String
+  text       String
+  payload    Json?     // full OrderDraft JSON when kind = "draft"
+  status     String    @default("open") // "open" | "done" | "pending" | "submitted" | "cancelled"
+  authorName String    @default("Tim")
+  authorId   String?
+  doneBy     String?
+  doneAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([kind, chatId, status])
+}
+
 
 

@@ -1,5 +1,4 @@
-import crypto from "node:crypto";
-import { getStore } from "@netlify/blobs";
+import { prisma } from "@/lib/prisma";
 
 export type NoteKind = "belanja" | "order";
 
@@ -17,23 +16,35 @@ export interface BotNote {
   doneBy?: string;
 }
 
-const STORE_NAME = "telegram-bot-notes";
-const BLOB_REGION = "ap-southeast-1" as const;
-
-function getNotesStore() {
-  return getStore({
-    name: STORE_NAME,
-    consistency: "strong",
-    region: BLOB_REGION,
-  });
-}
-
-function makeNoteKey(kind: NoteKind, chatId: string, id: string): string {
-  return `${kind}/${chatId}/${id}`;
-}
-
 export function isValidNoteKind(value: string): value is NoteKind {
   return value === "belanja" || value === "order";
+}
+
+function toBotNote(row: {
+  id: string;
+  kind: string;
+  chatId: string;
+  text: string;
+  status: string;
+  authorName: string;
+  authorId: string | null;
+  doneBy: string | null;
+  doneAt: Date | null;
+  createdAt: Date;
+}): BotNote {
+  return {
+    id: row.id,
+    key: row.id,
+    kind: row.kind === "order" ? "order" : "belanja",
+    text: row.text,
+    status: row.status === "done" ? "done" : "open",
+    authorName: row.authorName,
+    authorId: row.authorId ? Number(row.authorId) : undefined,
+    chatId: row.chatId,
+    createdAt: row.createdAt.toISOString(),
+    doneAt: row.doneAt ? row.doneAt.toISOString() : undefined,
+    doneBy: row.doneBy ?? undefined,
+  };
 }
 
 export async function addNote(input: {
@@ -48,26 +59,18 @@ export async function addNote(input: {
     throw new Error("Teks catatan tidak boleh kosong.");
   }
 
-  const now = new Date().toISOString();
-  const suffix = crypto.randomUUID().slice(0, 8);
-  const id = `${Date.now()}-${suffix}`;
-  const key = makeNoteKey(input.kind, input.chatId, id);
+  const row = await prisma.botRecord.create({
+    data: {
+      kind: input.kind,
+      chatId: input.chatId,
+      text: trimmed.slice(0, 500),
+      status: "open",
+      authorName: input.authorName || "Tim",
+      authorId: input.authorId !== undefined ? String(input.authorId) : null,
+    },
+  });
 
-  const note: BotNote = {
-    id,
-    key,
-    kind: input.kind,
-    text: trimmed.slice(0, 500),
-    status: "open",
-    authorName: input.authorName || "Tim",
-    authorId: input.authorId,
-    chatId: input.chatId,
-    createdAt: now,
-  };
-
-  const store = getNotesStore();
-  await store.setJSON(key, note);
-  return note;
+  return toBotNote(row);
 }
 
 export async function listNotes(
@@ -75,21 +78,16 @@ export async function listNotes(
   chatId: string,
   options?: { includeDone?: boolean }
 ): Promise<BotNote[]> {
-  const store = getNotesStore();
-  const prefix = `${kind}/${chatId}/`;
-  const { blobs } = await store.list({ prefix });
+  const rows = await prisma.botRecord.findMany({
+    where: {
+      kind,
+      chatId,
+      ...(options?.includeDone ? {} : { status: "open" }),
+    },
+    orderBy: { createdAt: "asc" },
+  });
 
-  const notes: BotNote[] = [];
-  for (const blob of blobs) {
-    const entry = await store.get(blob.key, { type: "json" });
-    if (!entry || typeof entry !== "object") continue;
-    const note = entry as BotNote;
-    if (!options?.includeDone && note.status === "done") continue;
-    notes.push(note);
-  }
-
-  notes.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return notes;
+  return rows.map(toBotNote);
 }
 
 export async function completeNoteByIndex(
@@ -106,34 +104,32 @@ export async function completeNoteByIndex(
   const target = openNotes[index1Based - 1];
   if (!target) return null;
 
-  const store = getNotesStore();
-  const latest = (await store.get(target.key, { type: "json" })) as BotNote | null;
-  if (!latest || latest.status === "done") return null;
+  const locked = await prisma.botRecord.updateMany({
+    where: { id: target.id, status: "open" },
+    data: {
+      status: "done",
+      doneAt: new Date(),
+      doneBy,
+    },
+  });
+  if (locked.count === 0) return null;
 
-  const updated: BotNote = {
-    ...latest,
-    status: "done",
-    doneAt: new Date().toISOString(),
-    doneBy,
-  };
-
-  await store.setJSON(target.key, updated);
-  return updated;
+  const updated = await prisma.botRecord.findUnique({ where: { id: target.id } });
+  return updated ? toBotNote(updated) : null;
 }
 
 export async function clearDoneNotes(
   kind: NoteKind,
   chatId: string
 ): Promise<number> {
-  const store = getNotesStore();
-  const doneNotes = (await listNotes(kind, chatId, { includeDone: true })).filter(
-    (n) => n.status === "done"
-  );
-
-  for (const note of doneNotes) {
-    await store.delete(note.key);
-  }
-  return doneNotes.length;
+  const res = await prisma.botRecord.deleteMany({
+    where: {
+      kind,
+      chatId,
+      status: "done",
+    },
+  });
+  return res.count;
 }
 
 export function formatNotesList(kind: NoteKind, notes: BotNote[]): string {

@@ -1,5 +1,3 @@
-import crypto from "node:crypto";
-import { getStore } from "@netlify/blobs";
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/format";
 
@@ -37,21 +35,7 @@ export interface OrderDraft {
   rawText: string;
 }
 
-const STORE_NAME = "telegram-bot-notes";
-const BLOB_REGION = "ap-southeast-1" as const;
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-
-function getDraftStore() {
-  return getStore({
-    name: STORE_NAME,
-    consistency: "strong",
-    region: BLOB_REGION,
-  });
-}
-
-function makeDraftKey(chatId: string, id: string): string {
-  return `draft/${chatId}/${id}`;
-}
 
 interface ParsedAiOrder {
   customerName?: string;
@@ -96,6 +80,46 @@ function generateOrderNumber(prefix: string): string {
   return `${prefix}-${yy}${mm}${dd}-${randomSuffix}`;
 }
 
+function toOrderDraft(row: {
+  id: string;
+  chatId: string;
+  text: string;
+  payload: unknown;
+  status: string;
+  authorName: string;
+  authorId: string | null;
+  doneBy: string | null;
+  doneAt: Date | null;
+  createdAt: Date;
+}): OrderDraft | null {
+  if (!row.payload || typeof row.payload !== "object") return null;
+  const p = row.payload as Partial<OrderDraft>;
+  return {
+    id: row.id,
+    key: row.id,
+    chatId: row.chatId,
+    authorName: row.authorName,
+    authorId: row.authorId ? Number(row.authorId) : undefined,
+    createdAt: row.createdAt.toISOString(),
+    status:
+      row.status === "submitted" || row.status === "cancelled"
+        ? row.status
+        : "pending",
+    submittedAt: row.doneAt ? row.doneAt.toISOString() : p.submittedAt,
+    submittedBy: row.doneBy ?? p.submittedBy,
+    orderNumber: p.orderNumber,
+    customerName: p.customerName || "Pelanggan WA",
+    pickupDate: p.pickupDate ?? null,
+    pickupMethod: p.pickupMethod ?? "ketemu langsung",
+    paymentMethod: p.paymentMethod ?? "unpaid",
+    reportedTotal: p.reportedTotal ?? null,
+    items: Array.isArray(p.items) ? p.items : [],
+    serverTotal: typeof p.serverTotal === "number" ? p.serverTotal : 0,
+    unmatchedItems: Array.isArray(p.unmatchedItems) ? p.unmatchedItems : [],
+    rawText: row.text,
+  };
+}
+
 export async function parseWaOrderAndSaveDraft(params: {
   rawText: string;
   chatId: string;
@@ -114,12 +138,7 @@ export async function parseWaOrderAndSaveDraft(params: {
       name: true,
       variants: {
         where: { isActive: true },
-        select: {
-          id: true,
-          packaging: true,
-          size: true,
-          price: true,
-        },
+        select: { id: true, packaging: true, size: true, price: true },
       },
     },
     orderBy: { name: "asc" },
@@ -250,22 +269,12 @@ export async function parseWaOrderAndSaveDraft(params: {
   }
 
   const serverTotal = items.reduce((sum, it) => sum + it.price * it.qty, 0);
-  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-  const key = makeDraftKey(params.chatId, id);
-
   const pickupDate =
     parsed.pickupDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.pickupDate)
       ? parsed.pickupDate
       : null;
 
-  const draft: OrderDraft = {
-    id,
-    key,
-    chatId: params.chatId,
-    authorName: params.authorName || "Tim",
-    authorId: params.authorId,
-    createdAt: new Date().toISOString(),
-    status: "pending",
+  const draftPayload = {
     customerName: (parsed.customerName || "Pelanggan WA").trim().slice(0, 100),
     pickupDate,
     pickupMethod: parsed.pickupMethod?.trim() || "ketemu langsung",
@@ -277,17 +286,28 @@ export async function parseWaOrderAndSaveDraft(params: {
     items,
     serverTotal,
     unmatchedItems,
-    rawText: params.rawText.trim().slice(0, 1000),
   };
 
-  await getDraftStore().setJSON(key, draft);
-  return draft;
+  const row = await prisma.botRecord.create({
+    data: {
+      kind: "draft",
+      chatId: params.chatId,
+      text: params.rawText.trim().slice(0, 1000),
+      payload: draftPayload as any,
+      status: "pending",
+      authorName: params.authorName || "Tim",
+      authorId: params.authorId !== undefined ? String(params.authorId) : null,
+    },
+  });
+
+  return toOrderDraft(row)!;
 }
 
 export async function getOrderDraft(chatId: string, id: string): Promise<OrderDraft | null> {
-  const entry = await getDraftStore().get(makeDraftKey(chatId, id), { type: "json" });
-  if (!entry || typeof entry !== "object") return null;
-  return entry as OrderDraft;
+  const row = await prisma.botRecord.findFirst({
+    where: { id, kind: "draft", chatId },
+  });
+  return row ? toOrderDraft(row) : null;
 }
 
 export async function cancelOrderDraft(
@@ -295,24 +315,18 @@ export async function cancelOrderDraft(
   id: string,
   cancelledBy: string
 ): Promise<OrderDraft | null> {
-  const store = getDraftStore();
-  const key = makeDraftKey(chatId, id);
-  const entry = await store.getWithMetadata(key, { type: "json" });
-  if (!entry || !entry.data || typeof entry.data !== "object") return null;
-  const draft = entry.data as OrderDraft;
-  if (draft.status !== "pending") return draft;
-
-  const updated: OrderDraft = {
-    ...draft,
-    status: "cancelled",
-    submittedAt: new Date().toISOString(),
-    submittedBy: cancelledBy,
-  };
-  const { modified } = await store.setJSON(draft.key, updated, { onlyIfMatch: entry.etag });
-  if (!modified) {
+  const locked = await prisma.botRecord.updateMany({
+    where: { id, kind: "draft", chatId, status: "pending" },
+    data: {
+      status: "cancelled",
+      doneAt: new Date(),
+      doneBy: cancelledBy,
+    },
+  });
+  if (locked.count === 0) {
     return await getOrderDraft(chatId, id);
   }
-  return updated;
+  return await getOrderDraft(chatId, id);
 }
 
 export async function submitOrderDraft(
@@ -323,13 +337,10 @@ export async function submitOrderDraft(
   | { ok: true; draft: OrderDraft }
   | { ok: false; message: string; alreadySubmitted?: boolean }
 > {
-  const store = getDraftStore();
-  const key = makeDraftKey(chatId, id);
-  const entry = await store.getWithMetadata(key, { type: "json" });
-  if (!entry || !entry.data || typeof entry.data !== "object") {
+  const draft = await getOrderDraft(chatId, id);
+  if (!draft) {
     return { ok: false, message: "Draft order tidak ditemukan atau sudah kedaluwarsa." };
   }
-  const draft = entry.data as OrderDraft;
   if (draft.status === "submitted") {
     return {
       ok: false,
@@ -390,21 +401,20 @@ export async function submitOrderDraft(
     });
   }
 
-  // Atomic conditional lock in Netlify Blobs (onlyIfMatch ETag) to prevent concurrent double-submit
-  const lockedDraft: OrderDraft = {
-    ...draft,
-    status: "submitted",
-    submittedAt: new Date().toISOString(),
-    submittedBy,
-  };
-  const lockResult = await store.setJSON(draft.key, lockedDraft, {
-    onlyIfMatch: entry.etag,
+  // Atomic Postgres lock: only transition pending -> submitted once
+  const locked = await prisma.botRecord.updateMany({
+    where: { id: draft.id, kind: "draft", chatId, status: "pending" },
+    data: {
+      status: "submitted",
+      doneAt: new Date(),
+      doneBy: submittedBy,
+    },
   });
-  if (!lockResult.modified) {
+  if (locked.count === 0) {
     return {
       ok: false,
       alreadySubmitted: true,
-      message: "Draft sedang diproses atau baru saja diubah. Cek /po sebelum mengulang.",
+      message: "Draft sedang diproses atau sudah pernah diinput. Cek /po sebelum mengulang.",
     };
   }
 
@@ -495,8 +505,11 @@ export async function submitOrderDraft(
       { timeout: 30000 }
     );
   } catch (error) {
-    // Roll back draft lock if DB transaction failed
-    await store.setJSON(draft.key, draft);
+    // Roll back lock if order transaction failed
+    await prisma.botRecord.updateMany({
+      where: { id: draft.id, status: "submitted" },
+      data: { status: "pending", doneAt: null, doneBy: null },
+    });
     console.error("[telegram-order-draft] submit transaction failed:", error);
     return {
       ok: false,
@@ -504,13 +517,33 @@ export async function submitOrderDraft(
     };
   }
 
-  const finalDraft: OrderDraft = {
-    ...lockedDraft,
-    orderNumber,
+  const finalPayload = {
+    customerName: draft.customerName,
+    pickupDate: draft.pickupDate,
+    pickupMethod: draft.pickupMethod,
+    paymentMethod: draft.paymentMethod,
+    reportedTotal: draft.reportedTotal,
+    items: draft.items,
     serverTotal: serverSubtotal,
+    unmatchedItems: draft.unmatchedItems,
+    orderNumber,
   };
-  await store.setJSON(draft.key, finalDraft);
-  return { ok: true, draft: finalDraft };
+  await prisma.botRecord.update({
+    where: { id: draft.id },
+    data: { payload: finalPayload as any },
+  });
+
+  return {
+    ok: true,
+    draft: {
+      ...draft,
+      status: "submitted",
+      orderNumber,
+      serverTotal: serverSubtotal,
+      submittedBy,
+      submittedAt: new Date().toISOString(),
+    },
+  };
 }
 
 export function formatDraftPreview(draft: OrderDraft): string {

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   getAllowedChatIds,
@@ -9,12 +10,28 @@ import { getDailyFinanceReportText } from "@/lib/telegram-data";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request) {
-  const secretCheck = verifyWebhookSecret(req.headers.get("x-cron-secret"));
-  if (!secretCheck.ok) {
+function isAuthorizedCron(req: Request): { ok: boolean; status?: number; reason?: string } {
+  const authHeader = req.headers.get("authorization");
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  if (cronSecret && authHeader?.startsWith("Bearer ")) {
+    const provided = authHeader.slice("Bearer ".length).trim();
+    const a = Buffer.from(provided);
+    const b = Buffer.from(cronSecret);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      return { ok: true };
+    }
+    return { ok: false, status: 401, reason: "Invalid CRON_SECRET" };
+  }
+
+  return verifyWebhookSecret(req.headers.get("x-cron-secret"));
+}
+
+async function runDailyReport(req: Request) {
+  const auth = isAuthorizedCron(req);
+  if (!auth.ok) {
     return NextResponse.json(
-      { ok: false, error: secretCheck.reason },
-      { status: secretCheck.status ?? 401 }
+      { ok: false, error: auth.reason },
+      { status: auth.status ?? 401 }
     );
   }
 
@@ -44,4 +61,12 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(req: Request) {
+  return runDailyReport(req);
+}
+
+export async function POST(req: Request) {
+  return runDailyReport(req);
 }
