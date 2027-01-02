@@ -8,10 +8,12 @@ import {
 } from "@/lib/telegram-notes";
 import {
   getDailyFinanceReportText,
+  getMorningBriefText,
   getOmzetSummaryText,
   getPendingPoSummaryText,
   getPosContextForAi,
   getStockSummaryText,
+  getWeeklySummaryText,
 } from "@/lib/telegram-data";
 import { askGeminiAssistant } from "@/lib/telegram-gemini";
 import {
@@ -225,6 +227,8 @@ const HELP_TEXT = [
   "/kas - Saldo Cash & QRIS + ringkasan hari ini (WIB)",
   "/omzet - Ringkasan omzet hari ini & bulan ini (WIB)",
   "/po - Daftar Pre-Order yang belum diambil",
+  "/pagi - Briefing pagi (stok menipis, PO aktif, daftar belanja)",
+  "/minggu - Rekap omzet & Top 3 menu 7 hari terakhir",
   "",
   "Catatan Tim (Terpisah dari DB Keuangan):",
   "/belanja - Lihat daftar belanja / bahan",
@@ -279,6 +283,12 @@ export async function processTelegramMessage(
 
       case "po":
         return await getPendingPoSummaryText();
+
+      case "pagi":
+        return await getMorningBriefText(chatId);
+
+      case "minggu":
+        return await getWeeklySummaryText();
 
       case "order":
       case "input_order": {

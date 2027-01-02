@@ -2,6 +2,10 @@
   "regions": ["sin1"],
   "crons": [
     {
+      "path": "/api/telegram/morning-brief",
+      "schedule": "0 1 * * *"
+    },
+    {
       "path": "/api/telegram/daily-report",
       "schedule": "0 14 * * *"
     }
