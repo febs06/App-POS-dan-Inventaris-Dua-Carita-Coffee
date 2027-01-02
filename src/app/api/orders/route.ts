@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken } from "@/lib/auth";
+import { consumeFromBatches } from "@/lib/stock-batch";
 
 // Helper generate order number
 function generateOrderNumber(prefix: string): string {
@@ -501,14 +502,22 @@ export async function POST(req: NextRequest) {
           })),
         });
 
-        // 6. Potong stok bahan baku secara batch
+        // 6. Potong stok bahan baku secara batch + FIFO/FEFO batch consumption
         for (const [matId, req] of requiredMaterialsMap.entries()) {
-          await tx.rawMaterial.update({
+          const updatedMat = await tx.rawMaterial.update({
             where: { id: matId },
             data: {
               stock: { decrement: req.totalAmount },
             },
+            select: { category: true, name: true },
           });
+          await consumeFromBatches(
+            tx,
+            matId,
+            updatedMat.category,
+            req.totalAmount,
+            updatedMat.name
+          );
         }
 
         // 7. Catat RawMaterialLog secara batch

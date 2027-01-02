@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/format";
+import { consumeFromBatches } from "@/lib/stock-batch";
 
 export type DraftPaymentMethod = "qris" | "cash" | "transfer" | "split" | "unpaid";
 
@@ -496,10 +497,18 @@ export async function submitOrderDraft(
         });
 
         for (const [matId, totalReq] of requiredMaterialsMap.entries()) {
-          await tx.rawMaterial.update({
+          const updatedMat = await tx.rawMaterial.update({
             where: { id: matId },
             data: { stock: { decrement: totalReq } },
+            select: { category: true, name: true },
           });
+          await consumeFromBatches(
+            tx,
+            matId,
+            updatedMat.category,
+            totalReq,
+            updatedMat.name
+          );
         }
       },
       { timeout: 30000 }

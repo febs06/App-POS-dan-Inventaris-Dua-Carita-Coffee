@@ -8,6 +8,7 @@ import {
 } from "@/lib/telegram-notes";
 import {
   getDailyFinanceReportText,
+  getExpiryAlertText,
   getMorningBriefText,
   getOmzetSummaryText,
   getPendingPoSummaryText,
@@ -227,7 +228,8 @@ const HELP_TEXT = [
   "/kas - Saldo Cash & QRIS + ringkasan hari ini (WIB)",
   "/omzet - Ringkasan omzet hari ini & bulan ini (WIB)",
   "/po - Daftar Pre-Order yang belum diambil",
-  "/pagi - Briefing pagi (stok menipis, PO aktif, daftar belanja)",
+  "/pagi - Briefing pagi (stok menipis, PO aktif, daftar belanja, expired FEFO)",
+  "/expired - Cek batch bahan makanan/minuman yang akan kedaluwarsa (<= 7 hr)",
   "/minggu - Rekap omzet & Top 3 menu 7 hari terakhir",
   "",
   "Catatan Tim (Terpisah dari DB Keuangan):",
@@ -286,6 +288,9 @@ export async function processTelegramMessage(
 
       case "pagi":
         return await getMorningBriefText(chatId);
+
+      case "expired":
+        return await getExpiryAlertText(7);
 
       case "minggu":
         return await getWeeklySummaryText();

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/format";
+import { consumeFromBatches, recordRestockBatch } from "@/lib/stock-batch";
 
 export async function GET(req: Request) {
   try {
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
       packPrice,
       packSize,
       buyUnit,
+      expiryDate,
     } = body;
 
     if (!rawMaterialId || !type) {
@@ -207,6 +209,13 @@ export async function POST(req: Request) {
 
     const cleanSupplierName = supplierName?.trim() || null;
     const cleanBuyUnit = buyUnit?.trim() || material.buyUnit || "pack";
+    const parsedExpiryDate =
+      expiryDate && typeof expiryDate === "string" && expiryDate.trim()
+        ? new Date(expiryDate)
+        : null;
+    if (parsedExpiryDate && Number.isNaN(parsedExpiryDate.getTime())) {
+      return NextResponse.json({ error: "Format tanggal expired tidak valid" }, { status: 400 });
+    }
 
     // Database updates in transaction
     const [updatedMaterial, log] = await prisma.$transaction(async (tx) => {
@@ -245,6 +254,29 @@ export async function POST(req: Request) {
           createdAt: logDate,
         },
       });
+
+      // Track FIFO (non-food) / FEFO (food) stock batch
+      if (type === "restock" && signedQty > 0) {
+        await recordRestockBatch(tx, {
+          rawMaterialId,
+          category: material.category,
+          name: material.name,
+          qty: signedQty,
+          unitCost: parsedPurchasePrice ?? material.costPerUnit ?? 0,
+          receivedAt: logDate,
+          expiryDate: parsedExpiryDate,
+          supplierName: cleanSupplierName,
+          notes: notes || null,
+        });
+      } else if (signedQty < 0) {
+        await consumeFromBatches(
+          tx,
+          rawMaterialId,
+          material.category,
+          Math.abs(signedQty),
+          material.name
+        );
+      }
 
       // If supplier exists and price provided, record to SupplierPriceHistory
       if (cleanSupplierName && parsedPurchasePrice !== null) {

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/format";
+import { getExpiringBatches, getExpiryAlertText } from "@/lib/stock-batch";
 
 const WIB_TZ = "Asia/Jakarta";
 
@@ -371,7 +372,7 @@ export async function getMorningBriefText(chatId?: string): Promise<string> {
       now
     ) === "Mon";
 
-  const [materials, activePos, openBelanja] = await Promise.all([
+  const [materials, activePos, openBelanja, expiringBatches] = await Promise.all([
     prisma.rawMaterial.findMany({
       select: { name: true, stock: true, minStock: true, unit: true },
       orderBy: [{ stock: "asc" }, { name: "asc" }],
@@ -400,6 +401,7 @@ export async function getMorningBriefText(chatId?: string): Promise<string> {
           take: 10,
         })
       : Promise.resolve([]),
+    getExpiringBatches(7),
   ]);
 
   const lowStock = materials.filter((m) => m.stock <= m.minStock);
@@ -441,6 +443,17 @@ export async function getMorningBriefText(chatId?: string): Promise<string> {
     }
   }
 
+  if (expiringBatches.length > 0) {
+    lines.push("", `4. Alert Expired FEFO (<= 7 hari): ${expiringBatches.length} batch`);
+    const nowMs = Date.now();
+    for (const b of expiringBatches.slice(0, 8)) {
+      const exp = b.expiryDate!;
+      const daysLeft = Math.ceil((exp.getTime() - nowMs) / (24 * 60 * 60 * 1000));
+      const tag = daysLeft < 0 ? `EXPIRED ${Math.abs(daysLeft)} hr lalu` : daysLeft === 0 ? "EXPIRED HARI INI" : `${daysLeft} hr lagi`;
+      lines.push(`   - ${b.rawMaterial.name}: ${b.qtyRemaining} ${b.rawMaterial.unit} (${tag})`);
+    }
+  }
+
   if (isMondayWib) {
     const weekly = await getWeeklySummaryText();
     lines.push("", "─────────────────", weekly);
@@ -448,6 +461,8 @@ export async function getMorningBriefText(chatId?: string): Promise<string> {
 
   return lines.join("\n");
 }
+
+export { getExpiryAlertText };
 
 export async function getPosContextForAi(): Promise<string> {
   const [stock, omzet, po] = await Promise.all([

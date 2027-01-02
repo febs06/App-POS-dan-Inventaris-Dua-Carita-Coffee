@@ -199,6 +199,27 @@ model RawMaterial {
   logs               RawMaterialLog[]
   opnames            StockOpname[]
   productIngredients ProductIngredient[]
+  stockBatches       StockBatch[]
+}
+
+model StockBatch {
+  id            String      @id @default(cuid())
+  rawMaterialId String
+  qtyInitial    Float
+  qtyRemaining  Float
+  unitCost      Float       @default(0)
+  method        String      @default("FIFO") // "FIFO" (non-food) | "FEFO" (food)
+  receivedAt    DateTime    @default(now())
+  expiryDate    DateTime?
+  supplierName  String?
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  rawMaterial   RawMaterial @relation(fields: [rawMaterialId], references: [id], onDelete: Cascade)
+
+  @@index([rawMaterialId, qtyRemaining, expiryDate])
+  @@index([expiryDate])
 }
 
 model RawMaterialLog {
